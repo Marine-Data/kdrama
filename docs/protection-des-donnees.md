@@ -69,10 +69,9 @@ si un membre en saisit.
 
 | Sous-traitant | Rôle | Localisation des données |
 |---|---|---|
-| Supabase | Base de données, comptes, fichiers, fonctions | Stockage dans l'Union européenne (Francfort, Allemagne) ; société américaine |
+| Supabase | Base de données, comptes, fichiers, fonctions, envoi des e-mails de connexion (service intégré, vérifié le 30 novembre 2026) | Stockage dans l'Union européenne (Francfort, Allemagne) ; société américaine |
 | GitHub (GitHub Pages) | Hébergement du site (fichiers statiques, sans données utilisateur) | États-Unis — adhérent au cadre de protection des données UE–États-Unis |
 | Services de notification des navigateurs (Google, Apple, Mozilla) | Acheminement des notifications | Principalement États-Unis ; contenu chiffré (Web Push), ils ne peuvent pas le lire |
-| Service d'envoi des e-mails de connexion | Adresse e-mail | À vérifier dans les réglages de Supabase (voir [section 9](#9-décisions-prises-et-mise-en-œuvre)) |
 
 - **Services tiers chargés à la demande**, qui ne sont pas des sous-traitants : ils agissent pour leur propre compte, et seulement
   si la personne les déclenche.
@@ -180,7 +179,6 @@ si le risque est élevé, et inscription au registre des violations. Les journau
 
 Points relevés en rédigeant ce registre, à trancher :
 
-- **Service d'envoi des e-mails de connexion** : à vérifier (service intégré de Supabase ou autre), pour le citer comme sous-traitant.
 - **Projet partagé** : la base de KDRAMAtic héberge d'autres applis, dont certaines ouvrent des tables aux visiteurs non connectés.
   Elles n'exposent pas les données de KDRAMAtic, mais un incident sur l'une concerne toute la base.
 - **Analyse d'impact volontaire** : à décider (voir [section 7](#7-analyse-dimpact-article-35)).
@@ -188,5 +186,6 @@ Points relevés en rédigeant ce registre, à trancher :
 Restent aussi à faire avant une ouverture large au public :
 
 - **Adresse de contact dédiée** pour les demandes RGPD.
+- **E-mails de connexion** : le service intégré de Supabase limite fortement le nombre d'envois par heure et n'est pas prévu pour un service ouvert au public ; passer par un prestataire d'envoi (comme Brevo pour Planya) et l'ajouter aux sous-traitants.
 - **Contrats de sous-traitance** (article 28) : accepter et archiver les DPA de Supabase et GitHub, et vérifier l'encadrement
   des transferts vers les États-Unis.
