@@ -173,19 +173,22 @@ si le risque est élevé, et inscription au registre des violations. Les journau
 | Catalogue commun | Les membres ajoutent, seule l'administration retire | En place |
 | Tierlists | **Privées par défaut**, publiques sur choix de l'auteur (article 25.2) | En place |
 | Notifications dans l'appli | Effacées après 3 mois | En place |
-| Analyse d'impact | Non obligatoire, réalisée quand même | Rédigée : [analyse d'impact](analyse-impact.md), avec un plan d'action |
+| Analyse d'impact | Non obligatoire, réalisée quand même | Validée le 30 novembre 2026 : [analyse d'impact](analyse-impact.md), avec un plan d'action |
 | Photos de profil | Espace de stockage privé, membres connectés seulement ([`sql/avatars-prives.sql`](../sql/avatars-prives.sql)) | En place |
 | Suppression | KDRAMAtic seulement ; le compte n'est supprimé que s'il ne sert nulle part ailleurs | En place |
 | Comptes inactifs | Suppression après **1 an** sans connexion, avertissement 1 mois avant | À mettre en place |
 
-Points relevés en rédigeant ce registre, à trancher :
+À faire avant une ouverture large au public :
 
-- **Projet partagé** : la base de KDRAMAtic héberge d'autres applis, dont certaines ouvrent des tables aux visiteurs non connectés.
-  Elles n'exposent pas les données de KDRAMAtic, mais un incident sur l'une concerne toute la base.
-
-Restent aussi à faire avant une ouverture large au public :
-
-- **Adresse de contact dédiée** pour les demandes RGPD.
+- **Adresse de contact dédiée** pour les demandes RGPD et les signalements.
+- **Signaler et bloquer** un membre, et **modérer** depuis l'appli (retirer un commentaire, un avis, une photo) :
+  mesures de priorité 1 de l'[analyse d'impact](analyse-impact.md#4-plan-daction).
 - **E-mails de connexion** : le service intégré de Supabase limite fortement le nombre d'envois par heure et n'est pas prévu pour un service ouvert au public ; passer par un prestataire d'envoi (comme Brevo pour Planya) et l'ajouter aux sous-traitants.
 - **Contrats de sous-traitance** (article 28) : accepter et archiver les DPA de Supabase et GitHub, et vérifier l'encadrement
   des transferts vers les États-Unis.
+
+Ensuite :
+
+- **Projet partagé** : la base de KDRAMAtic héberge d'autres applis, dont certaines ouvrent des tables aux visiteurs non connectés.
+  Elles n'exposent pas les données de KDRAMAtic, mais un incident sur l'une concerne toute la base : séparer KDRAMAtic dans un projet
+  dédié, ou au minimum fermer ces tables aux visiteurs non connectés (priorité 2 de l'[analyse d'impact](analyse-impact.md#4-plan-daction)).
