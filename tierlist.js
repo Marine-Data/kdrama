@@ -300,20 +300,20 @@ export function openNewTierlistForm() {
   setState({
     showTierlistForm: true,
     tierlistFormStep: "choix", // "choix" (modèle ou libre) | "formulaire"
-    tierlistDraft: { id: null, titre: "", theme: "", description: "", est_publique: true, sourceType: "drama", niveaux: null },
+    tierlistDraft: { id: null, titre: "", theme: "", description: "", est_publique: false, sourceType: "drama", niveaux: null },
   });
 }
 export function choisirTemplateTierlist(templateId) {
   const tpl = TIERLIST_TEMPLATES.find((t) => t.id === templateId);
   setState({
     tierlistFormStep: "formulaire",
-    tierlistDraft: { id: null, titre: tpl.titre, theme: tpl.theme, description: tpl.description, est_publique: true, sourceType: tpl.sourceType, niveaux: tpl.niveaux || null },
+    tierlistDraft: { id: null, titre: tpl.titre, theme: tpl.theme, description: tpl.description, est_publique: false, sourceType: tpl.sourceType, niveaux: tpl.niveaux || null },
   });
 }
 export function partirDeZeroTierlist() {
   setState({
     tierlistFormStep: "formulaire",
-    tierlistDraft: { id: null, titre: "", theme: "", description: "", est_publique: true, sourceType: "drama", niveaux: null },
+    tierlistDraft: { id: null, titre: "", theme: "", description: "", est_publique: false, sourceType: "drama", niveaux: null },
   });
 }
 export function closeTierlistForm() {
@@ -843,8 +843,8 @@ export function renderTierlistFormSheet() {
         <div class="filter-row">
           <span class="filter-label">Visibilité</span>
           <select id="tl-visibilite">
-            <option value="true" ${d.est_publique ? "selected" : ""}>Publique</option>
-            <option value="false" ${!d.est_publique ? "selected" : ""}>Privée</option>
+            <option value="false" ${!d.est_publique ? "selected" : ""}>Privée (visible par toi seulement)</option>
+            <option value="true" ${d.est_publique ? "selected" : ""}>Publique (visible par tout le monde, même sans compte)</option>
           </select>
         </div>
       </div>

@@ -152,7 +152,7 @@ export let state = {
   tierlistLikes: [],
   showTierlistForm: false,
   tierlistFormStep: "choix",
-  tierlistDraft: { id: null, titre: "", theme: "", description: "", est_publique: true, sourceType: "drama", niveaux: null },
+  tierlistDraft: { id: null, titre: "", theme: "", description: "", est_publique: false, sourceType: "drama", niveaux: null },
   editingTierlistId: null,
   editingTierlistNiveaux: null,
   builderItems: [],
