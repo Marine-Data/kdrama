@@ -48,10 +48,10 @@ professionnelles déjà rendues publiques par eux-mêmes ou par la production.
 |---|---|---|---|
 | E-mail, mot de passe (haché) | Supabase Auth | Personne (pas même l'éditrice pour le mot de passe) | Compte commun à plusieurs applis de l'éditrice (voir [section 6](#6-cas-particulier--un-compte-partagé-entre-plusieurs-applis)). |
 | Âge déclaré (15 ans ou plus), version et date des conditions acceptées | Métadonnées du compte | Personne d'autre | Simple case à cocher : aucune date de naissance demandée. |
-| Pseudo, biographie, photo de profil | `profils`, stockage `kdrama-images` | Pseudo et bio : les membres connectés. **Photo : toute personne qui connaît son adresse** (espace de stockage public) | |
+| Pseudo, biographie, photo de profil | `profils`, stockage privé `kdrama-avatars` | Les membres connectés | La photo est rangée dans le dossier de son propriétaire, seul à pouvoir l'écrire ; elle s'affiche par un lien temporaire (1 heure) ([`avatars.js`](../avatars.js)). |
 | Visionnages, notes, dates, listes « à voir » | `mes_visionnages`, `mes_a_voir` | Les membres connectés | |
 | Avis, commentaires, likes, abonnements, playlists | Tables `avis`, `*_comments`, `*_likes`, `abonnements`, `playlists_deezer` | Les membres connectés | |
-| Tierlists | `tierlists`, `tierlist_items` | **Tout le monde, même sans compte, si elle est publique** ; l'auteur seul si elle est privée | Publique par défaut : voir [section 9](#9-décisions-prises-et-mise-en-œuvre). |
+| Tierlists | `tierlists`, `tierlist_items` | L'auteur seul si elle est privée ; **tout le monde, même sans compte, si elle est rendue publique** | **Privée par défaut** depuis le 29 novembre 2026 ; les tierlists créées avant gardent leur réglage. |
 | Réponses aux quiz | `reponses_quiz` | **La seule personne concernée** | Les scores (`scores_quiz`, `scores_ost`) sont visibles des membres. |
 | Suggestions de dramas | `suggestions_a_voir` | La personne qui l'envoie et celle qui la reçoit | |
 | Notifications dans l'appli | `notifications_abonnements`, `notifications_interactions` | La personne concernée | |
@@ -64,7 +64,7 @@ si un membre en saisit.
 ### Destinataires
 
 - **Les membres connectés**, pour les données partagées ci-dessus.
-- **Toute personne**, pour les tierlists publiques et les photos de profil.
+- **Toute personne**, pour les tierlists rendues publiques.
 - **Sous-traitants** (article 28), qui hébergent sans exploiter :
 
 | Sous-traitant | Rôle | Localisation des données |
@@ -95,7 +95,7 @@ si un membre en saisit.
 |---|---|---|
 | Profil et tout ce qui en dépend | Jusqu'à « Supprimer mes données KDRAMAtic », et au plus **1 an sans connexion** (avertissement 1 mois avant) | Bouton du profil ([`sql/rgpd-suppression.sql`](../sql/rgpd-suppression.sql)) ; suppression des comptes inactifs : à mettre en place |
 | Compte (e-mail, mot de passe) | Comme le profil, sauf s'il sert à une autre appli de l'éditrice | Voir [section 6](#6-cas-particulier--un-compte-partagé-entre-plusieurs-applis) |
-| Photo de profil | Effacée avec les données | Supprimée par l'appli avant l'effacement du profil ([`compte.js`](../compte.js)) |
+| Photo de profil | Remplacée : l'ancienne est effacée. Effacée avec les données | [`catalogue.js`](../catalogue.js), [`compte.js`](../compte.js) |
 | Notifications dans l'appli | Aucune durée fixée | À décider |
 | Dramas et casting ajoutés au catalogue commun | Sans limite | Contenu collectif, sans lien avec la personne qui l'a ajouté une fois ses données supprimées |
 | Journaux techniques (adresse IP) | Durées fixées par les hébergeurs | Tenus par Supabase et GitHub, non exploités |
@@ -105,6 +105,7 @@ si un membre en saisit.
 | Principe | Mesure | Où |
 |---|---|---|
 | Cloisonnement | Chaque table est protégée par des règles de sécurité au niveau des lignes (Row Level Security). Profils, visionnages, avis, commentaires, likes, abonnements et scores ne sont lisibles que par les membres connectés. | Base de données |
+| Confidentialité par défaut | Toute nouvelle tierlist est privée tant que son auteur ne la rend pas publique. | [`tierlist.js`](../tierlist.js), valeur par défaut de la base |
 | Confidentialité | Réponses aux quiz, notifications et abonnements aux notifications : visibles par la seule personne concernée ; suggestions : par l'expéditeur et le destinataire seulement. | Base de données |
 | Chacun ses données | Chaque membre ne crée, modifie et supprime que ses propres contenus. | Base de données |
 | Catalogue protégé | Les membres ajoutent et modifient les dramas et leur casting ; **seule l'administration peut en retirer** (fonction `kdrama_est_admin`). | Base de données, [`catalogue.js`](../catalogue.js) |
@@ -171,15 +172,13 @@ si le risque est élevé, et inscription au registre des violations. Les journau
 | Visibilité des visionnages | Membres connectés seulement | En place |
 | Deezer | Chargé seulement à la demande, avec avertissement | En place |
 | Catalogue commun | Les membres ajoutent, seule l'administration retire | En place |
+| Tierlists | **Privées par défaut**, publiques sur choix de l'auteur (article 25.2) | En place |
+| Photos de profil | Espace de stockage privé, membres connectés seulement ([`sql/avatars-prives.sql`](../sql/avatars-prives.sql)) | En place |
 | Suppression | KDRAMAtic seulement ; le compte n'est supprimé que s'il ne sert nulle part ailleurs | En place |
 | Comptes inactifs | Suppression après **1 an** sans connexion, avertissement 1 mois avant | À mettre en place |
 
 Points relevés en rédigeant ce registre, à trancher :
 
-- **Tierlists publiques par défaut** : une nouvelle tierlist est publique sauf si la personne la rend privée. La protection des données
-  par défaut (article 25.2) voudrait plutôt l'inverse, surtout avec des membres mineurs.
-- **Photos de profil** dans un espace de stockage public : lisibles par toute personne qui en connaît l'adresse, alors que les profils
-  sont réservés aux membres.
 - **Durée de conservation des notifications** dans l'appli : aucune n'est fixée.
 - **Service d'envoi des e-mails de connexion** : à vérifier (service intégré de Supabase ou autre), pour le citer comme sous-traitant.
 - **Projet partagé** : la base de KDRAMAtic héberge d'autres applis, dont certaines ouvrent des tables aux visiteurs non connectés.

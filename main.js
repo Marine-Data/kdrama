@@ -1,4 +1,5 @@
 import { renderDeezerMiniPlayer, loadOstLeaderboard, attachDeezerListeners, renderOstView, attachOstListeners } from './ost.js';
+import { surveillerAvatars } from './avatars.js';
 import { initAuth, renderAuthModal, attachAuthModalListeners, loadProfilCourant, renderPushPromptBanner } from './auth.js';
 import { renderTierlistViewerModal, attachTierlistViewerListeners, loadTierlists, getTierlistLikeCount, renderTierlistsView, renderTierlistBuilder, renderTierlistFormSheet, attachTierlistListeners } from './tierlist.js';
 import { loadQuizDuJour, loadLeaderboardQuiz, renderQuizView, renderHistoriqueQuizModal, attachQuizListeners } from './quiz.js';
@@ -152,7 +153,7 @@ export let state = {
   tierlistLikes: [],
   showTierlistForm: false,
   tierlistFormStep: "choix",
-  tierlistDraft: { id: null, titre: "", theme: "", description: "", est_publique: true, sourceType: "drama", niveaux: null },
+  tierlistDraft: { id: null, titre: "", theme: "", description: "", est_publique: false, sourceType: "drama", niveaux: null },
   editingTierlistId: null,
   editingTierlistNiveaux: null,
   builderItems: [],
@@ -493,7 +494,7 @@ export function findPersonneId(nom, role) {
 }
 
 // ============== IMAGE UPLOAD ==============
-function resizeImageFile(file, maxDim, quality) {
+export function resizeImageFile(file, maxDim, quality) {
   maxDim = maxDim || 480;
   quality = quality || 0.8;
   return new Promise((resolve, reject) => {
@@ -1779,6 +1780,7 @@ window.addEventListener("scroll", () => {
 }, { passive: true });
 
 // ============== INIT ==============
+surveillerAvatars();
 initAuth().then(() => loadData());
 // Le mini-lecteur Deezer vit hors de #app (voir le commentaire sur
 // #deezer-mini-player) : il est initialisé une seule fois ici, et ne
