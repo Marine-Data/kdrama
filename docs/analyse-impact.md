@@ -137,6 +137,6 @@ les mesures de priorité 1.
 
 | | |
 |---|---|
-| Avis de la responsable du traitement | *Proposition, à valider :* risques résiduels acceptables pour la communauté actuelle, sous réserve de mettre en œuvre les mesures de priorité 1 avant une ouverture large au public. |
+| Avis de la responsable du traitement | Risques résiduels acceptables pour la communauté actuelle. Les mesures de priorité 1 (adresse de contact, signalement et blocage, modération depuis l'appli) seront en place avant toute ouverture large au public. Validé le 30 novembre 2026. |
 | Avis des personnes concernées (article 35.9) | Non recueilli à ce stade. À faire auprès des membres actuels. |
 | Prochain réexamen | À l'ajout d'une messagerie privée ou de nouvelles fonctions sociales, et au plus tard en novembre 2027. |
