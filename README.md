@@ -8,6 +8,8 @@ En ligne : https://marine-data.github.io/kdrama/
 
 ## Protection des données
 
+Le [registre des traitements](docs/protection-des-donnees.md) détaille les données, les bases légales, les durées de conservation et les points restant à trancher.
+
 - **Pages légales** : [conditions d'utilisation](conditions.html), [politique de confidentialité](confidentialite.html), [mentions légales](mentions.html).
 - **Droits intégrés** : depuis son profil, chacun peut télécharger toutes ses données (JSON) et les supprimer.
   La suppression efface le profil et tout ce qui en dépend ; le compte, partagé avec d'autres applis, n'est supprimé que s'il ne sert à rien d'autre
