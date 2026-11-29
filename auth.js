@@ -97,12 +97,18 @@ export async function handleSignup() {
     return;
   }
 
+  if (!state.authForm.accord) {
+    setState({ authError: "Coche la case pour confirmer que tu as 15 ans ou plus et accepter les conditions." });
+    return;
+  }
+
   setState({ authLoading: true, authError: null });
   try {
+    // On garde la trace de l'acceptation : version des conditions et date.
     const { data, error } = await sb.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { pseudo: pseudo.trim() } },
+      options: { data: { pseudo: pseudo.trim(), age_15_ou_plus: true, conditions_version: "2026-11-29", conditions_acceptees_le: new Date().toISOString() } },
     });
     if (error) throw error;
 
@@ -316,6 +322,11 @@ export function renderAuthModal() {
           <label class="auth-label">Mot de passe
             <input id="auth-password" type="password" value="${esc(f.password)}" placeholder="Ton mot de passe" autocomplete="${isSignup ? "new-password" : "current-password"}">
           </label>
+          ${isSignup ? `<label style="display:flex; gap:8px; align-items:flex-start; font-size:12.5px; color:var(--ink-soft);">
+            <input type="checkbox" id="auth-accord" ${f.accord ? "checked" : ""} style="margin-top:2px; flex-shrink:0;">
+            <span>J’ai 15 ans ou plus et j’accepte les <a href="./conditions.html" target="_blank" rel="noopener">conditions d’utilisation</a>.
+            Mes données sont traitées selon la <a href="./confidentialite.html" target="_blank" rel="noopener">politique de confidentialité</a>.</span>
+          </label>` : ""}
           ${state.authError ? `<p style="color:var(--seal); font-size:12.5px; margin:0;">${esc(state.authError)}</p>` : ""}
         </div>
       </div>
@@ -345,6 +356,8 @@ export function attachAuthModalListeners() {
   if (passwordInput) passwordInput.addEventListener("input", (e) => { state.authForm.password = e.target.value; });
   const pseudoInput = document.getElementById("auth-pseudo");
   if (pseudoInput) pseudoInput.addEventListener("input", (e) => { state.authForm.pseudo = e.target.value; });
+  const accordInput = document.getElementById("auth-accord");
+  if (accordInput) accordInput.addEventListener("change", (e) => { state.authForm.accord = e.target.checked; });
 
   const submitBtn = document.getElementById("authSubmitBtn");
   if (submitBtn) {
