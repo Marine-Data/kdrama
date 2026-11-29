@@ -154,7 +154,7 @@ Au regard des neuf critères du CEPD (lignes directrices WP248) :
 - pas de technologie innovante ni de décision automatisée produisant des effets juridiques.
 
 Un seul critère est rempli : une analyse d'impact ne paraît pas obligatoire (les lignes directrices la recommandent à partir de deux).
-Faire une analyse volontaire, comme pour Planya : à décider.
+Elle est **[réalisée quand même](analyse-impact.md)**, à titre de bonne pratique (méthode CNIL), comme pour Planya.
 
 ## 8. Violation de données (articles 33 et 34)
 
@@ -173,6 +173,7 @@ si le risque est élevé, et inscription au registre des violations. Les journau
 | Catalogue commun | Les membres ajoutent, seule l'administration retire | En place |
 | Tierlists | **Privées par défaut**, publiques sur choix de l'auteur (article 25.2) | En place |
 | Notifications dans l'appli | Effacées après 3 mois | En place |
+| Analyse d'impact | Non obligatoire, réalisée quand même | Rédigée : [analyse d'impact](analyse-impact.md), avec un plan d'action |
 | Photos de profil | Espace de stockage privé, membres connectés seulement ([`sql/avatars-prives.sql`](../sql/avatars-prives.sql)) | En place |
 | Suppression | KDRAMAtic seulement ; le compte n'est supprimé que s'il ne sert nulle part ailleurs | En place |
 | Comptes inactifs | Suppression après **1 an** sans connexion, avertissement 1 mois avant | À mettre en place |
@@ -181,7 +182,6 @@ Points relevés en rédigeant ce registre, à trancher :
 
 - **Projet partagé** : la base de KDRAMAtic héberge d'autres applis, dont certaines ouvrent des tables aux visiteurs non connectés.
   Elles n'exposent pas les données de KDRAMAtic, mais un incident sur l'une concerne toute la base.
-- **Analyse d'impact volontaire** : à décider (voir [section 7](#7-analyse-dimpact-article-35)).
 
 Restent aussi à faire avant une ouverture large au public :
 
