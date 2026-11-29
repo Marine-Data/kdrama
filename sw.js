@@ -4,7 +4,7 @@
 // de l'app shell pour un démarrage plus rapide et un minimum de
 // résilience hors-ligne.
 
-const CACHE_NAME = "dramatic-cache-v10";
+const CACHE_NAME = "dramatic-cache-v11";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -17,7 +17,9 @@ const APP_SHELL = [
   "./quiz.js",
   "./social.js",
   "./catalogue.js",
-  "./vendor/supabase.js"
+  "./vendor/supabase.js",
+  "./avatars.js",
+  "./compte.js"
 ];
 
 self.addEventListener("install", (event) => {

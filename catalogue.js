@@ -7,9 +7,10 @@
 // et de social.js/auth.js pour quelques actions croisées.
 // ============================================================
 
-import { state, setState, esc, showToast, sb, isLoggedIn, currentUserId, render, findPersonPhoto, splitPeople, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesVisionnages, chargerDramaPersonnes, emptyAVoirDraft, emptyDraft, entriesPourFichesPersonnes, findCollabsFor, findPersonneId, findProfile, getNombreVus, getNoteReference, loadData, personLinkHtml, uploadImage, roleLabel, reliabilityBadge, FLOWER_MOTIF_SVG } from './main.js';
+import { state, setState, esc, showToast, sb, isLoggedIn, currentUserId, render, findPersonPhoto, splitPeople, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesVisionnages, chargerDramaPersonnes, emptyAVoirDraft, emptyDraft, entriesPourFichesPersonnes, findCollabsFor, findPersonneId, findProfile, getNombreVus, getNoteReference, loadData, personLinkHtml, uploadImage, resizeImageFile, roleLabel, reliabilityBadge, FLOWER_MOTIF_SVG } from './main.js';
 import { getValeurSureCommentCount, getValeurSureLikeCount, hasLikedValeurSure, openProfilPublic } from './social.js';
 import { loadProfilCourant } from './auth.js';
+import { BUCKET_AVATARS, cheminAvatar, valeurAvatar } from './avatars.js';
 
 // ============== STAMP / AVATAR HELPERS ==============
 export function stampHtml(note, mini) {
@@ -747,16 +748,23 @@ export async function uploadAvatar(file) {
   if (!userId) return;
   setState({ imageProcessing: true });
   try {
-    const url = await uploadImage(file, "avatars");
-    const { error } = await sb.from("profils").update({ avatar_url: url }).eq("id", userId);
+    // Espace privé : chaque membre n'écrit que dans son propre dossier.
+    const blob = await resizeImageFile(file);
+    const chemin = `${userId}/${Date.now()}.jpg`;
+    const { error: errUpload } = await sb.storage.from(BUCKET_AVATARS).upload(chemin, blob, { contentType: "image/jpeg" });
+    if (errUpload) throw errUpload;
+    const ancien = cheminAvatar(state.profil?.avatar_url);
+    const { error } = await sb.from("profils").update({ avatar_url: valeurAvatar(chemin) }).eq("id", userId);
     if (error) throw error;
+    // L'ancienne photo n'a plus d'usage : on l'efface.
+    if (ancien) await sb.storage.from(BUCKET_AVATARS).remove([ancien]).catch(() => {});
     await loadProfilCourant();
     if (state.profilPublicId === userId) await openProfilPublic(userId);
     render();
     showToast("Photo de profil mise à jour.");
   } catch (e) {
     console.error(e);
-    showToast("Échec de l'upload. Vérifie que le bucket autorise le dossier \"avatars\".");
+    showToast("Échec de l'envoi de la photo.");
   } finally {
     setState({ imageProcessing: false });
   }

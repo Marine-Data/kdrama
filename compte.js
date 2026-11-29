@@ -59,9 +59,10 @@ export async function supprimerMesDonnees() {
     + 'Pour confirmer, écris SUPPRIMER :');
   if (!saisie || saisie.trim().toUpperCase() !== 'SUPPRIMER') return;
   // Photo de profil : effacée du stockage avant le profil (best effort).
-  const { data: profil } = await sb.from('profils').select('avatar_url').eq('id', currentUserId()).maybeSingle();
-  const chemin = profil?.avatar_url?.split('/kdrama-images/')[1]?.split('?')[0];
-  if (chemin) await sb.storage.from('kdrama-images').remove([decodeURIComponent(chemin)]).catch(() => {});
+  const { data: fichiers } = await sb.storage.from('kdrama-avatars').list(currentUserId());
+  if (fichiers?.length) {
+    await sb.storage.from('kdrama-avatars').remove(fichiers.map((f) => `${currentUserId()}/${f.name}`)).catch(() => {});
+  }
   const { data, error } = await sb.rpc('kdrama_supprimer_mes_donnees');
   if (error) { showToast('La suppression a échoué : ' + error.message); return; }
   await sb.auth.signOut({ scope: 'local' }).catch(() => {});
