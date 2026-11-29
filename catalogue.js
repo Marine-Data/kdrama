@@ -192,23 +192,37 @@ export async function synchroniserCastingDrama(dramaId, castingSelection) {
     }
   }
 
-  // 2) Remplace tous les liens existants de ce drama par la sélection
-  // actuelle (suppression puis insertion, dans une suite d'appels
-  // séquentiels — pas de transaction multi-requêtes possible via le
-  // client JS Supabase, mais l'ordre delete-puis-insert limite le
-  // risque d'incohérence visible).
-  const { error: errDelete } = await sb.from("drama_personnes").delete().eq("drama_id", dramaId);
-  if (errDelete) throw errDelete;
-
+  // 2) Met les liens de ce drama en accord avec la sélection, par différence :
+  // on ajoute ce qui manque, on retire ce qui n'est plus sélectionné.
+  // Règle de la base : tout membre peut AJOUTER des liens au catalogue commun,
+  // seule l'administration peut en RETIRER (évite qu'un membre vide le catalogue).
   const lignes = [];
   roles.forEach((role) => {
     (castingSelection[role] || []).forEach((p, ordre) => {
       if (p.id) lignes.push({ drama_id: dramaId, personne_id: p.id, role, ordre });
     });
   });
-  if (lignes.length > 0) {
-    const { error: errInsert } = await sb.from("drama_personnes").insert(lignes);
+  const { data: existants, error: errLecture } = await sb
+    .from("drama_personnes").select("id, personne_id, role").eq("drama_id", dramaId);
+  if (errLecture) throw errLecture;
+  const cle = (l) => `${l.personne_id}|${l.role}`;
+  const voulus = new Set(lignes.map(cle));
+  const presents = new Set((existants || []).map(cle));
+
+  const nouveaux = lignes.filter((l) => !presents.has(cle(l)));
+  if (nouveaux.length > 0) {
+    const { error: errInsert } = await sb.from("drama_personnes").insert(nouveaux);
     if (errInsert) throw errInsert;
+  }
+
+  const aRetirer = (existants || []).filter((e) => !voulus.has(cle(e))).map((e) => e.id);
+  if (aRetirer.length > 0) {
+    const { data: retires, error: errDelete } = await sb
+      .from("drama_personnes").delete().in("id", aRetirer).select("id");
+    if (errDelete) throw errDelete;
+    if ((retires || []).length < aRetirer.length) {
+      showToast("Ajouts enregistrés. Seule l'administration peut retirer une personne du casting.");
+    }
   }
 }
 
@@ -1539,7 +1553,7 @@ export function renderDramaModal() {
         ${state.modalStack.length > 0 ? `<button class="icon-btn" id="dramaModalBack" aria-label="Retour">←</button>` : ""}
         <div style="flex:1;">
           <h3>${esc(d.titre)}</h3>
-          ${d.titre_kr ? `<p class="modal-role kr" style="color:var(--pink-deep); font-family:'Noto Sans KR',sans-serif;">${esc(d.titre_kr)}</p>` : ""}
+          ${d.titre_kr ? `<p class="modal-role kr" style="color:var(--pink-deep); font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;">${esc(d.titre_kr)}</p>` : ""}
         </div>
         ${peutModifier ? `<button class="icon-btn" id="dramaModalEdit" aria-label="Modifier">✎</button>` : ""}
         <button class="icon-btn" id="dramaModalClose">✕</button>

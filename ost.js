@@ -88,7 +88,9 @@ export function renderDeezerMiniPlayer() {
         <span>Écoute en fond</span>
         <button class="icon-btn" id="deezerMiniCloseBtn" aria-label="Réduire">✕</button>
       </div>
-      <iframe title="deezer-mini-widget" src="https://widget.deezer.com/widget/dark/playlist/${playlistId}" width="100%" height="260" frameborder="0" allowtransparency="true" allow="encrypted-media; clipboard-write" style="border-radius:10px;"></iframe>
+      ${state.deezerMiniCharge
+        ? `<iframe title="deezer-mini-widget" src="https://widget.deezer.com/widget/dark/playlist/${playlistId}" width="100%" height="260" frameborder="0" allowtransparency="true" allow="encrypted-media; clipboard-write" style="border-radius:10px;"></iframe>`
+        : `<p class="tr-note" style="margin:6px 0;">Le lecteur est fourni par Deezer, qui peut déposer des cookies sur ton appareil. Rien n’est chargé tant que tu ne cliques pas.</p><button class="primary-btn" id="deezerMiniChargerBtn" style="width:100%;">▶️ Charger le lecteur Deezer</button>`}
       <button class="text-btn" id="deezerMiniChangeBtn" style="margin-top:6px;">🔄 Changer de playlist</button>
       <div id="deezerMiniChangeBlock" style="display:${state.miniPlayerShowChange ? "block" : "none"};">
         <label style="display:flex; flex-direction:column; gap:5px; font-size:12px; color:var(--ink-soft); font-weight:500; margin-top:6px;">
@@ -106,6 +108,9 @@ export function renderDeezerMiniPlayer() {
 export function attachDeezerMiniPlayerListeners() {
   const tabBtn = document.getElementById("deezerMiniTabBtn");
   if (tabBtn) tabBtn.addEventListener("click", () => toggleDeezerMiniPlayer(!state.miniPlayerOpen));
+  // Le lecteur Deezer (et ses éventuels cookies) ne se charge qu'à la demande.
+  const chargerBtn = document.getElementById("deezerMiniChargerBtn");
+  if (chargerBtn) chargerBtn.addEventListener("click", () => { state.deezerMiniCharge = true; renderDeezerMiniPlayer(); });
   const closeBtn = document.getElementById("deezerMiniCloseBtn");
   if (closeBtn) closeBtn.addEventListener("click", () => toggleDeezerMiniPlayer(false));
   const changeBtn = document.getElementById("deezerMiniChangeBtn");
@@ -271,7 +276,9 @@ export function renderDeezerView() {
     <section class="tr-section">
       <h2 class="tr-title">Deezer</h2>
       <p class="tr-note">Écoute la playlist OST en fond pendant que tu navigues sur le carnet.</p>
-      <iframe title="deezer-widget" src="https://widget.deezer.com/widget/dark/playlist/${esc(state.widgetSimplePlaylistId || OST_PLAYLIST_DEFAUT)}" width="100%" height="300" frameborder="0" allowtransparency="true" allow="encrypted-media; clipboard-write" style="border-radius:10px;"></iframe>
+      ${state.deezerVueCharge
+        ? `<iframe title="deezer-widget" src="https://widget.deezer.com/widget/dark/playlist/${esc(state.widgetSimplePlaylistId || OST_PLAYLIST_DEFAUT)}" width="100%" height="300" frameborder="0" allowtransparency="true" allow="encrypted-media; clipboard-write" style="border-radius:10px;"></iframe>`
+        : `<p class="tr-note" style="margin:6px 0;">Le lecteur est fourni par Deezer, qui peut déposer des cookies sur ton appareil. Rien n’est chargé tant que tu ne cliques pas.</p><button class="primary-btn" id="deezerVueChargerBtn">▶️ Charger le lecteur Deezer</button>`}
       <button class="text-btn" id="changerPlaylistOstBtn" style="margin-top:8px;">🔄 Changer de playlist</button>
       ${state.showChangerPlaylistOst ? `
         <label style="display:flex; flex-direction:column; gap:5px; font-size:12px; color:var(--ink-soft); font-weight:500; margin-top:8px;">
@@ -288,6 +295,8 @@ export function renderDeezerView() {
 export function attachDeezerListeners() {
   const ostEcouteInput = document.getElementById("ost-ecoute-input");
   if (ostEcouteInput) ostEcouteInput.addEventListener("input", (e) => { state.playlistLienInput = e.target.value; });
+  const deezerVueChargerBtn = document.getElementById("deezerVueChargerBtn");
+  if (deezerVueChargerBtn) deezerVueChargerBtn.addEventListener("click", () => setState({ deezerVueCharge: true }));
   const changerPlaylistOstBtn = document.getElementById("changerPlaylistOstBtn");
   if (changerPlaylistOstBtn) changerPlaylistOstBtn.addEventListener("click", () => setState({ showChangerPlaylistOst: !state.showChangerPlaylistOst }));
   const chargerWidgetSimpleBtn = document.getElementById("chargerWidgetSimpleBtn");
