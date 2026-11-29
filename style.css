@@ -1,4 +1,10 @@
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Press+Start+2P&family=Noto+Sans+KR:wght@500;700&display=swap');
+  /* Polices hébergées avec le site (licence SIL OFL, voir fonts/) : aucune requête vers Google Fonts.
+   Le coréen utilise les polices du système (Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR sur Android). */
+  @font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url('./fonts/inter-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; font-display: swap; src: url('./fonts/inter-latin-500-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url('./fonts/inter-latin-600-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Inter'; font-style: normal; font-weight: 700; font-display: swap; src: url('./fonts/inter-latin-700-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Press Start 2P'; font-style: normal; font-weight: 400; font-display: swap; src: url('./fonts/press-start-2p-latin-400-normal.woff2') format('woff2'); }
 
   :root {
     --ink: #2b3a55;
@@ -51,7 +57,7 @@
   .app-header.scrolled .app-header-brand { max-height: 0; margin: 0; opacity: 0; transform: scaleY(0); }
   .app-seal { width: 48px; height: 48px; margin: 0 auto 8px; color: var(--seal); }
   .app-seal svg circle { fill: none; stroke: currentColor; }
-  .app-eyebrow { font-family: 'Noto Sans KR', sans-serif; font-weight: 700; font-size: 18px; color: var(--pink-deep); margin: 0 0 4px; letter-spacing: 0.03em; }
+  .app-eyebrow { font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Noto Sans CJK KR', sans-serif; font-weight: 700; font-size: 18px; color: var(--pink-deep); margin: 0 0 4px; letter-spacing: 0.03em; }
   .app-header h1 { font-family: 'Press Start 2P', cursive; font-size: 15px; font-weight: 400; margin: 0; line-height: 1.6; color: var(--blue-deep); }
 
   .main-nav { display: flex; gap: 8px; padding: 14px 16px 0; }
@@ -242,7 +248,7 @@
   .card-main { flex: 1; min-width: 0; }
   .card-main h2 { font-family: 'Inter', sans-serif; font-size: 14.5px; font-weight: 700; margin: 0 0 2px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card-main h2 .year { font-weight: 400; color: var(--ink-faint); font-size: 12px; }
-  .kr { font-size: 11.5px; color: var(--pink-deep); margin: 0 0 2px; font-family: 'Noto Sans KR', sans-serif; font-weight: 500; }
+  .kr { font-size: 11.5px; color: var(--pink-deep); margin: 0 0 2px; font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Noto Sans CJK KR', sans-serif; font-weight: 500; }
   .cast { font-size: 12px; color: var(--ink-faint); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .chevron { color: var(--ink-faint); flex-shrink: 0; font-size: 13px; transition: transform 0.2s; }
   .chevron.rot { transform: rotate(180deg); }

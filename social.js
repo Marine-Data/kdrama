@@ -8,6 +8,7 @@
 // ============================================================
 
 import { state, setState, esc, showToast, sb, isLoggedIn, currentUserId, render, avecBoutonDesactive, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesAVoir, FLOWER_MOTIF_SVG } from './main.js';
+import { telechargerMesDonnees, supprimerMesDonnees } from './compte.js';
 import { stampHtml } from './catalogue.js';
 import { finishQuiz, loadLeaderboardQuiz } from './quiz.js';
 import { loadOstLeaderboard } from './ost.js';
@@ -1645,6 +1646,11 @@ export function renderProfilPublicView() {
           ` : `
             <button class="text-btn" id="activerPushBtn" style="font-weight:600; color:var(--blue-deep);">🔔 Activer les notifications sur ce téléphone</button>
           `}
+        </div>
+        <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--line); display:flex; flex-direction:column; align-items:flex-start; gap:6px;">
+          <button class="text-btn" id="telechargerDonneesBtn">📥 Télécharger mes données</button>
+          <button class="text-btn" id="supprimerDonneesBtn" style="color:var(--seal);">🗑️ Supprimer mes données KDRAMAtic</button>
+          <p class="tr-note" style="margin:0;"><a href="./conditions.html" target="_blank" rel="noopener">Conditions d’utilisation</a> · <a href="./confidentialite.html" target="_blank" rel="noopener">Confidentialité</a> · <a href="./mentions.html" target="_blank" rel="noopener">Mentions légales</a></p>
         </div>` : ""}
       </div>
     </section>
@@ -1780,6 +1786,10 @@ export function attachCommunauteListeners() {
   if (entryCommentSubmitBtn) entryCommentSubmitBtn.addEventListener("click", publierCommentaireEntry);
   const logoutBtn = document.getElementById("logoutBtn");
   if (logoutBtn) logoutBtn.addEventListener("click", handleLogout);
+  const telechargerDonneesBtn = document.getElementById("telechargerDonneesBtn");
+  if (telechargerDonneesBtn) telechargerDonneesBtn.addEventListener("click", telechargerMesDonnees);
+  const supprimerDonneesBtn = document.getElementById("supprimerDonneesBtn");
+  if (supprimerDonneesBtn) supprimerDonneesBtn.addEventListener("click", supprimerMesDonnees);
   const profilRetourBtn = document.getElementById("profilRetourBtn");
   if (profilRetourBtn) {
     profilRetourBtn.addEventListener("click", () => {
