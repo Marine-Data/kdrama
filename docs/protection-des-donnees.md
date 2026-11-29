@@ -51,7 +51,7 @@ professionnelles déjà rendues publiques par eux-mêmes ou par la production.
 | Pseudo, biographie, photo de profil | `profils`, stockage `kdrama-images` | Pseudo et bio : les membres connectés. **Photo : toute personne qui connaît son adresse** (espace de stockage public) | |
 | Visionnages, notes, dates, listes « à voir » | `mes_visionnages`, `mes_a_voir` | Les membres connectés | |
 | Avis, commentaires, likes, abonnements, playlists | Tables `avis`, `*_comments`, `*_likes`, `abonnements`, `playlists_deezer` | Les membres connectés | |
-| Tierlists | `tierlists`, `tierlist_items` | **Tout le monde, même sans compte, si elle est publique** ; l'auteur seul si elle est privée | Publique par défaut : voir [section 9](#9-décisions-prises-et-mise-en-œuvre). |
+| Tierlists | `tierlists`, `tierlist_items` | L'auteur seul si elle est privée ; **tout le monde, même sans compte, si elle est rendue publique** | **Privée par défaut** depuis le 29 novembre 2026 ; les tierlists créées avant gardent leur réglage. |
 | Réponses aux quiz | `reponses_quiz` | **La seule personne concernée** | Les scores (`scores_quiz`, `scores_ost`) sont visibles des membres. |
 | Suggestions de dramas | `suggestions_a_voir` | La personne qui l'envoie et celle qui la reçoit | |
 | Notifications dans l'appli | `notifications_abonnements`, `notifications_interactions` | La personne concernée | |
@@ -105,6 +105,7 @@ si un membre en saisit.
 | Principe | Mesure | Où |
 |---|---|---|
 | Cloisonnement | Chaque table est protégée par des règles de sécurité au niveau des lignes (Row Level Security). Profils, visionnages, avis, commentaires, likes, abonnements et scores ne sont lisibles que par les membres connectés. | Base de données |
+| Confidentialité par défaut | Toute nouvelle tierlist est privée tant que son auteur ne la rend pas publique. | [`tierlist.js`](../tierlist.js), valeur par défaut de la base |
 | Confidentialité | Réponses aux quiz, notifications et abonnements aux notifications : visibles par la seule personne concernée ; suggestions : par l'expéditeur et le destinataire seulement. | Base de données |
 | Chacun ses données | Chaque membre ne crée, modifie et supprime que ses propres contenus. | Base de données |
 | Catalogue protégé | Les membres ajoutent et modifient les dramas et leur casting ; **seule l'administration peut en retirer** (fonction `kdrama_est_admin`). | Base de données, [`catalogue.js`](../catalogue.js) |
@@ -171,13 +172,12 @@ si le risque est élevé, et inscription au registre des violations. Les journau
 | Visibilité des visionnages | Membres connectés seulement | En place |
 | Deezer | Chargé seulement à la demande, avec avertissement | En place |
 | Catalogue commun | Les membres ajoutent, seule l'administration retire | En place |
+| Tierlists | **Privées par défaut**, publiques sur choix de l'auteur (article 25.2) | En place |
 | Suppression | KDRAMAtic seulement ; le compte n'est supprimé que s'il ne sert nulle part ailleurs | En place |
 | Comptes inactifs | Suppression après **1 an** sans connexion, avertissement 1 mois avant | À mettre en place |
 
 Points relevés en rédigeant ce registre, à trancher :
 
-- **Tierlists publiques par défaut** : une nouvelle tierlist est publique sauf si la personne la rend privée. La protection des données
-  par défaut (article 25.2) voudrait plutôt l'inverse, surtout avec des membres mineurs.
 - **Photos de profil** dans un espace de stockage public : lisibles par toute personne qui en connaît l'adresse, alors que les profils
   sont réservés aux membres.
 - **Durée de conservation des notifications** dans l'appli : aucune n'est fixée.
