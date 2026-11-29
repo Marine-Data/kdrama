@@ -4,7 +4,7 @@
 // de l'app shell pour un démarrage plus rapide et un minimum de
 // résilience hors-ligne.
 
-const CACHE_NAME = "dramatic-cache-v11";
+const CACHE_NAME = "dramatic-cache-v12";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -81,8 +81,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || "Dramatic", {
       body: data.body || "",
-      icon: "./icons/icon-192.png",
-      badge: "./icons/icon-192.png",
+      icon: "./icons/icon-192-v2.png",
+      badge: "./icons/icon-192-v2.png",
       data: { url: "./" },
     })
   );
