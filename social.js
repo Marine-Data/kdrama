@@ -1635,6 +1635,7 @@ export function renderProfilPublicView() {
           <div class="profil-stat" style="background:var(--seal-soft); cursor:pointer;" data-voir-liste-abonnes="${esc(profil.id)}:abonnes"><span class="v">${getFollowerCount(profil.id)}</span><span class="l">Abonnés</span></div>
           <div class="profil-stat" style="background:var(--celadon-soft); cursor:pointer;" data-voir-liste-abonnes="${esc(profil.id)}:abonnements"><span class="v">${getFollowingCount(profil.id)}</span><span class="l">Abonnements</span></div>
         </div>
+        <button class="text-btn" id="partagerAppliBtn" style="margin-top:10px; font-weight:600; color:var(--blue-deep);">📤 Partager KDRAMAtic</button>
         ${isMe ? `
         <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--line);">
           ${state.pushPermissionStatus === "granted" ? `
@@ -1659,6 +1660,22 @@ export function renderProfilPublicView() {
       ${contentHtml}
     </section>
   </div>`;
+}
+
+// Partage l'adresse de l'appli (et seulement elle : aucune donnée du profil affiché n'est envoyée).
+async function partagerAppli() {
+  const url = location.origin + location.pathname.replace(/index\.html$/, "");
+  const texte = "Viens noter tes k-dramas avec moi sur KDRAMAtic 📺";
+  if (navigator.share) {
+    try { await navigator.share({ title: "KDRAMAtic", text: texte, url }); } catch (e) { /* partage annulé */ }
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(`${texte}\n${url}`);
+    showToast("Lien de KDRAMAtic copié !");
+  } catch (e) {
+    showToast(url);
+  }
 }
 
 export function renderComposerSheet() {
@@ -1786,6 +1803,8 @@ export function attachCommunauteListeners() {
   if (entryCommentSubmitBtn) entryCommentSubmitBtn.addEventListener("click", publierCommentaireEntry);
   const logoutBtn = document.getElementById("logoutBtn");
   if (logoutBtn) logoutBtn.addEventListener("click", handleLogout);
+  const partagerAppliBtn = document.getElementById("partagerAppliBtn");
+  if (partagerAppliBtn) partagerAppliBtn.addEventListener("click", partagerAppli);
   const telechargerDonneesBtn = document.getElementById("telechargerDonneesBtn");
   if (telechargerDonneesBtn) telechargerDonneesBtn.addEventListener("click", telechargerMesDonnees);
   const supprimerDonneesBtn = document.getElementById("supprimerDonneesBtn");
