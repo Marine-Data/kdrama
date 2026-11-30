@@ -10,6 +10,7 @@
 import { state, setState, esc, showToast, sb, isLoggedIn, currentUserId, render, avecBoutonDesactive, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesAVoir, FLOWER_MOTIF_SVG, BADGE_CHEF } from './main.js';
 import { telechargerMesDonnees, supprimerMesDonnees } from './compte.js';
 import { stampHtml } from './catalogue.js';
+import { chargerFilEnrichi, renderFilView, enCeMomentHtml, suggestionsHtml, attachFilListeners } from './communaute.js';
 import { finishQuiz, loadLeaderboardQuiz } from './quiz.js';
 import { loadOstLeaderboard } from './ost.js';
 import { getTierlistLikeCount } from './tierlist.js';
@@ -124,6 +125,8 @@ export async function loadCommunaute() {
     state.cadeauxComments = [];
   }
 
+  await chargerFilEnrichi();
+
   // Les 20 derniers inscrits, pour la carte "X a rejoint le carnet"
   // dans le fil — sans ça, un compte tout juste créé est invisible
   // (aucune activité encore) et impossible à trouver pour s'abonner.
@@ -194,47 +197,65 @@ export function getCadeauCommentCount(cadeauId) {
 // ---- Likes/commentaires sur les "vus" et "à voir" d'un profil ----
 // Scopés à state.profilPublicData (chargés par openProfilPublic), pas
 // globaux : on ne les affiche que sur la fiche profil consultée.
+// Les réactions viennent de deux sources : la fiche profil ouverte (profilPublicData) et le fil
+// de la communauté (state.reactionsFil). On fusionne sans compter deux fois la même ligne.
+function fusion(listeProfil, listeFil, cle) {
+  const vus = new Set();
+  return [...(listeProfil || []), ...(listeFil || [])].filter((x) => {
+    const k = cle(x);
+    if (vus.has(k)) return false;
+    vus.add(k);
+    return true;
+  });
+}
+const likesVisionnage = () => fusion(state.profilPublicData?.likesVisionnageDuProfil, state.reactionsFil?.likesVisionnage, (l) => `${l.visionnage_id}|${l.user_id}`);
+const commentsVisionnage = () => fusion(state.profilPublicData?.commentsVisionnageDuProfil, state.reactionsFil?.commentsVisionnage, (c) => c.id);
+const likesAVoir = () => fusion(state.profilPublicData?.likesAVoirDuProfil, state.reactionsFil?.likesAVoir, (l) => `${l.mes_a_voir_id}|${l.user_id}`);
+const commentsAVoir = () => fusion(state.profilPublicData?.commentsAVoirDuProfil, state.reactionsFil?.commentsAVoir, (c) => c.id);
+
 export function hasLikedVisionnage(visionnageId) {
   const uid = currentUserId();
-  if (!uid || !state.profilPublicData) return false;
-  return (state.profilPublicData.likesVisionnageDuProfil || []).some((l) => l.visionnage_id === visionnageId && l.user_id === uid);
+  return !!uid && likesVisionnage().some((l) => l.visionnage_id === visionnageId && l.user_id === uid);
 }
 export function getVisionnageLikeCount(visionnageId) {
-  if (!state.profilPublicData) return 0;
-  return (state.profilPublicData.likesVisionnageDuProfil || []).filter((l) => l.visionnage_id === visionnageId).length;
+  return likesVisionnage().filter((l) => l.visionnage_id === visionnageId).length;
 }
 export function getVisionnageCommentCount(visionnageId) {
-  if (!state.profilPublicData) return 0;
-  return (state.profilPublicData.commentsVisionnageDuProfil || []).filter((c) => c.visionnage_id === visionnageId).length;
+  return commentsVisionnage().filter((c) => c.visionnage_id === visionnageId).length;
 }
 export function hasLikedAVoir(mesAVoirId) {
   const uid = currentUserId();
-  if (!uid || !state.profilPublicData) return false;
-  return (state.profilPublicData.likesAVoirDuProfil || []).some((l) => l.mes_a_voir_id === mesAVoirId && l.user_id === uid);
+  return !!uid && likesAVoir().some((l) => l.mes_a_voir_id === mesAVoirId && l.user_id === uid);
 }
 export function getAVoirLikeCount(mesAVoirId) {
-  if (!state.profilPublicData) return 0;
-  return (state.profilPublicData.likesAVoirDuProfil || []).filter((l) => l.mes_a_voir_id === mesAVoirId).length;
+  return likesAVoir().filter((l) => l.mes_a_voir_id === mesAVoirId).length;
 }
 export function getAVoirCommentCount(mesAVoirId) {
-  if (!state.profilPublicData) return 0;
-  return (state.profilPublicData.commentsAVoirDuProfil || []).filter((c) => c.mes_a_voir_id === mesAVoirId).length;
+  return commentsAVoir().filter((c) => c.mes_a_voir_id === mesAVoirId).length;
+}
+export function getAvisCommentCount(avisId) {
+  return (state.avisComments || []).filter((c) => c.avis_id === avisId).length;
+}
+// Met à jour une liste de réactions dans les deux sources à la fois.
+function majReactions(cleProfil, cleFil, transformer) {
+  const d = state.profilPublicData;
+  if (d) d[cleProfil] = transformer(d[cleProfil] || []);
+  state.reactionsFil = state.reactionsFil || {};
+  state.reactionsFil[cleFil] = transformer(state.reactionsFil[cleFil] || []);
 }
 
 export async function toggleLikeVisionnage(visionnageId, ownerId, titre) {
   if (!isLoggedIn()) { showToast("Connecte-toi pour aimer."); return; }
   const uid = currentUserId();
-  const d = state.profilPublicData;
-  if (!d) return;
   try {
     if (hasLikedVisionnage(visionnageId)) {
       const { error } = await sb.from("mes_visionnages_likes").delete().eq("visionnage_id", visionnageId).eq("user_id", uid);
       if (error) throw error;
-      d.likesVisionnageDuProfil = (d.likesVisionnageDuProfil || []).filter((l) => !(l.visionnage_id === visionnageId && l.user_id === uid));
+      majReactions("likesVisionnageDuProfil", "likesVisionnage", (l) => l.filter((x) => !(x.visionnage_id === visionnageId && x.user_id === uid)));
     } else {
       const { error } = await sb.from("mes_visionnages_likes").insert([{ visionnage_id: visionnageId, user_id: uid }]);
       if (error) throw error;
-      d.likesVisionnageDuProfil = [...(d.likesVisionnageDuProfil || []), { visionnage_id: visionnageId, user_id: uid }];
+      majReactions("likesVisionnageDuProfil", "likesVisionnage", (l) => [...l, { visionnage_id: visionnageId, user_id: uid }]);
       if (ownerId && ownerId !== uid) {
         const { error: errNotif } = await sb.from("notifications_interactions").insert([{
           to_user_id: ownerId, from_user_id: uid, interaction_type: "like", target_kind: "visionnage", target_id: visionnageId, titre,
@@ -252,17 +273,15 @@ export async function toggleLikeVisionnage(visionnageId, ownerId, titre) {
 export async function toggleLikeAVoir(mesAVoirId, ownerId, titre) {
   if (!isLoggedIn()) { showToast("Connecte-toi pour aimer."); return; }
   const uid = currentUserId();
-  const d = state.profilPublicData;
-  if (!d) return;
   try {
     if (hasLikedAVoir(mesAVoirId)) {
       const { error } = await sb.from("mes_a_voir_likes").delete().eq("mes_a_voir_id", mesAVoirId).eq("user_id", uid);
       if (error) throw error;
-      d.likesAVoirDuProfil = (d.likesAVoirDuProfil || []).filter((l) => !(l.mes_a_voir_id === mesAVoirId && l.user_id === uid));
+      majReactions("likesAVoirDuProfil", "likesAVoir", (l) => l.filter((x) => !(x.mes_a_voir_id === mesAVoirId && x.user_id === uid)));
     } else {
       const { error } = await sb.from("mes_a_voir_likes").insert([{ mes_a_voir_id: mesAVoirId, user_id: uid }]);
       if (error) throw error;
-      d.likesAVoirDuProfil = [...(d.likesAVoirDuProfil || []), { mes_a_voir_id: mesAVoirId, user_id: uid }];
+      majReactions("likesAVoirDuProfil", "likesAVoir", (l) => [...l, { mes_a_voir_id: mesAVoirId, user_id: uid }]);
       if (ownerId && ownerId !== uid) {
         const { error: errNotif } = await sb.from("notifications_interactions").insert([{
           to_user_id: ownerId, from_user_id: uid, interaction_type: "like", target_kind: "a_voir", target_id: mesAVoirId, titre,
@@ -426,6 +445,7 @@ export function commentTableEtColonne(kind) {
   if (kind === "tendances") return { table: "tendances_comments", col: "profil_id" };
   if (kind === "valeurs_sures") return { table: "valeurs_sures_comments", col: "personne_id" };
   if (kind === "cadeau") return { table: "cadeau_comments", col: "cadeau_id" };
+  if (kind === "avis") return { table: "avis_comments", col: "avis_id" };
   return { table: "jeux_comments", col: "target_id" }; // "quiz" | "ost"
 }
 export async function chargerCommentairesEntry(kind, targetId) {
@@ -462,6 +482,7 @@ export async function publierCommentaireEntry() {
     : m.kind === "tendances" ? { profil_id: m.targetId, user_id: uid, contenu: texte }
     : m.kind === "valeurs_sures" ? { profil_id: m.ownerId, personne_id: m.targetId, user_id: uid, contenu: texte }
     : m.kind === "cadeau" ? { cadeau_id: m.targetId, user_id: uid, contenu: texte }
+    : m.kind === "avis" ? { avis_id: m.targetId, user_id: uid, contenu: texte }
     : { target_kind: m.kind, target_id: m.targetId, user_id: uid, contenu: texte }; // quiz/ost
   try {
     const { data, error } = await sb.from(table).insert([insertObj]).select("*, profils(pseudo, avatar_url)").single();
@@ -471,6 +492,11 @@ export async function publierCommentaireEntry() {
     // la carte du fil ou sur la fiche profil), sans attendre un rechargement.
     if (m.kind === "cadeau") {
       state.cadeauxComments = [...(state.cadeauxComments || []), data];
+    } else if (m.kind === "avis") {
+      state.avisComments = [...(state.avisComments || []), data];
+    } else if (m.kind === "visionnage" || m.kind === "a_voir") {
+      majReactions(m.kind === "visionnage" ? "commentsVisionnageDuProfil" : "commentsAVoirDuProfil",
+        m.kind === "visionnage" ? "commentsVisionnage" : "commentsAVoir", (l) => [data, ...l]);
     } else if (m.kind === "quiz" || m.kind === "ost") {
       const d = state.profilPublicData;
       if (d) d.commentsJeuxDuProfil = [data, ...(d.commentsJeuxDuProfil || [])];
@@ -1251,26 +1277,6 @@ export async function openProfilPublic(profilId) {
   }
 }
 
-// ---- rendu : fil d'activité ----
-// Fusionne trois sources hétérogènes (avis publiés, envies "à voir"
-// ajoutées, tierlists publiques créées) en une liste d'activités
-// triée par date, normalisée avec un champ `type` pour savoir quel
-// gabarit de carte appliquer.
-export function getFeedEntries() {
-  const activitesAvis = state.avis.map((a) => ({ type: "avis", date: a.created_at, data: a }));
-  const activitesAVoir = (state.activitesAVoir || []).map((m) => ({ type: "a_voir", date: m.created_at, data: m }));
-  const activitesTierlist = (state.tierlists || [])
-    .filter((t) => t.est_publique)
-    .map((t) => ({ type: "tierlist", date: t.created_at, data: t }));
-  const activitesCadeaux = (state.activitesCadeaux || []).map((c) => ({ type: "cadeau", date: c.created_at, data: c }));
-
-  // Les cartes "X a rejoint le carnet" sont désormais affichées dans
-  // l'onglet "Abonnements" plutôt que dans le Fil d'actualité — leur
-  // seule action possible (Suivre) les rattache au réseau social, pas
-  // au flux de contenu — voir renderAbonnementsView().
-  return [...activitesAvis, ...activitesAVoir, ...activitesTierlist, ...activitesCadeaux].sort((x, y) => new Date(y.date) - new Date(x.date));
-}
-
 export function activiteCardHtml(entry) {
   if (entry.type === "avis") return avisCardHtml(entry.data);
   if (entry.type === "tierlist") return tierlistActiviteCardHtml(entry.data);
@@ -1302,6 +1308,7 @@ export function avisCardHtml(a) {
       <button class="text-btn" data-toggle-like="${esc(a.id)}" data-owner-id="${esc(a.user_id)}" data-titre="${esc(drama.titre || "un drama")}" style="${liked ? "color:var(--seal); font-weight:600;" : ""}">
         ${liked ? "♥" : "♡"} ${likeCount > 0 ? likeCount : ""}
       </button>
+      <button class="text-btn" data-open-comments-avis="${esc(a.id)}" data-owner-id="${esc(a.user_id)}" data-titre="${esc(drama.titre || "un drama")}">💬 ${getAvisCommentCount(a.id) > 0 ? getAvisCommentCount(a.id) : ""}</button>
       ${mine ? `<button class="text-btn danger" data-delete-avis="${esc(a.id)}">🗑 Supprimer</button>` : ""}
     </div>
   </article>`;
@@ -1324,6 +1331,10 @@ export function aVoirActiviteCardHtml(m) {
         <p class="cast" style="margin-top:1px;">veut voir <b style="color:var(--blue-deep);">${esc(drama.titre || "un drama")}</b>${drama.annee ? ` (${esc(drama.annee)})` : ""}</p>
       </div>
       ${drama.poster_url ? `<img src="${esc(drama.poster_url)}" class="tr-person-avatar" style="width:56px;height:76px;border-radius:4px;object-fit:cover;">` : ""}
+    </div>
+    <div class="card-actions" style="margin-top:8px;">
+      <button class="text-btn" data-toggle-like-a-voir="${esc(m.id)}" data-owner-id="${esc(m.user_id)}" data-titre="${esc(drama.titre || "un drama")}" style="${hasLikedAVoir(m.id) ? "color:var(--seal); font-weight:600;" : ""}">${hasLikedAVoir(m.id) ? "♥" : "♡"} ${getAVoirLikeCount(m.id) > 0 ? getAVoirLikeCount(m.id) : ""}</button>
+      <button class="text-btn" data-open-comments-a-voir="${esc(m.id)}" data-owner-id="${esc(m.user_id)}" data-titre="${esc(drama.titre || "un drama")}">💬 ${getAVoirCommentCount(m.id) > 0 ? getAVoirCommentCount(m.id) : ""}</button>
     </div>
   </article>`;
 }
@@ -1403,25 +1414,8 @@ export function cadeauActiviteCardHtml(c) {
 }
 
 export function renderCommunauteView() {
-  if (!isLoggedIn()) {
-    return `<div class="trends-wrap"><div class="empty-state">
-      <p>Connecte-toi pour voir le fil de la communauté, publier des avis et suivre d'autres fans.</p>
-      <button class="primary-btn" id="goToAuthBtn" style="margin-top:6px;">Se connecter / S'inscrire</button>
-    </div></div>`;
-  }
-
-  const entries = getFeedEntries();
-  let html = `<main class="kt-list" style="padding-top:14px;">`;
-
-  if (entries.length === 0) {
-    html += `<div class="empty-state"><p>Aucune activité pour l'instant.</p></div>`;
-  } else {
-    html += entries.map(activiteCardHtml).join("");
-  }
-  html += `</main>`;
-  return html;
+  return renderFilView();
 }
-
 // ---- onglet "Abonnements" : tout ce qui touche au réseau social,
 // auparavant éparpillé en boutons en haut du Fil (regroupé ici pour
 // plus de clarté — voir la refonte de la navigation Communauté).
@@ -1445,6 +1439,8 @@ export function renderAbonnementsView() {
         <button class="ghost-btn" id="ouvrirRechercheProfilBtn" style="width:100%;">🔍 Rechercher un profil</button>
       </div>
     </section>
+    ${enCeMomentHtml()}
+    ${suggestionsHtml()}
     <section class="tr-section">
       <h2 class="tr-title">Nouveaux membres</h2>
       ${nouveaux.length === 0 ? `<p class="tr-note">Personne de nouveau pour l'instant.</p>` : nouveaux.map(inscriptionActiviteCardHtml).join("")}
@@ -1894,6 +1890,10 @@ export function attachCommunauteListeners() {
   document.querySelectorAll("[data-open-comments-cadeau]").forEach((btn) => {
     btn.addEventListener("click", () => ouvrirCommentairesEntry("cadeau", btn.dataset.openCommentsCadeau, btn.dataset.titre, btn.dataset.ownerId));
   });
+  document.querySelectorAll("[data-open-comments-avis]").forEach((btn) => {
+    btn.addEventListener("click", () => ouvrirCommentairesEntry("avis", btn.dataset.openCommentsAvis, btn.dataset.titre, btn.dataset.ownerId));
+  });
+  attachFilListeners();
   document.querySelectorAll("[data-delete-avis]").forEach((btn) => {
     btn.addEventListener("click", () => supprimerAvis(btn.dataset.deleteAvis));
   });
