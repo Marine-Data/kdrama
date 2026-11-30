@@ -1,6 +1,7 @@
 import { renderDeezerMiniPlayer, loadOstLeaderboard, attachDeezerListeners, renderOstView, attachOstListeners } from './ost.js';
 import { surveillerAvatars } from './avatars.js';
 import { renderImpressionComposer, renderBulleImpression, attachImpressionListeners } from './impressions.js';
+import { renderPremierPas, renderAjoutRapide, ouvrirAjoutRapide, renderNotifications, memoriserNonLues, suivreDefilement, attachUxListeners } from './ux.js';
 import { initAuth, renderAuthModal, attachAuthModalListeners, loadProfilCourant, renderPushPromptBanner } from './auth.js';
 import { renderTierlistViewerModal, attachTierlistViewerListeners, loadTierlists, getTierlistLikeCount, renderTierlistsView, renderTierlistBuilder, renderTierlistFormSheet, attachTierlistListeners } from './tierlist.js';
 import { loadQuizDuJour, loadLeaderboardQuiz, renderQuizView, renderHistoriqueQuizModal, attachQuizListeners } from './quiz.js';
@@ -829,102 +830,6 @@ function renderEnviesAbonnesModal() {
 }
 
 // ---- modale notifications (suggestions reçues) ----
-function renderNotifSuggestionsModal() {
-  if (!state.notifSuggestionsOpen) return "";
-  const suggestions = (state.notifSuggestionsData || []).map((s) => ({ type: "suggestion", date: s.created_at, data: s }));
-  const abonnements = (state.notifAbonnementsData || []).map((n) => ({ type: "abonnement", date: n.created_at, data: n }));
-  const interactions = (state.notifInteractionsData || []).map((n) => ({ type: "interaction", date: n.created_at, data: n }));
-  const items = [...suggestions, ...abonnements, ...interactions].sort((a, b) => new Date(b.date) - new Date(a.date));
-  return `<div class="modal-overlay" id="notifSuggestionsOverlay">
-    <div class="modal-sheet" id="notifSuggestionsSheet">
-      <div class="modal-handle"></div>
-      <div class="modal-header">
-        <div style="flex:1;"><h3>Notifications</h3></div>
-        <button class="icon-btn" id="notifSuggestionsClose">✕</button>
-      </div>
-      <div class="modal-body">
-        ${items.length === 0 ? `<p class="tr-note">Aucune notification pour l'instant.</p>` : items.map((item) => {
-          if (item.type === "interaction") {
-            const n = item.data;
-            const p = n.profil_auteur;
-            const pseudo = p ? p.pseudo : "Quelqu'un";
-            if (n.interaction_type === "creation") {
-              // Cas à part : ce n'est pas une réaction à ton contenu,
-              // c'est l'auteur qui annonce SA propre nouvelle création
-              // à ses abonnés (voir creerTierlist()) — la phrase ne suit
-              // donc pas le schéma "X a aimé/commenté [ton contenu]".
-              return `<article class="drama-card" style="cursor:default; ${!n.vue ? "border-color:var(--seal);" : ""}">
-                <div class="card-row">
-                  ${p && p.avatar_url
-                    ? `<img src="${esc(p.avatar_url)}" class="tr-person-avatar" style="width:48px;height:48px;object-fit:cover;cursor:pointer;" data-open-profil="${esc(n.from_user_id)}">`
-                    : `<div class="stamp mini motif-flower" style="width:48px;height:48px;cursor:pointer;" data-open-profil="${esc(n.from_user_id)}">${FLOWER_MOTIF_SVG}</div>`}
-                  <div class="card-main">
-                    <h2>▦ ${esc(n.titre || "")}</h2>
-                    <p class="cast"><b style="color:var(--blue-deep); cursor:pointer;" data-open-profil="${esc(n.from_user_id)}">${esc(pseudo)}</b> a créé une nouvelle tierlist</p>
-                  </div>
-                </div>
-              </article>`;
-            }
-            const lieu = n.target_kind === "visionnage" ? "un drama que tu as vu"
-              : n.target_kind === "a_voir" ? "une envie de ta liste à voir"
-              : n.target_kind === "tendances" ? "tes tendances"
-              : n.target_kind === "valeurs_sures" ? "ta sélection \"valeurs sûres\""
-              : n.target_kind === "avis" ? "un de tes avis"
-              : n.target_kind === "tierlist" ? "une de tes tierlists"
-              : n.target_kind === "cadeau" ? "un de tes cadeaux"
-              : n.target_kind === "quiz" ? "une de tes parties de quiz"
-              : n.target_kind === "ost" ? "une de tes parties d'OST Challenge"
-              : n.target_kind === "impression" ? "une de tes impressions"
-              : "ton contenu";
-            const action = n.interaction_type === "like" ? "a aimé" : "a commenté";
-            return `<article class="drama-card" style="cursor:default; ${!n.vue ? "border-color:var(--seal);" : ""}">
-              <div class="card-row">
-                ${p && p.avatar_url
-                  ? `<img src="${esc(p.avatar_url)}" class="tr-person-avatar" style="width:48px;height:48px;object-fit:cover;cursor:pointer;" data-open-profil="${esc(n.from_user_id)}">`
-                  : `<div class="stamp mini motif-flower" style="width:48px;height:48px;cursor:pointer;" data-open-profil="${esc(n.from_user_id)}">${FLOWER_MOTIF_SVG}</div>`}
-                <div class="card-main">
-                  <h2>${n.interaction_type === "like" ? "♥" : "💬"} ${esc(n.titre || "")}</h2>
-                  <p class="cast"><b style="color:var(--blue-deep); cursor:pointer;" data-open-profil="${esc(n.from_user_id)}">${esc(pseudo)}</b> ${action} ${lieu}</p>
-                  ${n.contenu_apercu ? `<p class="cast" style="font-style:italic;">"${esc(n.contenu_apercu)}"</p>` : ""}
-                </div>
-              </div>
-            </article>`;
-          }
-          if (item.type === "abonnement") {
-            const n = item.data;
-            const p = n.profil_follower;
-            const pseudo = p ? p.pseudo : "Quelqu'un";
-            return `<article class="drama-card" style="cursor:default; ${!n.vue ? "border-color:var(--seal);" : ""}">
-              <div class="card-row">
-                ${p && p.avatar_url
-                  ? `<img src="${esc(p.avatar_url)}" class="tr-person-avatar" style="width:48px;height:48px;object-fit:cover;cursor:pointer;" data-open-profil="${esc(n.follower_id)}">`
-                  : `<div class="stamp mini motif-flower" style="width:48px;height:48px;cursor:pointer;" data-open-profil="${esc(n.follower_id)}">${FLOWER_MOTIF_SVG}</div>`}
-                <div class="card-main">
-                  <h2>🌱 Nouvel abonné</h2>
-                  <p class="cast"><b style="color:var(--blue-deep); cursor:pointer;" data-open-profil="${esc(n.follower_id)}">${esc(pseudo)}</b> s'est abonné(e) à toi</p>
-                </div>
-              </div>
-            </article>`;
-          }
-          const s = item.data;
-          return `<article class="drama-card" style="cursor:default; ${!s.vue ? "border-color:var(--seal);" : ""}">
-            <div class="card-row">
-              ${s.a_voir && s.a_voir.poster_url ? `<img src="${esc(s.a_voir.poster_url)}" alt="" class="poster-thumb">` : `<div class="stamp empty motif-flower">${FLOWER_MOTIF_SVG}</div>`}
-              <div class="card-main">
-                <h2>${esc(s.a_voir ? s.a_voir.titre : "Titre supprimé")}</h2>
-                ${s.profil_expediteur ? `<p class="cast">Suggéré par <b style="color:var(--blue-deep); cursor:pointer;" data-open-profil="${esc(s.profil_expediteur.id)}">${esc(s.profil_expediteur.pseudo)}</b></p>` : ""}
-              </div>
-            </div>
-            ${s.a_voir ? `<div class="card-actions" style="margin-top:8px;">
-              <button class="text-btn" data-ajouter-depuis-suggestion="${esc(s.id)}">➕ Ajouter à ma liste à voir</button>
-            </div>` : ""}
-          </article>`;
-        }).join("")}
-      </div>
-    </div>
-  </div>`;
-}
-
 // ---- sélecteur "Suggérer à..." depuis une fiche drama ----
 function renderSuggererAModal() {
   const draft = state.suggererADraft;
@@ -1079,13 +984,13 @@ export function formatDateFr(isoDate) {
 // mobile une fois qu'on a fait défiler la liste.
 function renderFabAddBtn() {
   if (state.activeTab === "liste" || state.activeTab === "avoir") {
-    return `<button class="fab-add-btn" id="openNewBtn" aria-label="Ajouter">＋</button>`;
+    return `<button class="fab-add-btn ${state.fabCache ? "fab-cache" : ""}" id="openNewBtn" aria-label="Ajouter">＋</button>`;
   }
   if (state.activeTab === "tierlists") {
-    return `<button class="fab-add-btn" id="openNewTierlistBtn" aria-label="Nouvelle tierlist">＋</button>`;
+    return `<button class="fab-add-btn ${state.fabCache ? "fab-cache" : ""}" id="openNewTierlistBtn" aria-label="Nouvelle tierlist">＋</button>`;
   }
   if (state.activeTab === "communaute") {
-    return `<button class="fab-add-btn" id="openComposerBtn" aria-label="Nouvel avis">＋</button>`;
+    return `<button class="fab-add-btn ${state.fabCache ? "fab-cache" : ""}" id="openComposerBtn" aria-label="Nouvel avis">＋</button>`;
   }
   return "";
 }
@@ -1239,12 +1144,14 @@ export function render() {
     ${renderTierlistFormSheet()}
     ${state.tierlistViewerOpen ? renderTierlistViewerModal() : ""}
     ${renderEnviesAbonnesModal()}
-    ${renderNotifSuggestionsModal()}
+    ${renderNotifications()}
     ${renderSuggererAModal()}
     ${renderRechercheProfilModal()}
     ${renderListeAbonnesModal()}
     ${renderEntryCommentModal()}
     ${renderImpressionComposer()}
+    ${renderAjoutRapide()}
+    ${renderPremierPas()}
     ${renderBulleImpression()}
     ${renderCollectionModal()}
     ${renderCadeauModal()}
@@ -1277,6 +1184,7 @@ export function render() {
   attachCommunauteListeners();
   attachCarnetListeners();
   attachImpressionListeners(ouvrirCommentairesEntry);
+  attachUxListeners(ouvrirCommentairesEntry, (titre) => { openNew(); if (titre) { state.draft = { ...state.draft, titre }; render(); } });
   attachTierlistListeners();
   attachTierlistViewerListeners();
   attachQuizListeners();
@@ -1333,7 +1241,7 @@ function attachListeners() {
   });
 
   const addBtn = document.getElementById("openNewBtn");
-  if (addBtn) addBtn.addEventListener("click", () => { state.activeTab === "avoir" ? openNewAVoir() : openNew(); });
+  if (addBtn) addBtn.addEventListener("click", () => { state.activeTab === "avoir" ? openNewAVoir() : ouvrirAjoutRapide(); });
   const voirMonProfilBtn = document.getElementById("voirMonProfilBtn");
   if (voirMonProfilBtn) voirMonProfilBtn.addEventListener("click", () => openProfilPublic(currentUserId()));
   const accountBtn = document.getElementById("accountBtn");
@@ -1349,6 +1257,7 @@ function attachListeners() {
   const notifBellBtn = document.getElementById("notifBellBtn");
   if (notifBellBtn) {
     notifBellBtn.addEventListener("click", () => {
+      memoriserNonLues();
       ouvrirNotifSuggestions();
       marquerSuggestionsVues();
       marquerAbonnementsVus();
@@ -1789,6 +1698,7 @@ window.addEventListener("scroll", () => {
   if (scrollHeaderRaf) return;
   scrollHeaderRaf = requestAnimationFrame(() => {
     scrollHeaderRaf = null;
+    suivreDefilement();
     const header = document.querySelector(".app-header");
     if (!header) return;
     header.classList.toggle("scrolled", computeHeaderScrolled());
