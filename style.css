@@ -833,75 +833,21 @@
   .subnav-grid button { border-width: 2px !important; }
   .fiche-statut { margin-top: 0; }
 
+
   /* ================================================================
-     Touches de Joseon dans les couleurs d'origine de l'appli :
-     bandeau façon dancheong, treillis de fenêtre (changsal), sceau (dojang).
+     Touches de Joseon, inspirées de My Royal Nemesis : la « beauté du vide »,
+     le bois nu des pavillons (dancheong non peint) et la comète rouge.
+     Couleurs d'origine conservées.
      ================================================================ */
-  :root { --ombre: var(--line); }
-  /* En-tête : treillis discret et bandeau dancheong */
-  .app-header {
-    background:
-      radial-gradient(circle at 50% 0%, var(--seal-soft) 0%, transparent 60%),
-      linear-gradient(rgba(220, 234, 248, .8), rgba(220, 234, 248, .8)),
-      repeating-linear-gradient(0deg, transparent 0 22px, rgba(63, 95, 150, .06) 22px 24px),
-      repeating-linear-gradient(90deg, transparent 0 22px, rgba(63, 95, 150, .06) 22px 24px) !important;
-    background-color: var(--paper) !important;
-    border-bottom: 0 !important;
-  }
+  :root { --ombre: var(--line); --bois: #b58d62; }
+  /* Sous l'en-tête, une double ligne fine comme une poutre de bois nu */
+  .app-header { border-bottom: 0 !important; }
   .app-header::after {
-    content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px; pointer-events: none;
-    background: repeating-linear-gradient(90deg,
-      var(--celadon) 0 14px, #ffffff 14px 17px, var(--seal) 17px 25px, #ffffff 25px 28px,
-      var(--blue-deep) 28px 40px, #ffffff 40px 43px, var(--gold) 43px 49px, #ffffff 49px 52px);
-    border-bottom: 2px solid var(--blue-deep);
+    content: ""; position: absolute; left: 0; right: 0; bottom: -5px; height: 5px; pointer-events: none;
+    border-top: 2px solid var(--bois); border-bottom: 1px solid var(--bois); opacity: .75;
   }
-  /* Le sceau de l'appli devient un dojang */
-  .app-seal { color: var(--seal) !important; border: 3px solid var(--seal); border-radius: 4px; padding: 4px; background: var(--paper-raised); box-shadow: 2px 2px 0 var(--ombre); }
-  .app-eyebrow { color: var(--seal) !important; letter-spacing: .12em; }
-  .app-header h1 { color: var(--blue-deep) !important; }
-
-  /* Ombres décalées couleur d'encre et de papier */
-  .drama-card, .tr-card, .tr-record, .tr-person-row, .tr-eff-row,
-  .profil-vous-deux, .profil-dernier, .profil-tendances, .tr-repli-liste, .notif-item, .ar-resultat,
-  .menu-moderation-option, .rappel-impressions, .profil-bloque, .profil-header-card, .jeu-card, .squelette-carte {
-    background-color: var(--paper-raised) !important; border-color: var(--line) !important; box-shadow: 3px 3px 0 var(--ombre) !important;
-  }
-  .tab-btn, .main-nav-btn, .subnav-grid button, .profil-segment button, .subnav.profil-onglets button, .ghost-btn, .search-box, .sort-box, .icon-btn {
-    background-color: var(--paper-raised); border-color: var(--line) !important;
-  }
-  .main-nav-btn { border-radius: 3px !important; border-width: 2px !important; }
-  .sheet, .modal-sheet { background: var(--paper) !important; border-top: 0 !important; }
-  .sheet::before, .modal-sheet::before {
-    content: ""; display: block; height: 8px; flex-shrink: 0;
-    background: repeating-linear-gradient(90deg, var(--celadon) 0 14px, #ffffff 14px 17px, var(--seal) 17px 25px, #ffffff 25px 28px, var(--blue-deep) 28px 40px, #ffffff 40px 43px, var(--gold) 43px 49px, #ffffff 49px 52px);
-  }
-
-  /* Notes : sceaux vermillon */
-  .stamp { color: var(--seal) !important; }
-  .stamp-text { color: var(--seal); }
-  .profil-pastille { color: var(--seal) !important; border-color: var(--seal) !important; box-shadow: 2px 2px 0 var(--ink) !important; background: var(--paper-raised) !important; }
-
-  /* Chefs-d'œuvre : or du dancheong */
-  .badge-chef { background: var(--gold-soft) !important; border-color: var(--gold) !important; color: #6e4f0c !important; box-shadow: 2px 2px 0 var(--ink) !important; }
-  .est-chef img, .est-chef .profil-affiche-vide, .amies-carte.est-chef img, .grid-cell.est-chef .grid-poster, .champ-chef { border-color: var(--gold) !important; box-shadow: 3px 3px 0 var(--gold) !important; }
-  .champ-chef input { accent-color: var(--gold); }
-
-  /* Blocs mis en avant */
-  .tr-resume, .fiche-statut { border-color: var(--seal) !important; box-shadow: 3px 3px 0 var(--seal) !important; background: var(--paper-raised) !important; }
-  .fil-classement, .jeux-jour { border-color: var(--gold) !important; box-shadow: 3px 3px 0 var(--gold) !important; background: var(--paper-raised) !important; }
-  .en-cours-carte { border-color: var(--celadon) !important; box-shadow: 3px 3px 0 var(--celadon) !important; background: var(--paper-raised) !important; }
-  .notif-item.nouveau, .signalement { border-color: var(--seal) !important; box-shadow: 3px 3px 0 var(--seal) !important; background: var(--seal-soft) !important; }
-
-  /* Tendances : numéros en sceaux */
-  .tr-repli-ico { background: var(--seal) !important; color: #ffffff !important; box-shadow: 2px 2px 0 var(--ink) !important; }
-  details.tr-repli[open] .tr-repli-ico { background: var(--blue-deep) !important; box-shadow: 2px 2px 0 var(--seal) !important; }
-  details.tr-repli[open] { background: var(--paper) !important; }
-  .profil-mini-titre, .tr-repli-titre, .tr-title { color: var(--blue-deep) !important; }
-
-  /* Affiches : cadre de papier et ombre d'encre */
-  .profil-affiche img, .profil-affiche-vide, .fil-mini img, .amies-carte img, .premier-pas-affiche img, .en-cours-affiche,
-  .poster-thumb, .grid-poster, .poster-full { border-color: var(--line) !important; }
-  .poster-thumb, .grid-poster { box-shadow: 2px 2px 0 var(--ombre); }
-
-  .squelette-affiche, .squelette-rond, .squelette-lignes i { background: linear-gradient(90deg, var(--paper-sunken) 0%, #ffffff 50%, var(--paper-sunken) 100%) !important; background-size: 200% 100% !important; }
-
+  /* La comète rouge, discrète, au-dessus du titre */
+  .comete { position: absolute; top: 18px; right: 22%; width: 70px; height: 26px; pointer-events: none; opacity: .8; }
+  .app-header.compact .comete, .app-header.scrolled .comete { display: none; }
+  .loading-screen .comete-chargement { width: 120px; height: 40px; animation: comete-passe 2.4s ease-in-out infinite; }
+  @keyframes comete-passe { 0% { transform: translateX(-40px); opacity: 0; } 30%, 70% { opacity: .9; } 100% { transform: translateX(40px); opacity: 0; } }

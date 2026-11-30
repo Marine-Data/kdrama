@@ -1053,12 +1053,16 @@ function updateSearchResults(value) {
   }
 }
 
+// La comète rouge (clin d'œil à My Royal Nemesis), discrète au-dessus du titre.
+const COMETE_SVG = `<svg class="comete" viewBox="0 0 70 26" aria-hidden="true"><defs><linearGradient id="queueComete" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#c8423a" stop-opacity="0"/><stop offset="1" stop-color="#c8423a" stop-opacity=".75"/></linearGradient></defs><path d="M2 24 L58 6 L60 10 Z" fill="url(#queueComete)"/><circle cx="61" cy="7" r="4" fill="#c8423a"/><circle cx="61" cy="7" r="7" fill="#c8423a" opacity=".18"/></svg>`;
+
 export function render() {
   const root = document.getElementById("app");
   root.classList.remove("searching");
   if (state.loading) {
     root.innerHTML = `<div class="loading-screen squelette-ecran">
       <div class="app-seal motif-flower">${FLOWER_MOTIF_SVG}</div>
+      ${COMETE_SVG.replace('class="comete"', 'class="comete-chargement"')}
       <p>Ouverture du carnet…</p>
       <div class="squelette-liste">${'<div class="squelette-carte"><span class="squelette-affiche"></span><span class="squelette-lignes"><i></i><i></i></span></div>'.repeat(4)}</div>
     </div>`;
@@ -1071,6 +1075,7 @@ export function render() {
   root.innerHTML = `
     <header class="app-header ${estCarnet ? "" : "compact"}">
       <div class="app-header-brand">
+        ${COMETE_SVG}
         <div class="app-seal motif-flower">${FLOWER_MOTIF_SVG}</div>
         <p class="app-eyebrow">내 드라마 일지</p>
         <h1>Mon carnet de k-dramas</h1>
