@@ -215,10 +215,13 @@ export let state = {
   tmdbImportTotal: 0,
 };
 
+// Mention « chef-d'œuvre », choisie librement par chaque membre sur ses dramas vus.
+export const BADGE_CHEF = `<span class="badge-chef">👑 Chef-d'œuvre</span>`;
+
 export function emptyDraft() {
   return {
     id: null, visionnage_id: null, titre: "", titre_kr: "", annee: "", scenariste: "", realisateur: "", acteur: "", actrice: "",
-    note: "", episodes: "", duree: "", poster_url: "", date_visionnage: "",
+    note: "", episodes: "", duree: "", poster_url: "", date_visionnage: "", chef_doeuvre: false,
     // Casting structuré pour le nouveau sélecteur de personnes : un
     // tableau {id, nom} par rôle (id null = personne pas encore créée
     // en base, sera créée à l'enregistrement). Les champs texte
@@ -417,7 +420,7 @@ export async function chargerMesVisionnages() {
     state.mesVisionnages = data || [];
     const brut = (data || [])
       .filter((v) => v.dramas) // ignore les visionnages dont le drama aurait été supprimé du catalogue
-      .map((v) => ({ ...v.dramas, note: v.note, date_visionnage: v.date_visionnage, visionnage_id: v.id }));
+      .map((v) => ({ ...v.dramas, note: v.note, date_visionnage: v.date_visionnage, visionnage_id: v.id, chef_doeuvre: !!v.chef_doeuvre }));
     state.mesEntries = enrichirDramasAvecPersonnes(brut);
   } catch (e) {
     console.error("Erreur chargement visionnages", e);
@@ -1588,6 +1591,8 @@ function attachListeners() {
   if (formSave) formSave.addEventListener("click", () => avecBoutonDesactive("formSave", state.editingId ? "Enregistrement…" : "Ajout…", saveDraft));
 
   const fieldMap = { "f-titre": "titre", "f-titre_kr": "titre_kr", "f-annee": "annee", "f-note": "note", "f-episodes": "episodes", "f-duree": "duree", "f-date_visionnage": "date_visionnage" };
+  const champChef = document.getElementById("f-chef_doeuvre");
+  if (champChef) champChef.addEventListener("change", (e) => { state.draft = { ...state.draft, chef_doeuvre: e.target.checked }; });
   Object.keys(fieldMap).forEach((id) => {
     const input = document.getElementById(id);
     if (input) {
