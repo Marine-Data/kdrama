@@ -11,6 +11,7 @@ import { state, setState, esc, showToast, sb, isLoggedIn, currentUserId, render,
 import { telechargerMesDonnees, supprimerMesDonnees } from './compte.js';
 import { stampHtml } from './catalogue.js';
 import { chargerFilEnrichi, renderFilView, enCeMomentHtml, suggestionsHtml, attachFilListeners } from './communaute.js';
+import { boutonModeration, boutonSignalementsAdmin, estBloque } from './moderation.js';
 import { finishQuiz, loadLeaderboardQuiz } from './quiz.js';
 import { loadOstLeaderboard } from './ost.js';
 import { getTierlistLikeCount } from './tierlist.js';
@@ -1313,7 +1314,7 @@ export function avisCardHtml(a) {
         ${liked ? "♥" : "♡"} ${likeCount > 0 ? likeCount : ""}
       </button>
       <button class="text-btn" data-open-comments-avis="${esc(a.id)}" data-owner-id="${esc(a.user_id)}" data-titre="${esc(drama.titre || "un drama")}">💬 ${getAvisCommentCount(a.id) > 0 ? getAvisCommentCount(a.id) : ""}</button>
-      ${mine ? `<button class="text-btn danger" data-delete-avis="${esc(a.id)}">🗑 Supprimer</button>` : ""}
+      ${mine ? `<button class="text-btn danger" data-delete-avis="${esc(a.id)}">🗑 Supprimer</button>` : boutonModeration("avis", a.id, a.user_id, a.commentaire || "")}
     </div>
   </article>`;
 }
@@ -1644,7 +1645,7 @@ export function renderProfilPublicView() {
             <h3 class="profil-pseudo">${esc(profil.pseudo)}</h3>
             ${profil.bio ? `<p class="profil-bio">${esc(profil.bio)}</p>` : profil.created_at ? `<p class="profil-bio">Membre depuis ${new Date(profil.created_at).getFullYear()}</p>` : ""}
           </div>
-          ${!isMe ? `<button class="profil-follow-btn ${isFollowing(profil.id) ? "is-following" : ""}" data-follow-id="${esc(profil.id)}">${isFollowing(profil.id) ? "Abonné(e)" : "Suivre"}</button>` : `<button class="profil-follow-btn" id="logoutBtn">Déconnexion</button>`}
+          ${!isMe ? `${estBloque(profil.id) ? "" : `<button class="profil-follow-btn ${isFollowing(profil.id) ? "is-following" : ""}" data-follow-id="${esc(profil.id)}">${isFollowing(profil.id) ? "Abonné(e)" : "Suivre"}</button>`}${boutonModeration("profil", profil.id, profil.id, profil.bio || "")}` : `<button class="profil-follow-btn" id="logoutBtn">Déconnexion</button>`}
         </div>
         <div class="profil-stats-grid profil-stats-3">
           <div class="profil-stat" style="background:var(--celadon-soft);"><span class="v">${entriesDuProfil.length}</span><span class="l">Vus</span></div>
@@ -1666,12 +1667,14 @@ export function renderProfilPublicView() {
           `}
         </div>
         <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--line); display:flex; flex-direction:column; align-items:flex-start; gap:6px;">
+          ${boutonSignalementsAdmin()}
           <button class="text-btn" id="telechargerDonneesBtn">📥 Télécharger mes données</button>
           <button class="text-btn" id="supprimerDonneesBtn" style="color:var(--seal);">🗑️ Supprimer mes données KDRAMAtic</button>
           <p class="tr-note" style="margin:0;"><a href="./conditions.html" target="_blank" rel="noopener">Conditions d’utilisation</a> · <a href="./confidentialite.html" target="_blank" rel="noopener">Confidentialité</a> · <a href="./mentions.html" target="_blank" rel="noopener">Mentions légales</a></p>
         </div>` : ""}
       </div>
     </section>
+    ${!isMe && estBloque(profil.id) ? `<p class="tr-note profil-bloque">🚫 Tu as bloqué ${esc(profil.pseudo)}. Ses publications sont masquées. Touche ⋯ pour débloquer.</p>` : `
     ${!isMe ? vousDeuxHtml(profil, entriesDuProfil, aVoirDuProfil) : ""}
     ${dernierVuHtml(entriesDuProfil, isMe, profil.id)}
     <details class="tr-section profil-tendances">
@@ -1682,7 +1685,7 @@ export function renderProfilPublicView() {
       ${subnavHtml}
       ${contentHtml}
     </section>
-    ${ficheProfilHtml(d, rubrique)}
+    ${ficheProfilHtml(d, rubrique)}`}
   </div>`;
 }
 

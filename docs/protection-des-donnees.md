@@ -55,6 +55,8 @@ professionnelles déjà rendues publiques par eux-mêmes ou par la production.
 | Réponses aux quiz | `reponses_quiz` | **La seule personne concernée** | Les scores (`scores_quiz`, `scores_ost`) sont visibles des membres. |
 | Suggestions de dramas | `suggestions_a_voir` | La personne qui l'envoie et celle qui la reçoit | |
 | Impressions écrites pendant le visionnage (épisode, texte) | `impressions`, `impression_likes`, `impression_comments` | Les membres connectés ; **l'autrice seule** si elle choisit « Rien que pour moi » | Floutées pour qui n'est pas encore arrivé à cet épisode. |
+| Blocages | `blocages` | **La personne qui bloque seule** (la personne bloquée n'est pas prévenue) | Empêchent, au niveau de la base, de suivre, suggérer, notifier et commenter. |
+| Signalements (contenu visé, extrait, motif) | `signalements` | La personne qui signale et l'administration | Traités par l'administration : contenu retiré ou classé sans suite. |
 | Notifications dans l'appli | `notifications_abonnements`, `notifications_interactions` | La personne concernée | |
 | Abonnement aux notifications de l'appareil | `push_subscriptions` | La personne | Adresse technique fournie par le navigateur. |
 | Clé TMDB (facultative) | **Navigateur de la personne uniquement** | Personne d'autre | Jamais envoyée à la base ([`catalogue.js`](../catalogue.js)). |
@@ -174,6 +176,7 @@ si le risque est élevé, et inscription au registre des violations. Les journau
 | Catalogue commun | Les membres ajoutent, seule l'administration retire | En place |
 | Tierlists | **Privées par défaut**, publiques sur choix de l'auteur (article 25.2) | En place |
 | Notifications dans l'appli | Effacées après 3 mois | En place |
+| Signaler, bloquer, modérer | Menu ⋯ sur les profils, avis, impressions et commentaires ; blocage appliqué par la base ; écran « Signalements » pour l'administration ([`sql/moderation.sql`](../sql/moderation.sql)) | En place |
 | Analyse d'impact | Non obligatoire, réalisée quand même | Validée le 30 novembre 2026 : [analyse d'impact](analyse-impact.md), avec un plan d'action |
 | Photos de profil | Espace de stockage privé, membres connectés seulement ([`sql/avatars-prives.sql`](../sql/avatars-prives.sql)) | En place |
 | Suppression | KDRAMAtic seulement ; le compte n'est supprimé que s'il ne sert nulle part ailleurs | En place |
@@ -182,8 +185,6 @@ si le risque est élevé, et inscription au registre des violations. Les journau
 À faire avant une ouverture large au public :
 
 - **Adresse de contact dédiée** pour les demandes RGPD et les signalements.
-- **Signaler et bloquer** un membre, et **modérer** depuis l'appli (retirer un commentaire, un avis, une photo) :
-  mesures de priorité 1 de l'[analyse d'impact](analyse-impact.md#4-plan-daction).
 - **E-mails de connexion** : le service intégré de Supabase limite fortement le nombre d'envois par heure et n'est pas prévu pour un service ouvert au public ; passer par un prestataire d'envoi (comme Brevo pour Planya) et l'ajouter aux sous-traitants.
 - **Contrats de sous-traitance** (article 28) : accepter et archiver les DPA de Supabase et GitHub, et vérifier l'encadrement
   des transferts vers les États-Unis.
