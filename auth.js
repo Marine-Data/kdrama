@@ -307,6 +307,7 @@ export function renderAuthModal() {
   return `<div class="modal-overlay" id="authModalOverlay">
     <div class="modal-sheet" id="authModalSheet">
       <div class="modal-handle"></div>
+      <img class="auth-scene" src="./images/couple-balancoire.svg" alt="">
       <div class="modal-header" style="padding:0 18px;">
         <div style="flex:1;">
           <h3 style="font-family:'Press Start 2P',cursive; font-size:13px; margin:0; color:var(--blue-deep);">${isSignup ? "Inscription" : "Connexion"}</h3>
