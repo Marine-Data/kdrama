@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="100 10 150 100"><defs><filter id="brode" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1"/><feDisplacementMap in="SourceGraphic" scale="1.4"/></filter></defs><g filter="url(#brode)"><g transform="translate(150 58) scale(0.95)" stroke-linejoin="round">
+  <g transform="translate(6 -2) rotate(22) scale(.8)"><path d="M0 0 C -3 -14 1 -27 14 -38 L 19 -32 L 17 -25 L 21 -22 L 17 -16 L 20 -12 L 15 -7 L 16 -3 L 10 0 Z" fill="#ece5df" stroke="#cfc4bb" stroke-width=".8"/><path d="M14 -38 L 19 -32 L 17 -25 L 21 -22 L 17 -16 L 20 -12 L 15 -7 L 16 -3 L 10 0 L 9 -4 L 12 -8 L 11 -13 L 14 -17 L 12 -22 L 15 -27 L 12 -32 Z" fill="#6f5852"/></g>
+  <path d="M-28 2 C-18 -3 4 -4 24 0 L32 -3 L29 3 L32 8 L22 5 C6 9 -16 8 -28 2 Z" fill="#fbf8f4" stroke="#cfc4bb" stroke-width=".8"/>
+  <path d="M-30 1 C-29 -2 -25 -2 -23 0 C-24 2 -27 3 -30 1 Z" fill="#6f5852"/>
+  <path d="M-30 1 L-36 2 L-30 3 Z" fill="#c9a24a"/>
+  <g transform="translate(-6 0) rotate(-6)"><path d="M0 0 C -3 -14 1 -27 14 -38 L 19 -32 L 17 -25 L 21 -22 L 17 -16 L 20 -12 L 15 -7 L 16 -3 L 10 0 Z" fill="#fbf8f4" stroke="#cfc4bb" stroke-width=".8"/><path d="M14 -38 L 19 -32 L 17 -25 L 21 -22 L 17 -16 L 20 -12 L 15 -7 L 16 -3 L 10 0 L 9 -4 L 12 -8 L 11 -13 L 14 -17 L 12 -22 L 15 -27 L 12 -32 Z" fill="#6f5852"/></g>
+</g>
+    <g transform="translate(212 88) scale(0.78)" stroke-linejoin="round">
+  <g transform="translate(6 -2) rotate(22) scale(.8)"><path d="M0 0 C -3 -14 1 -27 14 -38 L 19 -32 L 17 -25 L 21 -22 L 17 -16 L 20 -12 L 15 -7 L 16 -3 L 10 0 Z" fill="#ece5df" stroke="#cfc4bb" stroke-width=".8"/><path d="M14 -38 L 19 -32 L 17 -25 L 21 -22 L 17 -16 L 20 -12 L 15 -7 L 16 -3 L 10 0 L 9 -4 L 12 -8 L 11 -13 L 14 -17 L 12 -22 L 15 -27 L 12 -32 Z" fill="#6f5852"/></g>
+  <path d="M-28 2 C-18 -3 4 -4 24 0 L32 -3 L29 3 L32 8 L22 5 C6 9 -16 8 -28 2 Z" fill="#fbf8f4" stroke="#cfc4bb" stroke-width=".8"/>
+  <path d="M-30 1 C-29 -2 -25 -2 -23 0 C-24 2 -27 3 -30 1 Z" fill="#6f5852"/>
+  <path d="M-30 1 L-36 2 L-30 3 Z" fill="#c9a24a"/>
+  <g transform="translate(-6 0) rotate(-6)"><path d="M0 0 C -3 -14 1 -27 14 -38 L 19 -32 L 17 -25 L 21 -22 L 17 -16 L 20 -12 L 15 -7 L 16 -3 L 10 0 Z" fill="#fbf8f4" stroke="#cfc4bb" stroke-width=".8"/><path d="M14 -38 L 19 -32 L 17 -25 L 21 -22 L 17 -16 L 20 -12 L 15 -7 L 16 -3 L 10 0 L 9 -4 L 12 -8 L 11 -13 L 14 -17 L 12 -22 L 15 -27 L 12 -32 Z" fill="#6f5852"/></g>
+</g>
+  </g></svg>
