@@ -457,12 +457,22 @@
   .avis-amies { margin: 5px 0 0; font-size: 12px; color: var(--blue-deep); font-weight: 600; line-height: 1.4; }
   .tr-resume { background: linear-gradient(135deg, var(--paper-sunken), var(--seal-soft)); border-radius: 12px; padding: 14px; }
   .tr-resume-ligne { margin: 6px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--ink); }
-  details.tr-repli { background: var(--paper-raised); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
-  details.tr-repli > summary { cursor: pointer; font-weight: 700; color: var(--blue-deep); font-size: 15px; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  .tr-repli-titre { margin: 18px 2px 8px; }
+  .tr-repli-liste { background: var(--paper-raised); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  details.tr-repli { margin: 0 !important; border-bottom: 1px solid var(--line); }
+  details.tr-repli:last-child { border-bottom: 0; }
+  details.tr-repli > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; padding: 12px 14px; font-size: 14.5px; font-weight: 600; color: var(--ink); }
   details.tr-repli > summary::-webkit-details-marker { display: none; }
-  details.tr-repli > summary::after { content: "▾"; transition: transform .15s; }
-  details.tr-repli[open] > summary::after { transform: rotate(180deg); }
-  details.tr-repli[open] > summary { margin-bottom: 12px; }
+  details.tr-repli > summary > span:nth-child(2) { flex: 1; }
+  details.tr-repli > summary::after { content: "›"; font-size: 20px; color: var(--ink-faint); transition: transform .15s; }
+  details.tr-repli[open] > summary::after { transform: rotate(90deg); }
+  details.tr-repli[open] > summary { color: var(--blue-deep); }
+  details.tr-repli > :not(summary) { margin-left: 12px; margin-right: 12px; }
+  details.tr-repli[open] { padding-bottom: 14px; background: var(--paper); }
+  .tr-repli-ico { width: 30px; height: 30px; border-radius: 9px; background: var(--paper-sunken); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  /* En-tête replié : l'avatar et la cloche gardent leur propre ligne au-dessus des onglets */
+  .app-header.scrolled { padding-top: 56px; }
+  .app-header.scrolled .account-avatar-btn, .app-header.scrolled #notifBellBtn { top: 8px !important; width: 40px; height: 40px; }
   /* Modération */
   .btn-moderation { margin-left: auto; border: 0; background: none; color: var(--ink-faint); font-size: 20px; line-height: 1; padding: 2px 6px; cursor: pointer; border-radius: 6px; }
   .btn-moderation:hover { background: var(--paper-sunken); }
