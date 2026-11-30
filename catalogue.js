@@ -10,6 +10,7 @@
 import { state, setState, esc, showToast, sb, isLoggedIn, currentUserId, render, BADGE_CHEF, findPersonPhoto, splitPeople, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesVisionnages, chargerMesAVoir, chargerDramaPersonnes, emptyAVoirDraft, emptyDraft, entriesPourFichesPersonnes, findCollabsFor, findPersonneId, findProfile, getNombreVus, getNoteReference, loadData, personLinkHtml, uploadImage, resizeImageFile, roleLabel, reliabilityBadge, FLOWER_MOTIF_SVG } from './main.js';
 import { getValeurSureCommentCount, getValeurSureLikeCount, hasLikedValeurSure, openProfilPublic } from './social.js';
 import { loadProfilCourant } from './auth.js';
+import { celebrerChefDoeuvre } from './eventail.js';
 import { BUCKET_AVATARS, cheminAvatar, valeurAvatar } from './avatars.js';
 import { idsSuivis } from './communaute.js';
 import { journalHtml, proposerImpression, rappelImpressionsHtml, estSpoiler } from './impressions.js';
@@ -288,9 +289,11 @@ export async function saveDraft() {
     }, { onConflict: "user_id,drama_id" });
     if (errVisionnage) throw errVisionnage;
 
+    const etaitChef = [...(state.mesEntries || []), ...(state.entries || [])].some((e) => e.id === dramaId && e.chef_doeuvre);
     showToast(state.editingId ? "Modifications enregistrées." : "Drama ajouté à ta liste.");
     await loadData();
     closeForm();
+    if (d.chef_doeuvre && !etaitChef) celebrerChefDoeuvre(metadonnees.titre);
   } catch (e) {
     console.error(e);
     showToast("Sauvegarde impossible.");
