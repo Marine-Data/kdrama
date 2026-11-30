@@ -865,3 +865,7 @@
     background: url('images/branche-oiseau.svg') no-repeat center / contain; opacity: .55;
   }
 
+
+/* Écran de chargement : la balançoire au-dessus des toits, entre les pins. */
+.chargement-scene { width: min(260px, 72vw); height: auto; display: block; -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 88%, transparent); }
+.squelette-ecran { padding-top: 10vh; }

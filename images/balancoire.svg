@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160">
+<defs><clipPath id="toit"><path d="M0 108 Q52 116 94 96 L104 90 L101 103 Q58 132 0 136 Z"/></clipPath><filter id="brode" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="1"/><feDisplacementMap in="SourceGraphic" scale="1.2"/></filter></defs>
+<g filter="url(#brode)">
+ <g fill="none" stroke="#9a7552" stroke-linecap="round">
+  <path d="M196 160 Q186 110 194 70 Q198 50 186 38" stroke-width="5"/>
+  <path d="M222 160 Q226 100 218 60 Q214 40 226 22" stroke-width="4"/>
+  <path d="M190 52 Q160 40 118 40" stroke-width="2.6"/>
+  <path d="M216 70 Q232 62 240 64" stroke-width="2"/>
+ </g>
+ <g fill="#4f7a6a">
+  <ellipse cx="186" cy="34" rx="26" ry="8"/><ellipse cx="222" cy="20" rx="20" ry="7"/><ellipse cx="208" cy="44" rx="22" ry="7"/>
+  <ellipse cx="132" cy="36" rx="22" ry="6.5"/><ellipse cx="160" cy="42" rx="16" ry="5.5"/><ellipse cx="232" cy="60" rx="14" ry="5"/><ellipse cx="200" cy="80" rx="18" ry="6"/>
+ </g>
+ <g fill="#6f9a84">
+  <ellipse cx="180" cy="30" rx="16" ry="4.5"/><ellipse cx="218" cy="16" rx="12" ry="4"/><ellipse cx="126" cy="33" rx="12" ry="3.5"/><ellipse cx="204" cy="76" rx="10" ry="3.5"/><ellipse cx="210" cy="40" rx="12" ry="4"/>
+ </g>
+ <path d="M0 108 Q52 116 94 96 L104 90 L101 103 Q58 132 0 136 Z" fill="#6b7f98"/>
+ <g stroke="#55687f" stroke-width="1.4" fill="none" clip-path="url(#toit)"><path d="M0.0 136.0 L14.0 114.0"/><path d="M7.9 135.6 L21.9 113.6"/><path d="M15.8 134.9 L29.8 112.9"/><path d="M23.4 133.9 L37.4 111.9"/><path d="M31.0 132.7 L45.0 110.7"/><path d="M38.5 131.3 L52.5 109.3"/><path d="M45.8 129.5 L59.8 107.5"/><path d="M53.0 127.5 L67.0 105.5"/><path d="M60.1 125.2 L74.1 103.2"/><path d="M67.0 122.7 L81.0 100.7"/><path d="M73.9 119.9 L87.9 97.9"/><path d="M80.6 116.8 L94.6 94.8"/><path d="M87.2 113.5 L101.2 91.5"/><path d="M93.7 109.9 L107.7 87.9"/><path d="M100.0 106.0 L114.0 84.0"/></g>
+ <path d="M0 136 Q56 134 100 106 L101 112 Q58 142 0 146 Z" fill="#55687f"/>
+ <path d="M0 146 Q58 142 101 112 L100 118 Q60 150 0 154 Z" fill="#9a7552"/>
+ <g fill="#f7f4ee"><ellipse cx="0.0" cy="136.0" rx="3" ry="2.6"/><ellipse cx="7.9" cy="135.6" rx="3" ry="2.6"/><ellipse cx="15.8" cy="134.9" rx="3" ry="2.6"/><ellipse cx="23.4" cy="133.9" rx="3" ry="2.6"/><ellipse cx="31.0" cy="132.7" rx="3" ry="2.6"/><ellipse cx="38.5" cy="131.3" rx="3" ry="2.6"/><ellipse cx="45.8" cy="129.5" rx="3" ry="2.6"/><ellipse cx="53.0" cy="127.5" rx="3" ry="2.6"/><ellipse cx="60.1" cy="125.2" rx="3" ry="2.6"/><ellipse cx="67.0" cy="122.7" rx="3" ry="2.6"/><ellipse cx="73.9" cy="119.9" rx="3" ry="2.6"/><ellipse cx="80.6" cy="116.8" rx="3" ry="2.6"/><ellipse cx="87.2" cy="113.5" rx="3" ry="2.6"/><ellipse cx="93.7" cy="109.9" rx="3" ry="2.6"/><ellipse cx="100.0" cy="106.0" rx="3" ry="2.6"/></g>
+ <path d="M0 104 Q40 108 80 94 L92 88 Q96 84 94 80 L100 84 L95 94 Q60 112 0 112 Z" fill="#55687f"/>
+ <ellipse cx="96" cy="82" rx="4" ry="5" fill="#3e4c60"/>
+</g>
+<g transform="rotate(24 124 40)"><animateTransform attributeName="transform" type="rotate" values="26 124 40;6 124 40;26 124 40" dur="2.6s" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" repeatCount="indefinite"/>
+ <g stroke="#9a7552" stroke-width=".9"><line x1="120" y1="40" x2="120" y2="80"/><line x1="128" y1="40" x2="128" y2="80"/></g>
+ <rect x="117" y="79.5" width="14" height="2" rx="1" fill="#9a7552"/>
+ <path d="M121 65 Q118 72 115.5 79.6 Q124 81 132.5 79.6 Q130 72 127 65 Z" fill="#c8423a"/>
+ <path d="M132.5 79.6 Q138 77 141 72 Q135 74 130 70 Z" fill="#c8423a" opacity=".8"/>
+ <path d="M120.6 58 L127.4 58 L128 65.5 L120 65.5 Z" fill="#f7f4ee"/>
+ <path d="M121 60 L120.2 50 M127 60 L127.8 50" stroke="#f7f4ee" stroke-width="1.6" stroke-linecap="round"/>
+ <circle cx="124" cy="54.5" r="3.4" fill="#2b3a55"/>
+ <path d="M126.5 55.5 Q133 56 138 53" stroke="#c8423a" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+</g>
+</svg>

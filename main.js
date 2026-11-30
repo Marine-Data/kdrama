@@ -1058,7 +1058,7 @@ export function render() {
   root.classList.remove("searching");
   if (state.loading) {
     root.innerHTML = `<div class="loading-screen squelette-ecran">
-      <div class="app-seal motif-flower">${FLOWER_MOTIF_SVG}</div>
+      <img class="chargement-scene" src="./images/balancoire.svg" alt="">
       <p>Ouverture du carnet…</p>
       <div class="squelette-liste">${'<div class="squelette-carte"><span class="squelette-affiche"></span><span class="squelette-lignes"><i></i><i></i></span></div>'.repeat(4)}</div>
     </div>`;
