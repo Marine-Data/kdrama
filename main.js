@@ -4,7 +4,7 @@ import { initAuth, renderAuthModal, attachAuthModalListeners, loadProfilCourant,
 import { renderTierlistViewerModal, attachTierlistViewerListeners, loadTierlists, getTierlistLikeCount, renderTierlistsView, renderTierlistBuilder, renderTierlistFormSheet, attachTierlistListeners } from './tierlist.js';
 import { loadQuizDuJour, loadLeaderboardQuiz, renderQuizView, renderHistoriqueQuizModal, attachQuizListeners } from './quiz.js';
 import { ouvrirCadeau, fermerCadeau, ouvrirCollection, ouvrirRechercheProfil, loadCommunaute, chargerMaCollectionActeurs, chargerNotificationsSuggestions, chargerNotificationsAbonnements, chargerNotificationsInteractions, renderCommunauteView, renderAbonnementsView, renderJeuxView, renderProfilPublicView, renderComposerSheet, renderRechercheProfilModal, attachCommunauteListeners, ajouterDepuisSuggestion, envoyerSuggestion, fermerCollection, fermerNotifSuggestions, fermerRechercheProfil, fermerSuggererA, getNotificationsNonLues, lancerRechercheProfilDebounced, marquerAbonnementsVus, marquerInteractionsVues, marquerSuggestionsVues, openComposer, openProfilPublic, ouvrirNotifSuggestions, ouvrirSuggererA } from './social.js';
-import { openNew, openEdit, closeForm, updateDraft, attachCastingResultListeners, renderCastingSelector, handlePosterUpload, removePoster, saveDraft, searchPosterOnline, searchPersonPhotoOnline, getTmdbApiKey, setTmdbApiKey, demanderCleTmdbSiAbsente, rechercherSurTmdb, appliquerResultatTmdb, importerCatalogueTmdb, renderTmdbKeyModal, renderTmdbSearchResults, shareDrama, deleteEntry, openNewAVoir, openEditAVoir, closeAVoirForm, updateAVoirDraft, handleAVoirPosterUpload, removeAVoirPoster, saveAVoirDraft, deleteAVoirEntry, exportData, surpriseMe, markAsWatched, uploadAvatar, uploadPersonPhoto, enregistrerModificationPersonne, getFilteredEntries, getAvailableDecades, getStats, renderListView, renderListResults, renderGridContent, renderYearDramaList, renderTrendsNavDrawer, attachTrendsNavDrawerListeners, renderTrendsView, renderTrendsSections, renderAVoirView, renderAVoirFormSheet, renderFormSheet, renderPersonModal, ajouterPersonneAuCasting, retirerPersonneDuCasting, renderDramaModal } from './catalogue.js';
+import { openNew, openEdit, closeForm, updateDraft, attachCastingResultListeners, renderCastingSelector, handlePosterUpload, removePoster, saveDraft, searchPosterOnline, searchPersonPhotoOnline, getTmdbApiKey, setTmdbApiKey, demanderCleTmdbSiAbsente, rechercherSurTmdb, appliquerResultatTmdb, importerCatalogueTmdb, renderTmdbKeyModal, renderTmdbSearchResults, shareDrama, deleteEntry, openNewAVoir, openEditAVoir, closeAVoirForm, updateAVoirDraft, handleAVoirPosterUpload, removeAVoirPoster, saveAVoirDraft, deleteAVoirEntry, exportData, surpriseMe, markAsWatched, uploadAvatar, uploadPersonPhoto, enregistrerModificationPersonne, getFilteredEntries, getAvailableDecades, getStats, renderListView, renderListResults, renderGridContent, renderYearDramaList, renderTrendsNavDrawer, attachTrendsNavDrawerListeners, attachCarnetListeners, renderTrendsView, renderTrendsSections, renderAVoirView, renderAVoirFormSheet, renderFormSheet, renderPersonModal, ajouterPersonneAuCasting, retirerPersonneDuCasting, renderDramaModal } from './catalogue.js';
 
 // ============== CONFIG ==============
 const SUPABASE_URL = "https://osqyczwawbbwjwaubtvc.supabase.co";
@@ -441,7 +441,7 @@ export async function chargerMesAVoir() {
     state.mesAVoirIds = (data || []).map((m) => m.a_voir_id);
     state.aVoir = (data || [])
       .filter((m) => m.a_voir)
-      .map((m) => ({ ...m.a_voir, mes_a_voir_id: m.id }));
+      .map((m) => ({ ...m.a_voir, mes_a_voir_id: m.id, episode_en_cours: m.episode_en_cours, episodes_total: m.episodes_total }));
   } catch (e) {
     console.error("Erreur chargement a-voir perso", e);
     state.mesAVoirIds = [];
@@ -1170,8 +1170,9 @@ export function render() {
 
   try {
   const stats = getStats();
+  const estCarnet = ["tendances", "liste", "avoir"].includes(state.activeTab);
   root.innerHTML = `
-    <header class="app-header">
+    <header class="app-header ${estCarnet ? "" : "compact"}">
       <div class="app-header-brand">
         <div class="app-seal motif-flower">${FLOWER_MOTIF_SVG}</div>
         <p class="app-eyebrow">내 드라마 일지</p>
@@ -1182,19 +1183,16 @@ export function render() {
           ? `<img src="${esc(state.profil.avatar_url)}" class="tr-person-avatar account-avatar-img">`
           : `<span class="account-avatar-fallback">${isLoggedIn() ? "👤" : "🔑"}</span>`}
       </button>
-      ${isLoggedIn() ? `<button class="icon-btn" id="notifBellBtn" style="position:absolute; top:16px; right:${state.activeTab === "tendances" ? "62px" : "16px"};" aria-label="Notifications">
+      ${isLoggedIn() ? `<button class="icon-btn" id="notifBellBtn" style="position:absolute; top:16px; right:16px;" aria-label="Notifications">
         🔔${getNotificationsNonLues() > 0 ? `<span class="notif-badge">${getNotificationsNonLues()}</span>` : ""}
       </button>` : ""}
-      ${state.activeTab === "tendances"
-        ? `<button class="icon-btn" id="exportBtn" style="position:absolute; top:16px; right:16px;" aria-label="Exporter mes données">⇩</button>`
-        : ""}
-      <div class="hero-stats">
+      ${estCarnet ? `<div class="hero-stats">
         <div class="hero-stat"><span class="num">${stats.count}</span><span class="lbl">vus</span></div>
         <div class="hero-stat"><span class="num">${stats.avg ? stats.avg.toFixed(1) : "–"}</span><span class="lbl">note moy.</span></div>
         <div class="hero-stat"><span class="num">${Math.round(stats.totalMin / 60)}</span><span class="lbl">heures</span></div>
-      </div>
+      </div>` : ""}
       <div class="main-nav">
-        <button class="main-nav-btn ${["tendances","liste","avoir"].includes(state.activeTab) ? "active" : ""}" data-main-nav="profil"><span class="nav-ico">👤</span><span>Mon profil</span></button>
+        <button class="main-nav-btn ${["tendances","liste","avoir"].includes(state.activeTab) ? "active" : ""}" data-main-nav="profil"><span class="nav-ico">📖</span><span>Mon carnet</span></button>
         <button class="main-nav-btn ${["communaute","profil","abonnements"].includes(state.activeTab) ? "active" : ""}" data-main-nav="communaute"><span class="nav-ico">🇰🇷</span><span>Communauté</span></button>
         <button class="main-nav-btn ${["jeux","quiz","ost","tierlists","tierlist-builder"].includes(state.activeTab) ? "active" : ""}" data-main-nav="jeux"><span class="nav-ico">🎮</span><span>Jeux</span></button>
       </div>
@@ -1203,7 +1201,8 @@ export function render() {
         <button class="tab-btn ${state.activeTab === "tendances" ? "active" : ""}" data-tab="tendances">Tendances</button>
         <button class="tab-btn ${state.activeTab === "liste" ? "active" : ""}" data-tab="liste">Ma liste</button>
         <button class="tab-btn ${state.activeTab === "avoir" ? "active" : ""}" data-tab="avoir">À voir</button>
-      </div>` : ""}
+      </div>
+      ${isLoggedIn() ? `<button class="lien-profil-public" id="voirMonProfilBtn">👀 Voir mon profil comme mes amies</button>` : ""}` : ""}
       ${["communaute","profil","abonnements"].includes(state.activeTab) ? `
       <div class="subnav subnav-grid subnav-2">
         <button class="${state.activeTab === "communaute" ? "active" : ""}" data-tab="communaute">Fil d'actualité</button>
@@ -1272,6 +1271,7 @@ export function render() {
   try {
   attachListeners();
   attachCommunauteListeners();
+  attachCarnetListeners();
   attachTierlistListeners();
   attachTierlistViewerListeners();
   attachQuizListeners();
@@ -1329,8 +1329,8 @@ function attachListeners() {
 
   const addBtn = document.getElementById("openNewBtn");
   if (addBtn) addBtn.addEventListener("click", () => { state.activeTab === "avoir" ? openNewAVoir() : openNew(); });
-  const exportBtn = document.getElementById("exportBtn");
-  if (exportBtn) exportBtn.addEventListener("click", exportData);
+  const voirMonProfilBtn = document.getElementById("voirMonProfilBtn");
+  if (voirMonProfilBtn) voirMonProfilBtn.addEventListener("click", () => openProfilPublic(currentUserId()));
   const accountBtn = document.getElementById("accountBtn");
   if (accountBtn) {
     accountBtn.addEventListener("click", () => {

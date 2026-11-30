@@ -49,7 +49,7 @@ professionnelles déjà rendues publiques par eux-mêmes ou par la production.
 | E-mail, mot de passe (haché) | Supabase Auth | Personne (pas même l'éditrice pour le mot de passe) | Compte commun à plusieurs applis de l'éditrice (voir [section 6](#6-cas-particulier--un-compte-partagé-entre-plusieurs-applis)). |
 | Âge déclaré (15 ans ou plus), version et date des conditions acceptées | Métadonnées du compte | Personne d'autre | Simple case à cocher : aucune date de naissance demandée. |
 | Pseudo, biographie, photo de profil | `profils`, stockage privé `kdrama-avatars` | Les membres connectés | La photo est rangée dans le dossier de son propriétaire, seul à pouvoir l'écrire ; elle s'affiche par un lien temporaire (1 heure) ([`avatars.js`](../avatars.js)). |
-| Visionnages, notes, dates, mention « chef-d'œuvre », listes « à voir » | `mes_visionnages`, `mes_a_voir` | Les membres connectés | |
+| Visionnages, notes, dates, mention « chef-d'œuvre », listes « à voir », progression des dramas en cours | `mes_visionnages`, `mes_a_voir` | Les membres connectés | |
 | Avis, commentaires, likes, abonnements, playlists | Tables `avis`, `*_comments`, `*_likes`, `abonnements`, `playlists_deezer` | Les membres connectés | |
 | Tierlists | `tierlists`, `tierlist_items` | L'auteur seul si elle est privée ; **tout le monde, même sans compte, si elle est rendue publique** | **Privée par défaut** depuis le 29 novembre 2026 ; les tierlists créées avant gardent leur réglage. |
 | Réponses aux quiz | `reponses_quiz` | **La seule personne concernée** | Les scores (`scores_quiz`, `scores_ost`) sont visibles des membres. |

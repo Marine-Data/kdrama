@@ -438,6 +438,31 @@
   .profil-stat { border-radius: 11px; padding: 10px 6px; text-align: center; }
   .profil-stat .v { font-family: 'Press Start 2P', cursive; font-size: 13px; color: var(--blue-deep); display: block; }
   .profil-stat .l { font-size: 9px; color: var(--ink-soft); text-transform: uppercase; font-weight: 600; display: block; margin-top: 3px; }
+  /* Mon carnet */
+  .app-header.compact { padding-top: 14px; }
+  .app-header.compact .app-seal, .app-header.compact .app-eyebrow { display: none; }
+  .app-header.compact h1 { font-size: 11px; line-height: 48px; padding: 0 56px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lien-profil-public { display: block; margin: 10px auto 0; border: 0; background: none; color: var(--blue-deep); font: 600 13px/1.3 inherit; font-family: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .en-cours { padding: 4px 16px 10px; }
+  .en-cours-carte { display: flex; gap: 12px; padding: 12px; margin-bottom: 9px; background: var(--paper-raised); border: 1.5px solid var(--celadon); border-radius: 12px; }
+  .en-cours-affiche { width: 56px; height: 80px; object-fit: cover; border-radius: 4px; border: 2px solid var(--line); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .en-cours-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  .en-cours-titre { margin: 0; font-weight: 700; font-size: 15px; color: var(--ink); }
+  .en-cours-ep { padding: 0; text-align: left; font-size: 13px; color: var(--ink-soft); text-decoration: underline dotted; text-underline-offset: 3px; }
+  .en-cours-barre { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+  .en-cours-barre span { display: block; height: 100%; background: var(--celadon); border-radius: 999px; }
+  .en-cours-actions { display: flex; gap: 12px; align-items: center; margin-top: 2px; }
+  .en-cours-actions .ghost-btn { flex: 0 0 auto; padding: 7px 14px; }
+  .badge-en-cours { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; background: var(--celadon-soft); color: var(--ink); font-size: 11px; font-weight: 700; }
+  .avis-amies { margin: 5px 0 0; font-size: 12px; color: var(--blue-deep); font-weight: 600; line-height: 1.4; }
+  .tr-resume { background: linear-gradient(135deg, var(--paper-sunken), var(--seal-soft)); border-radius: 12px; padding: 14px; }
+  .tr-resume-ligne { margin: 6px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--ink); }
+  details.tr-repli { background: var(--paper-raised); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+  details.tr-repli > summary { cursor: pointer; font-weight: 700; color: var(--blue-deep); font-size: 15px; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  details.tr-repli > summary::-webkit-details-marker { display: none; }
+  details.tr-repli > summary::after { content: "▾"; transition: transform .15s; }
+  details.tr-repli[open] > summary::after { transform: rotate(180deg); }
+  details.tr-repli[open] > summary { margin-bottom: 12px; }
   /* Communauté : fil et amies */
   .subnav-grid.subnav-2 { grid-template-columns: repeat(2, 1fr); }
   /* Trois entrées : icône au-dessus du libellé, largeurs égales, quelle que soit la taille du texte du téléphone */

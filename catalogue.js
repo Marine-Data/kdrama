@@ -11,6 +11,7 @@ import { state, setState, esc, showToast, sb, isLoggedIn, currentUserId, render,
 import { getValeurSureCommentCount, getValeurSureLikeCount, hasLikedValeurSure, openProfilPublic } from './social.js';
 import { loadProfilCourant } from './auth.js';
 import { BUCKET_AVATARS, cheminAvatar, valeurAvatar } from './avatars.js';
+import { idsSuivis } from './communaute.js';
 
 // ============== STAMP / AVATAR HELPERS ==============
 export function stampHtml(note, mini) {
@@ -691,8 +692,11 @@ export function exportData() {
 
 export function surpriseMe() {
   if (state.aVoir.length === 0) return;
-  const pick = state.aVoir[Math.floor(Math.random() * state.aVoir.length)];
-  showToast(`🎲 Ce soir : ${pick.titre} !`);
+  const conseilles = state.aVoir.filter((a) => (scoreAmies(a) ?? 0) >= 7);
+  const panier = conseilles.length ? conseilles : state.aVoir;
+  const pick = panier[Math.floor(Math.random() * panier.length)];
+  const meilleur = avisAmies(pick).vus.sort((a, b) => (b.note ?? 0) - (a.note ?? 0))[0];
+  showToast(`🎲 Ce soir : ${pick.titre} !${meilleur && meilleur.note !== null ? ` (${meilleur.pseudo} l'a noté ${fmtNote(meilleur.note)})` : ""}`);
   setState({ expandedAVoirId: pick.id });
   // setState() restaure la position de scroll précédente par défaut
   // (voir son commentaire) pour éviter les sauts intempestifs ailleurs
@@ -703,7 +707,7 @@ export function surpriseMe() {
   if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
-export async function markAsWatched(d) {
+export async function markAsWatched(d, { noter = false } = {}) {
   if (!isLoggedIn()) { showToast("Connecte-toi pour marquer un drama comme vu."); return; }
   try {
     let dramaId = null;
@@ -736,7 +740,13 @@ export async function markAsWatched(d) {
     if (e3) throw e3;
 
     await loadData();
-    showToast(`${d.titre} déplacé vers Ma liste — pense à lui mettre une note !`);
+    const entree = noter ? (state.mesEntries || []).find((e) => e.id === dramaId) : null;
+    if (entree) {
+      showToast(`Bravo, tu as fini ${d.titre} ! Quelle note lui donnes-tu ?`);
+      openEdit(entree);
+    } else {
+      showToast(`${d.titre} déplacé vers Ma liste — pense à lui mettre une note !`);
+    }
   } catch (e) {
     console.error(e);
     showToast("Échec du déplacement.");
@@ -952,6 +962,7 @@ export function renderListView() {
       </button>
     </div>` : ""}
   </div>` : ""}
+  ${connecte ? enCoursHtml() : ""}
   <div id="listResults">${renderListResults(filtered)}</div>`;
   return html;
 }
@@ -1098,6 +1109,21 @@ export function renderTrendsNavDrawer() {
   `;
 }
 
+// Écouteurs de Mon carnet : en cours, tri et démarrage dans « À voir », sections de tendances.
+export function attachCarnetListeners() {
+  const sur = (sel, fn) => document.querySelectorAll(sel).forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); fn(b); }));
+  sur("[data-commencer-id]", (b) => commencerDrama(b.dataset.commencerId));
+  sur("[data-episode-suivant]", (b) => episodeSuivant(b.dataset.episodeSuivant));
+  sur("[data-terminer-id]", (b) => terminerDrama(b.dataset.terminerId));
+  sur("[data-en-cours-total]", (b) => definirTotalEpisodes(b.dataset.enCoursTotal));
+  sur("[data-avoir-tri]", (b) => setState({ aVoirTri: b.dataset.avoirTri }));
+  document.querySelectorAll("details.tr-repli").forEach((det) => det.addEventListener("toggle", () => {
+    const ouvertes = new Set(state.tendancesOuvertes || []);
+    det.open ? ouvertes.add(det.id) : ouvertes.delete(det.id);
+    state.tendancesOuvertes = [...ouvertes];
+  }));
+}
+
 export function attachTrendsNavDrawerListeners() {
   const tabBtn = document.getElementById("trendsNavTabBtn");
   if (tabBtn) tabBtn.addEventListener("click", () => setState({ trendsNavOpen: true }));
@@ -1108,6 +1134,8 @@ export function attachTrendsNavDrawerListeners() {
   document.querySelectorAll("[data-trends-nav-target]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const targetId = btn.dataset.trendsNavTarget;
+      // Section repliée : on l'ouvre avant d'y aller.
+      if (!(state.tendancesOuvertes || []).includes(targetId)) state.tendancesOuvertes = [...(state.tendancesOuvertes || []), targetId];
       setState({ trendsNavOpen: false });
       requestAnimationFrame(() => {
         const el = document.getElementById(targetId);
@@ -1132,7 +1160,39 @@ export function renderTrendsView() {
   if (!trends || !trends.records) {
     return `<div class="trends-wrap"><div class="empty-state"><p>Note au moins un drama pour voir apparaître tes tendances.</p></div></div>`;
   }
-  return `<div class="trends-wrap">${renderTrendsSections(trends, state.mesEntries)}</div>`;
+  // Résumé en tête, puis chaque section repliée (on garde les id pour le menu des tendances).
+  const boite = document.createElement("div");
+  boite.innerHTML = renderTrendsSections(trends, state.mesEntries);
+  const phrase = boite.querySelector(".tr-hc-detail")?.textContent?.trim() || "";
+  boite.querySelectorAll("section.tr-section").forEach((sec) => {
+    const titre = sec.querySelector(":scope > h2.tr-title");
+    if (!titre) { sec.remove(); return; }
+    const det = document.createElement("details");
+    det.className = sec.className + " tr-repli";
+    if (sec.id) det.id = sec.id;
+    if ((state.tendancesOuvertes || []).includes(sec.id)) det.open = true;
+    const resume = document.createElement("summary");
+    resume.textContent = titre.textContent;
+    titre.remove();
+    det.append(resume, ...sec.childNodes);
+    sec.replaceWith(det);
+  });
+  return `<div class="trends-wrap">${resumeTendancesHtml(phrase)}${boite.innerHTML}</div>`;
+}
+
+function resumeTendancesHtml(phrase) {
+  const entrees = state.mesEntries || [];
+  const mois = new Date().toISOString().slice(0, 7);
+  const ceMois = entrees.filter((e) => String(e.date_visionnage || "").startsWith(mois));
+  const notesMois = ceMois.map((e) => Number(e.note)).filter((n) => !Number.isNaN(n) && n !== 0);
+  const cle = (e) => e.date_visionnage || "";
+  const coup = entrees.filter((e) => e.chef_doeuvre || Number(e.note) >= 9).sort((a, b) => cle(b).localeCompare(cle(a)))[0];
+  return `<section class="tr-section tr-resume">
+    <p class="profil-mini-titre">Ton résumé</p>
+    <p class="tr-resume-ligne">✨ ${phrase ? esc(phrase) : "Note encore quelques dramas pour voir se dessiner ton profil de goûts."}</p>
+    <p class="tr-resume-ligne">📅 Ce mois-ci : <b>${ceMois.length} drama${ceMois.length > 1 ? "s" : ""}</b>${notesMois.length ? `, ${fmtNote(notesMois.reduce((s, n) => s + n, 0) / notesMois.length)}/10 en moyenne` : ""}.</p>
+    ${coup ? `<p class="tr-resume-ligne" data-drama-titre="${esc(coup.titre)}" style="cursor:pointer;">💘 Dernier coup de cœur : <b>${esc(coup.titre)}</b>${coup.chef_doeuvre ? " 👑" : ` (${fmtNote(coup.note)}/10)`}</p>` : ""}
+  </section>`;
 }
 
 // Corps commun des sections de tendances, factorisé pour être utilisé à
@@ -1343,13 +1403,20 @@ export function renderAVoirView() {
 
   if (connecte && liste.length > 0) {
     html += `<div style="padding:0 16px 10px;"><button class="primary-btn" id="surpriseMeBtn" style="width:100%;">🎲 Surprends-moi</button></div>`;
+    html += `<div class="profil-segment" style="padding:0 16px;">
+      <button class="${state.aVoirTri !== "amies" ? "active" : ""}" data-avoir-tri="recent">Ajout récent</button>
+      <button class="${state.aVoirTri === "amies" ? "active" : ""}" data-avoir-tri="amies">Conseillé par mes amies</button>
+    </div>`;
   }
 
   if (liste.length === 0) {
     html += `<div class="empty-state"><p>${connecte ? "Ta liste à voir est vide pour l'instant." : "Aucune suggestion dans le catalogue pour l'instant."}</p></div>`;
   }
 
-  liste.forEach((d) => {
+  const listeTriee = connecte && state.aVoirTri === "amies"
+    ? liste.slice().sort((a, b) => (scoreAmies(b) ?? -1) - (scoreAmies(a) ?? -1))
+    : liste;
+  listeTriee.forEach((d) => {
     const isOpen = state.expandedAVoirId === d.id;
     html += `<article class="drama-card ${isOpen ? "is-open" : ""}" data-avoir-card-id="${esc(d.id)}">
       <div class="card-row">
@@ -1358,6 +1425,8 @@ export function renderAVoirView() {
           <h2>${esc(d.titre)}${d.annee ? `<span class="year"> · ${esc(d.annee)}</span>` : ""}</h2>
           ${d.titre_kr ? `<p class="kr">${esc(d.titre_kr)}</p>` : ""}
           <p class="cast" data-stop-propagation="1">${[castingLinksHtml(d.acteur, "acteur"), castingLinksHtml(d.actrice, "actrice")].filter(Boolean).join("  ·  ") || "Casting non renseigné"}</p>
+          ${connecte && d.episode_en_cours !== null && d.episode_en_cours !== undefined ? `<span class="badge-en-cours">▶ En cours · Ép. ${esc(d.episode_en_cours)}${d.episodes_total ? `/${esc(d.episodes_total)}` : ""}</span>` : ""}
+          ${connecte ? avisAmiesHtml(d) : ""}
         </div>
         <span class="chevron ${isOpen ? "rot" : ""}">▾</span>
       </div>
@@ -1371,6 +1440,7 @@ export function renderAVoirView() {
         </dl>
         <div class="card-actions">
           ${connecte ? `
+            ${d.episode_en_cours === null || d.episode_en_cours === undefined ? `<button class="text-btn" data-commencer-id="${esc(d.id)}" style="color:var(--blue-deep); font-weight:600;">▶ Je commence</button>` : ""}
             <button class="text-btn" data-watched-id="${esc(d.id)}" style="color:var(--celadon); font-weight:600;">✓ Marquer comme vu</button>
             <button class="text-btn" data-edit-avoir-id="${esc(d.id)}">✎ Modifier</button>
             ${state.confirmDeleteAVoirId === d.id
@@ -1588,4 +1658,124 @@ export function renderDramaModal() {
       </div>
     </div>
   </div>`;
+}
+
+
+// ============== EN COURS ==============
+// « En cours » = un drama de ma liste à voir dont j'ai commencé les épisodes (mes_a_voir.episode_en_cours).
+export function enCoursHtml() {
+  const enCours = (state.aVoir || []).filter((a) => a.episode_en_cours !== null && a.episode_en_cours !== undefined);
+  if (!enCours.length) return "";
+  return `<section class="en-cours">
+    <p class="profil-mini-titre">▶ En cours</p>
+    ${enCours.map((a) => {
+      const pct = a.episodes_total ? Math.min(100, Math.round((a.episode_en_cours / a.episodes_total) * 100)) : null;
+      return `<div class="en-cours-carte">
+        ${a.poster_url ? `<img src="${esc(a.poster_url)}" alt="" class="en-cours-affiche">` : `<div class="en-cours-affiche motif-flower">${FLOWER_MOTIF_SVG}</div>`}
+        <div class="en-cours-info">
+          <p class="en-cours-titre">${esc(a.titre)}</p>
+          <button class="text-btn en-cours-ep" data-en-cours-total="${esc(a.id)}">Épisode ${esc(a.episode_en_cours)}${a.episodes_total ? ` / ${esc(a.episodes_total)}` : " / ?"}</button>
+          ${pct !== null ? `<div class="en-cours-barre"><span style="width:${pct}%"></span></div>` : ""}
+          <div class="en-cours-actions">
+            <button class="ghost-btn" data-episode-suivant="${esc(a.id)}">+1 épisode</button>
+            <button class="text-btn" data-terminer-id="${esc(a.id)}" style="color:var(--celadon); font-weight:700;">✓ Terminé</button>
+          </div>
+        </div>
+      </div>`;
+    }).join("")}
+  </section>`;
+}
+
+async function majProgression(aVoirId, champs) {
+  const a = (state.aVoir || []).find((x) => String(x.id) === String(aVoirId));
+  if (!a) return null;
+  const { error } = await sb.from("mes_a_voir").update(champs).eq("id", a.mes_a_voir_id);
+  if (error) throw error;
+  Object.assign(a, champs);
+  return a;
+}
+
+export async function commencerDrama(aVoirId) {
+  try {
+    const a = (state.aVoir || []).find((x) => String(x.id) === String(aVoirId));
+    if (!a) return;
+    const catalogue = (state.entries || []).find((e) => e.titre.trim().toLowerCase() === a.titre.trim().toLowerCase());
+    await majProgression(aVoirId, { episode_en_cours: 1, episodes_total: a.episodes_total || catalogue?.episodes || null });
+    showToast(`▶ ${a.titre} ajouté à « En cours » dans Ma liste.`);
+    render();
+  } catch (e) {
+    console.error(e);
+    showToast("Impossible de commencer ce drama.");
+  }
+}
+
+export async function episodeSuivant(aVoirId) {
+  try {
+    const a = (state.aVoir || []).find((x) => String(x.id) === String(aVoirId));
+    if (!a) return;
+    const suivant = (a.episode_en_cours || 0) + 1;
+    if (a.episodes_total && suivant >= a.episodes_total) {
+      await majProgression(aVoirId, { episode_en_cours: a.episodes_total });
+      await markAsWatched(a, { noter: true });
+      return;
+    }
+    await majProgression(aVoirId, { episode_en_cours: suivant });
+    render();
+  } catch (e) {
+    console.error(e);
+    showToast("Mise à jour impossible.");
+  }
+}
+
+export async function terminerDrama(aVoirId) {
+  const a = (state.aVoir || []).find((x) => String(x.id) === String(aVoirId));
+  if (a) await markAsWatched(a, { noter: true });
+}
+
+export async function definirTotalEpisodes(aVoirId) {
+  const a = (state.aVoir || []).find((x) => String(x.id) === String(aVoirId));
+  if (!a) return;
+  const saisie = prompt(`${a.titre} : à quel épisode en es-tu, et combien y en a-t-il ? (ex. 7/16)`, `${a.episode_en_cours}/${a.episodes_total || ""}`);
+  if (!saisie) return;
+  const m = saisie.match(/^\s*(\d+)\s*(?:\/\s*(\d+))?\s*$/);
+  if (!m) { showToast("Écris par exemple 7/16."); return; }
+  const ep = Number(m[1]);
+  const total = m[2] ? Number(m[2]) : a.episodes_total;
+  if (total && ep > total) { showToast("L'épisode dépasse le total."); return; }
+  try {
+    await majProgression(aVoirId, { episode_en_cours: ep, episodes_total: total || null });
+    render();
+  } catch (e) {
+    console.error(e);
+    showToast("Mise à jour impossible.");
+  }
+}
+
+// ============== À VOIR : ce qu'en pensent mes amies ==============
+// Amies = les personnes que je suis. « vus » : celles qui l'ont vu (note, chef-d'œuvre) ;
+// « envies » : celles qui l'ont aussi dans leur liste à voir.
+export function avisAmies(d) {
+  const suivis = idsSuivis();
+  const pseudo = new Map((state.membres || []).map((m) => [m.id, m.pseudo]));
+  const titre = String(d.titre || "").trim().toLowerCase();
+  const dramaIds = new Set((state.entries || []).filter((e) => e.titre.trim().toLowerCase() === titre).map((e) => e.id));
+  const vus = (state.notesMembres || []).filter((n) => suivis.has(n.user_id) && dramaIds.has(n.drama_id))
+    .map((n) => ({ pseudo: pseudo.get(n.user_id) || "Une amie", note: n.note === null ? null : Number(n.note), chef: !!n.chef_doeuvre }));
+  const envies = [...new Set((state.activitesAVoir || []).filter((m) => suivis.has(m.user_id) && m.a_voir_id === d.id).map((m) => pseudo.get(m.user_id) || m.profils?.pseudo))].filter(Boolean);
+  return { vus, envies };
+}
+
+export function scoreAmies(d) {
+  const { vus } = avisAmies(d);
+  const notes = vus.map((v) => (v.note ?? 7) + (v.chef ? 1 : 0));
+  return notes.length ? notes.reduce((s, n) => s + n, 0) / notes.length : null;
+}
+
+function avisAmiesHtml(d) {
+  const { vus, envies } = avisAmies(d);
+  if (!vus.length && !envies.length) return "";
+  const parts = [];
+  if (vus.length) parts.push(vus.map((v) => `${esc(v.pseudo)}${v.note !== null ? ` ${esc(fmtNote(v.note))}` : " l'a vu"}${v.chef ? " 👑" : ""}`).join(" · "));
+  if (envies.length) parts.push(`${envies.map(esc).join(", ")} ${envies.length > 1 ? "veulent" : "veut"} aussi le voir`);
+  return `<p class="avis-amies">👭 ${parts.join(" — ")}</p>`;
 }
