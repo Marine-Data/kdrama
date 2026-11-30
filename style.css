@@ -852,8 +852,7 @@
     content: ""; position: absolute; pointer-events: none; opacity: .85;
   }
   .app-header-brand::before { top: 30px; left: -6px; width: 96px; height: 64px; background: url('images/grues.svg') no-repeat left center / contain; }
-  .app-header-brand::after { top: 16px; right: 6px; width: 60px; height: 60px; background: url('images/couchant-seonbi.svg') no-repeat right center / contain; opacity: .95; -webkit-mask-image: radial-gradient(circle, #000 58%, transparent 72%); mask-image: radial-gradient(circle, #000 58%, transparent 72%); }
-  .app-header.compact .app-header-brand::before, .app-header.compact .app-header-brand::after { display: none; }
+  .app-header.compact .app-header-brand::before { display: none; }
   /* Bas de l'en-tête : avant-toit de hanok (tuiles et leurs embouts blancs, poutre de bois) */
   .app-header { border-bottom: 0 !important; }
   .app-header::after {
