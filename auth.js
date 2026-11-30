@@ -40,18 +40,24 @@ export async function initAuth() {
   // à-voir) car elle dépend entièrement de qui est connecté : sans ce
   // rechargement, "Ma liste" resterait vide après une connexion tant
   // que la page n'est pas rafraîchie manuellement.
-  sb.auth.onAuthStateChange(async (_event, session) => {
+  // Le rappel est appelé pendant que supabase-js tient son verrou de session (par exemple juste après
+  // le renouvellement du jeton au démarrage). Attendre une requête Supabase à l'intérieur bloquerait
+  // tout : la requête attend le verrou, qui attend la fin du rappel. On sort donc du rappel avant
+  // de charger quoi que ce soit (recommandation de la documentation Supabase).
+  sb.auth.onAuthStateChange((_event, session) => {
     state.session = session;
-    if (session) {
-      await loadProfilCourant();
-    } else {
-      state.profil = null;
-    }
-    if (!state.loading) {
-      await chargerMesVisionnages();
-      await chargerMesAVoir();
-    }
-    render();
+    setTimeout(async () => {
+      if (session) {
+        await loadProfilCourant();
+      } else {
+        state.profil = null;
+      }
+      if (!state.loading) {
+        await chargerMesVisionnages();
+        await chargerMesAVoir();
+      }
+      render();
+    }, 0);
   });
 }
 
