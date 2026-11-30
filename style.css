@@ -837,28 +837,13 @@
      Esthétique hanbok : soie douce et drapée, fleurs et oiseaux (hwajodo).
      Couleurs d'origine conservées ; touches légères seulement.
      ================================================================ */
-  /* Reflets de soie dans l'en-tête, comme les plis d'un hanbok */
-  .app-header {
-    background:
-      radial-gradient(circle at 50% 0%, var(--seal-soft) 0%, transparent 60%),
-      linear-gradient(115deg, transparent 0 30%, rgba(255, 255, 255, .55) 38%, transparent 46%),
-      linear-gradient(115deg, transparent 0 58%, rgba(255, 255, 255, .35) 64%, transparent 70%),
-      var(--paper) !important;
-  }
-  /* Ciel brodé de l'en-tête (esprit minhwa) : grues en vol à gauche, soleil rouge et nuages à droite,
-     dans les espaces libres autour du sceau, sans passer sous les textes */
+  /* Grues brodées en vol dans le coin gauche de l'en-tête du carnet, sans passer sous les textes */
   .app-header-brand { position: relative; }
-  .app-header-brand::before, .app-header-brand::after {
+  .app-header-brand::before {
     content: ""; position: absolute; pointer-events: none; opacity: .85;
   }
   .app-header-brand::before { top: 30px; left: -6px; width: 96px; height: 64px; background: url('images/grues.svg') no-repeat left center / contain; }
   .app-header.compact .app-header-brand::before { display: none; }
-  /* Bas de l'en-tête : avant-toit de hanok (tuiles et leurs embouts blancs, poutre de bois) */
-  .app-header { border-bottom: 0 !important; }
-  .app-header::after {
-    content: ""; position: absolute; left: 0; right: 0; bottom: -12px; height: 12px; pointer-events: none;
-    background: url('images/toit-hanok.svg') repeat-x left top / 24px 12px;
-  }
   /* Même branche, plus petite et pâle, dans les écrans vides */
   .empty-state::before {
     content: ""; display: block; width: 120px; height: 66px; margin: 0 auto 10px; pointer-events: none;
@@ -867,5 +852,9 @@
 
 
 /* Écran de chargement : la balançoire au-dessus des toits, entre les pins. */
-.chargement-scene { width: min(260px, 72vw); height: auto; display: block; -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 88%, transparent); }
+.chargement-scene { width: min(260px, 72vw); height: auto; display: block;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 88%, transparent), linear-gradient(180deg, #000 82%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 88%, transparent), linear-gradient(180deg, #000 82%, transparent);
+  mask-composite: intersect; }
 .squelette-ecran { padding-top: 10vh; }
