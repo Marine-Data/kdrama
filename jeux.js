@@ -2,6 +2,7 @@
 // la place dans le classement de la semaine entre amies, et l'accès au lecteur de musique.
 import { state, esc, sb, isLoggedIn, currentUserId } from './main.js';
 import { classementSemaine, idsSuivis } from './communaute.js';
+import { ICONE_QUIZ, ICONE_OST, ICONE_TIERLIST, ICONE_COLLECTION, ICONE_MUSIQUE } from './icones.js';
 
 const jour = (d) => d.toISOString().slice(0, 10);
 
@@ -47,7 +48,7 @@ function carteDuJour() {
     </div>
     ${score
       ? `<p class="tr-note" style="margin:10px 0 0;">${serie > 1 ? `Reviens demain pour passer à ${serie + 1} jours 🔥` : "Reviens demain pour lancer ta série 🔥"}</p>`
-      : `<button class="primary-btn" data-tab="quiz" style="width:100%; margin-top:12px;">🧠 Jouer au quiz du jour${serie ? ` — garde ta série de ${serie} 🔥` : ""}</button>`}
+      : `<button class="primary-btn" data-tab="quiz" style="width:100%; margin-top:12px;">${ICONE_QUIZ} Jouer au quiz du jour${serie ? ` — garde ta série de ${serie} 🔥` : ""}</button>`}
   </section>`;
 }
 
@@ -63,11 +64,11 @@ export function renderJeuxAccueil() {
   return `<div class="trends-wrap">
     ${carteDuJour()}
     <section class="tr-section" style="display:flex; flex-direction:column; gap:9px;">
-      ${carte('data-tab="quiz"', "🧠", "var(--celadon-soft)", "Quiz du jour", score ? `Fait aujourd'hui · ${esc(score.score_total)} pts` : "Pas encore joué aujourd'hui")}
-      ${carte('data-tab="ost"', "🎵", "var(--gold-soft)", "OST Challenge", "Reconnais la bande-son")}
-      ${carte('data-tab="tierlists"', "▦", "var(--seal-soft)", "Tierlists", "Classe tes acteurs préférés")}
-      ${isLoggedIn() ? carte('id="ouvrirCollectionBtn"', "🏆", "var(--paper-sunken)", "Ma collection", `${nbCadeaux} acteur${nbCadeaux === 1 ? "" : "s"} gagné${nbCadeaux === 1 ? "" : "s"}`) : ""}
-      ${carte('id="ouvrirLecteurBtn"', "🎧", "var(--celadon-soft)", "Lecteur de musique", "Des OST en fond pendant que tu navigues")}
+      ${carte('data-tab="quiz"', ICONE_QUIZ, "var(--celadon-soft)", "Quiz du jour", score ? `Fait aujourd'hui · ${esc(score.score_total)} pts` : "Pas encore joué aujourd'hui")}
+      ${carte('data-tab="ost"', ICONE_OST, "var(--gold-soft)", "OST Challenge", "Reconnais la bande-son")}
+      ${carte('data-tab="tierlists"', ICONE_TIERLIST, "var(--seal-soft)", "Tierlists", "Classe tes acteurs préférés")}
+      ${isLoggedIn() ? carte('id="ouvrirCollectionBtn"', ICONE_COLLECTION, "var(--paper-sunken)", "Ma collection", `${nbCadeaux} acteur${nbCadeaux === 1 ? "" : "s"} gagné${nbCadeaux === 1 ? "" : "s"}`) : ""}
+      ${carte('id="ouvrirLecteurBtn"', ICONE_MUSIQUE, "var(--celadon-soft)", "Lecteur de musique", "Des OST en fond pendant que tu navigues")}
     </section>
   </div>`;
 }

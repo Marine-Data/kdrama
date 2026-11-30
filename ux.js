@@ -2,6 +2,7 @@
 import { state, setState, esc, sb, isLoggedIn, currentUserId, showToast, render, fmtNote, getNombreVus, loadData, FLOWER_MOTIF_SVG } from './main.js';
 import { estBloque } from './moderation.js';
 import { celebrerChefDoeuvre } from './eventail.js';
+import { EVENTAIL_MINI } from './icones.js';
 
 const CLE_ONBOARDING = "kdrama_premier_pas_fait";
 const norm = (t) => String(t || "").trim().toLowerCase();
@@ -102,7 +103,7 @@ export function renderAjoutRapide() {
         <div class="ar-note"><span>Ta note : <b id="ar-note-valeur">${esc(fmtNote(a.note))}</b>/10</span>
           <input id="ar-note" type="range" min="0" max="10" step="0.5" value="${esc(a.note)}" aria-label="Ta note sur 10">
         </div>
-        <label class="impression-prive"><input type="checkbox" id="ar-chef" ${a.chef ? "checked" : ""}> 👑 Chef-d'œuvre</label>
+        <label class="impression-prive"><input type="checkbox" id="ar-chef" ${a.chef ? "checked" : ""}> ${EVENTAIL_MINI} Chef-d'œuvre</label>
         <button class="primary-btn" id="arAjouter" style="width:100%;">Ajouter à ma liste</button>
       ` : `
         <div class="search-box"><span>🔍</span><input id="ar-recherche" placeholder="Titre du drama…" value="${esc(a.q)}" autocomplete="off"></div>

@@ -8,6 +8,7 @@ import {
 import { stampHtml } from './catalogue.js';
 import { chargerImpressions, impressionCardHtml } from './impressions.js';
 import { chargerModeration, estBloque } from './moderation.js';
+import { EVENTAIL_MINI } from './icones.js';
 
 const SEMAINE_MS = 7 * 24 * 3600 * 1000;
 const GROUPE_MS = 12 * 3600 * 1000;
@@ -153,7 +154,7 @@ function groupeCardHtml(g) {
         const d = titreDe(e);
         const chef = e.type === "visionnage" && e.data.chef_doeuvre;
         return `<button class="fil-mini ${chef ? "est-chef" : ""}" data-drama-titre="${esc(d.titre)}" title="${esc(d.titre)}">
-          ${chef ? `<span class="couronne">👑</span>` : ""}
+          ${chef ? `<span class="couronne">${EVENTAIL_MINI}</span>` : ""}
           ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="">` : `<span class="fil-mini-vide">${esc((d.titre || "?").slice(0, 14))}</span>`}
           ${e.type === "visionnage" && e.data.note !== null && e.data.note !== undefined ? `<span class="profil-pastille">${esc(fmtNote(e.data.note))}</span>` : ""}
         </button>`;
@@ -273,7 +274,7 @@ export function enCeMomentHtml() {
     <h2 class="tr-title">En ce moment chez tes amies</h2>
     <div class="amies-carrousel">
       ${derniers.map((v) => `<button class="amies-carte ${v.chef_doeuvre ? "est-chef" : ""}" data-open-profil="${esc(v.user_id)}">
-        ${v.chef_doeuvre ? `<span class="couronne">👑</span>` : ""}
+        ${v.chef_doeuvre ? `<span class="couronne">${EVENTAIL_MINI}</span>` : ""}
         ${v.dramas.poster_url ? `<img src="${esc(v.dramas.poster_url)}" alt="">` : `<span class="fil-mini-vide">${esc(v.dramas.titre)}</span>`}
         <span class="amies-carte-pseudo">${esc(v.profils?.pseudo || "")}</span>
         <span class="amies-carte-titre">${v.enCours ? `▶ ${esc(v.enCours)} · ` : ""}${esc(v.dramas.titre)}</span>

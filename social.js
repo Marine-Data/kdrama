@@ -18,6 +18,7 @@ import { loadOstLeaderboard } from './ost.js';
 import { getTierlistLikeCount } from './tierlist.js';
 import { markAsWatched, uploadAvatar, renderTrendsSections } from './catalogue.js';
 import { activerNotificationsPush, desactiverNotificationsPush, dismissPushPrompt, handleLogout } from './auth.js';
+import { EVENTAIL_MINI } from './icones.js';
 
 export function renderRechercheProfilResultats() {
   if (state.rechercheProfilLoading) return `<p class="tr-note">Recherche…</p>`;
@@ -1672,7 +1673,7 @@ const normTitre = (t) => String(t || "").trim().toLowerCase();
 function afficheMini(dr, attrs = "") {
   const note = noteNum(dr.note);
   return `<button class="profil-affiche ${dr.chef_doeuvre ? "est-chef" : ""}" ${attrs}>
-    ${dr.chef_doeuvre ? `<span class="couronne" title="Chef-d'œuvre">👑</span>` : ""}
+    ${dr.chef_doeuvre ? `<span class="couronne" title="Chef-d'œuvre">${EVENTAIL_MINI}</span>` : ""}
     ${dr.poster_url ? `<img src="${esc(dr.poster_url)}" alt="">` : `<span class="profil-affiche-vide motif-flower">${FLOWER_MOTIF_SVG}</span>`}
     ${note !== null ? `<span class="profil-pastille">${esc(fmtNote(note))}</span>` : ""}
     <span class="profil-affiche-titre">${esc(dr.titre)}</span>
