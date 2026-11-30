@@ -1,6 +1,7 @@
 // Confort d'usage : premier pas guidé, ajout rapide depuis le catalogue, notifications groupées et cliquables.
 import { state, setState, esc, sb, isLoggedIn, currentUserId, showToast, render, fmtNote, getNombreVus, loadData, FLOWER_MOTIF_SVG } from './main.js';
 import { estBloque } from './moderation.js';
+import { celebrerChefDoeuvre } from './eventail.js';
 
 const CLE_ONBOARDING = "kdrama_premier_pas_fait";
 const norm = (t) => String(t || "").trim().toLowerCase();
@@ -121,9 +122,11 @@ async function ajouterRapide() {
       user_id: currentUserId(), drama_id: d.id, note: Number(a.note), chef_doeuvre: !!a.chef, date_visionnage: aujourdhui(),
     }, { onConflict: "user_id,drama_id" });
     if (error) throw error;
+    const etaitChef = [...(state.mesEntries || []), ...(state.entries || [])].some((e) => e.id === d.id && e.chef_doeuvre);
     state.ajoutRapide = null;
     await loadData();
     showToast(`${d.titre} ajouté à ta liste ✓`);
+    if (a.chef && !etaitChef) celebrerChefDoeuvre(d.titre);
   } catch (e) {
     console.error(e);
     showToast("Ajout impossible.");

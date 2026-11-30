@@ -865,3 +865,37 @@
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent), linear-gradient(180deg, transparent, #000 14%, #000 86%, transparent);
   mask-composite: intersect; }
+
+/* ================================================================
+   Éventail du chef-d'œuvre : il se déplie en grand, puis s'efface.
+   ================================================================ */
+@property --ouv { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+.eventail-fete { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  background: rgba(220, 234, 248, .72); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); overflow: hidden;
+  animation: eventail-entree .35s ease-out both; cursor: pointer; }
+.eventail-fete.sortie { animation: eventail-sortie .5s ease-in forwards; }
+.eventail { --w: min(94vw, 480px); position: relative; width: var(--w); height: calc(var(--w) * .58);
+  --ouv: 0deg; animation: eventail-ouvre 1.5s cubic-bezier(.22, .9, .3, 1) .15s forwards; filter: drop-shadow(0 8px 14px rgba(43, 58, 85, .18)); }
+.eventail-papier { width: 100%; height: 100%; display: block;
+  -webkit-mask-image: conic-gradient(from 270deg at 50% 92.7%, #000 var(--ouv), transparent calc(var(--ouv) + .5deg));
+  mask-image: conic-gradient(from 270deg at 50% 92.7%, #000 var(--ouv), transparent calc(var(--ouv) + .5deg)); }
+.eventail-baguette { position: absolute; left: calc(50% - 2.5px); bottom: calc(var(--w) * .58 * .073); width: 5px; height: calc(var(--w) * .487);
+  border-radius: 3px; background: linear-gradient(90deg, #a87c4a, #e2c48f 50%, #a87c4a); transform-origin: 50% 100%;
+  transform: rotate(calc(var(--ouv) - 90deg)); }
+.eventail-mention { margin: 10px 0 0; font-family: 'Press Start 2P', cursive; font-size: 13px; color: var(--seal); letter-spacing: .04em;
+  opacity: 0; animation: eventail-texte .6s ease-out 1.3s forwards; }
+.eventail-titre { margin: 0; font-size: 16px; font-weight: 700; color: var(--ink); text-align: center; padding: 0 24px;
+  opacity: 0; animation: eventail-texte .6s ease-out 1.45s forwards; }
+.eventail-fete .petale { position: absolute; top: -12px; left: var(--x); width: 9px; height: 11px; border-radius: 60% 60% 60% 0;
+  background: #f7c3cf; box-shadow: inset -2px -2px 0 #f2a9ba; opacity: 0;
+  animation: eventail-petale 3.2s ease-in var(--d) forwards; transform: rotate(var(--r)); }
+@keyframes eventail-ouvre { to { --ouv: 180deg; } }
+@keyframes eventail-entree { from { opacity: 0; } }
+@keyframes eventail-sortie { to { opacity: 0; } }
+@keyframes eventail-texte { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes eventail-petale { 0% { opacity: 0; } 10% { opacity: .95; } 100% { opacity: 0; transform: translate(-30px, 92vh) rotate(calc(var(--r) + 260deg)); } }
+@media (prefers-reduced-motion: reduce) {
+  .eventail { animation: none; --ouv: 180deg; }
+  .eventail-mention, .eventail-titre { animation: none; opacity: 1; }
+  .eventail-fete .petale { display: none; }
+}
