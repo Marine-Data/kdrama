@@ -7,7 +7,7 @@
 // quelques actions croisées (marquer vu, tendances).
 // ============================================================
 
-import { state, setState, esc, showToast, sb, isLoggedIn, currentUserId, render, avecBoutonDesactive, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesAVoir, FLOWER_MOTIF_SVG } from './main.js';
+import { state, setState, esc, showToast, sb, isLoggedIn, currentUserId, render, avecBoutonDesactive, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesAVoir, FLOWER_MOTIF_SVG, BADGE_CHEF } from './main.js';
 import { telechargerMesDonnees, supprimerMesDonnees } from './compte.js';
 import { stampHtml } from './catalogue.js';
 import { finishQuiz, loadLeaderboardQuiz } from './quiz.js';
@@ -1134,7 +1134,7 @@ export async function openProfilPublic(profilId) {
     if (e3) throw e3;
     const entriesDuProfil = enrichirDramasAvecPersonnes((visionnagesData || [])
       .filter((v) => v.dramas)
-      .map((v) => ({ ...v.dramas, note: v.note, date_visionnage: v.date_visionnage, visionnage_id: v.id, vu_le: v.created_at })));
+      .map((v) => ({ ...v.dramas, note: v.note, date_visionnage: v.date_visionnage, visionnage_id: v.id, vu_le: v.created_at, chef_doeuvre: !!v.chef_doeuvre })));
 
     // Sa liste à voir (jointure mes_a_voir + catalogue a_voir). Même
     // logique : `mes_a_voir_id` est conservé à part de `id` (celui du
@@ -1515,6 +1515,7 @@ export function renderProfilPublicView() {
               ${dr.poster_url ? `<img src="${esc(dr.poster_url)}" alt="" class="poster-thumb">` : stampHtml(dr.note, false)}
               <div class="card-main">
                 <h2>${esc(dr.titre)}${dr.annee ? `<span class="year"> · ${esc(dr.annee)}</span>` : ""}</h2>
+                ${dr.chef_doeuvre ? BADGE_CHEF : ""}
                 <p class="cast" data-stop-propagation="1">${[castingLinksHtml(dr.acteur, "acteur"), castingLinksHtml(dr.actrice, "actrice")].filter(Boolean).join("  ·  ") || "Casting non renseigné"}</p>
               </div>
               ${dr.poster_url ? stampHtml(dr.note, true) : ""}
@@ -1690,7 +1691,8 @@ const noteNum = (n) => (n === null || n === undefined || n === "" ? null : Numbe
 const normTitre = (t) => String(t || "").trim().toLowerCase();
 function afficheMini(dr, attrs = "") {
   const note = noteNum(dr.note);
-  return `<button class="profil-affiche" ${attrs}>
+  return `<button class="profil-affiche ${dr.chef_doeuvre ? "est-chef" : ""}" ${attrs}>
+    ${dr.chef_doeuvre ? `<span class="couronne" title="Chef-d'œuvre">👑</span>` : ""}
     ${dr.poster_url ? `<img src="${esc(dr.poster_url)}" alt="">` : `<span class="profil-affiche-vide motif-flower">${FLOWER_MOTIF_SVG}</span>`}
     ${note !== null ? `<span class="profil-pastille">${esc(fmtNote(note))}</span>` : ""}
     <span class="profil-affiche-titre">${esc(dr.titre)}</span>
@@ -1698,8 +1700,8 @@ function afficheMini(dr, attrs = "") {
 }
 
 function coupsDeCoeurHtml(entries, isMe) {
-  const top = entries.filter((e) => noteNum(e.note) !== null)
-    .sort((a, b) => noteNum(b.note) - noteNum(a.note) || String(b.vu_le || "").localeCompare(String(a.vu_le || "")))
+  const top = entries.filter((e) => noteNum(e.note) !== null || e.chef_doeuvre)
+    .sort((a, b) => (b.chef_doeuvre ? 1 : 0) - (a.chef_doeuvre ? 1 : 0) || (noteNum(b.note) ?? 0) - (noteNum(a.note) ?? 0) || String(b.vu_le || "").localeCompare(String(a.vu_le || "")))
     .slice(0, 3);
   if (!top.length) return "";
   return `<div class="profil-coups">
@@ -1722,6 +1724,7 @@ function dernierVuHtml(entries, isMe, profilId) {
       ${dernier.poster_url ? `<img src="${esc(dernier.poster_url)}" alt="" class="poster-thumb">` : stampHtml(note, false)}
       <div class="card-main">
         <h2>${esc(dernier.titre)}${dernier.annee ? `<span class="year"> · ${esc(dernier.annee)}</span>` : ""}</h2>
+        ${dernier.chef_doeuvre ? BADGE_CHEF : ""}
         <p class="cast">${note !== null ? `Noté ${esc(fmtNote(note))}/10 · ` : ""}${formatDateFr(cle(dernier))}</p>
       </div>
     </div>
@@ -1742,8 +1745,8 @@ export function calculerVousDeux(sesVus, sesAVoir, mesVus, mesAVoir) {
     ? Math.max(0, Math.min(100, Math.round(100 - (paires.reduce((s, [a, b]) => s + Math.abs(a - b), 0) / paires.length) * 10)))
     : null;
   const mesTitres = new Set([...mesVus.map((e) => normTitre(e.titre)), ...mesAVoir.map((a) => normTitre(a.titre))]);
-  const aDecouvrir = sesVus.filter((e) => noteNum(e.note) !== null && noteNum(e.note) >= 8 && !mesNotes.has(e.id) && !mesTitres.has(normTitre(e.titre)))
-    .sort((a, b) => noteNum(b.note) - noteNum(a.note)).slice(0, 3);
+  const aDecouvrir = sesVus.filter((e) => (e.chef_doeuvre || (noteNum(e.note) ?? 0) >= 8) && !mesNotes.has(e.id) && !mesTitres.has(normTitre(e.titre)))
+    .sort((a, b) => (b.chef_doeuvre ? 1 : 0) - (a.chef_doeuvre ? 1 : 0) || (noteNum(b.note) ?? 0) - (noteNum(a.note) ?? 0)).slice(0, 3);
   const mesEnvies = new Set(mesAVoir.map((a) => a.id));
   const enviesCommunes = sesAVoir.filter((a) => mesEnvies.has(a.id));
   return { communs: communs.length, paires: paires.length, accord, aDecouvrir, enviesCommunes };

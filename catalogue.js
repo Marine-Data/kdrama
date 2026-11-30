@@ -7,7 +7,7 @@
 // et de social.js/auth.js pour quelques actions croisées.
 // ============================================================
 
-import { state, setState, esc, showToast, sb, isLoggedIn, currentUserId, render, findPersonPhoto, splitPeople, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesVisionnages, chargerDramaPersonnes, emptyAVoirDraft, emptyDraft, entriesPourFichesPersonnes, findCollabsFor, findPersonneId, findProfile, getNombreVus, getNoteReference, loadData, personLinkHtml, uploadImage, resizeImageFile, roleLabel, reliabilityBadge, FLOWER_MOTIF_SVG } from './main.js';
+import { state, setState, esc, showToast, sb, isLoggedIn, currentUserId, render, BADGE_CHEF, findPersonPhoto, splitPeople, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesVisionnages, chargerDramaPersonnes, emptyAVoirDraft, emptyDraft, entriesPourFichesPersonnes, findCollabsFor, findPersonneId, findProfile, getNombreVus, getNoteReference, loadData, personLinkHtml, uploadImage, resizeImageFile, roleLabel, reliabilityBadge, FLOWER_MOTIF_SVG } from './main.js';
 import { getValeurSureCommentCount, getValeurSureLikeCount, hasLikedValeurSure, openProfilPublic } from './social.js';
 import { loadProfilCourant } from './auth.js';
 import { BUCKET_AVATARS, cheminAvatar, valeurAvatar } from './avatars.js';
@@ -64,7 +64,7 @@ export function openEdit(d) {
       id: d.id, visionnage_id: d.visionnage_id || null, titre: d.titre || "", titre_kr: d.titre_kr || "", annee: d.annee ?? "",
       scenariste: d.scenariste || "", realisateur: d.realisateur || "", acteur: d.acteur || "", actrice: d.actrice || "",
       note: d.note ?? "", episodes: d.episodes ?? "", duree: d.duree ?? "", poster_url: d.poster_url || "",
-      date_visionnage: d.date_visionnage || "",
+      date_visionnage: d.date_visionnage || "", chef_doeuvre: !!d.chef_doeuvre,
       castingSelection: castingSelectionDepuisDrama(d),
     },
     editingId: d.id, showForm: true, confirmDuplicateAdd: false, castingSearchQuery: { acteur: "", actrice: "", scenariste: "", realisateur: "" },
@@ -282,6 +282,7 @@ export async function saveDraft() {
       drama_id: dramaId,
       note: noteValue,
       date_visionnage: dateValue,
+      chef_doeuvre: !!d.chef_doeuvre,
     }, { onConflict: "user_id,drama_id" });
     if (errVisionnage) throw errVisionnage;
 
@@ -986,6 +987,7 @@ export function renderListResults(filtered) {
         ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" class="poster-thumb">` : stampHtml(noteAffichee, false)}
         <div class="card-main">
           <h2>${esc(d.titre)}${d.annee ? `<span class="year"> · ${esc(d.annee)}</span>` : ""}</h2>
+          ${connecte && d.chef_doeuvre ? BADGE_CHEF : ""}
           ${d.titre_kr ? `<p class="kr">${esc(d.titre_kr)}</p>` : ""}
           <p class="cast" data-stop-propagation="1">${[castingLinksHtml(d.acteur, "acteur"), castingLinksHtml(d.actrice, "actrice")].filter(Boolean).join("  ·  ") || "Casting non renseigné"}</p>
         </div>
@@ -1025,7 +1027,8 @@ export function renderGridContent(filtered) {
   const connecte = isLoggedIn();
   return `<div class="kt-grid">
     ${filtered.map((d) => `
-      <div class="grid-cell" data-grid-id="${esc(d.id)}">
+      <div class="grid-cell ${connecte && d.chef_doeuvre ? "est-chef" : ""}" data-grid-id="${esc(d.id)}">
+        ${connecte && d.chef_doeuvre ? `<span class="couronne">👑</span>` : ""}
         ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" class="grid-poster">` : `<div class="grid-poster grid-poster-empty motif-flower">${FLOWER_MOTIF_SVG}</div>`}
         <div class="grid-stamp">${stampHtml(connecte ? d.note : getNoteReference(d.id), true)}</div>
         <p class="grid-title">${esc(d.titre)}</p>
@@ -1454,6 +1457,7 @@ export function renderFormSheet() {
           <label>Note /10<input id="f-note" type="number" inputmode="decimal" step="0.5" min="0" max="10" value="${esc(d.note)}" placeholder="8 ou 8.5"></label>
         </div>
         <label>Vu le<input id="f-date_visionnage" type="date" value="${esc(d.date_visionnage)}"></label>
+        <label class="champ-chef"><input id="f-chef_doeuvre" type="checkbox" ${d.chef_doeuvre ? "checked" : ""}><span>👑 Chef-d'œuvre<small>Ta mention spéciale, visible sur ton profil</small></span></label>
         ${renderCastingSelector("acteur", "Acteur principal")}
         ${renderCastingSelector("actrice", "Actrice principale")}
         ${renderCastingSelector("scenariste", "Scénariste")}

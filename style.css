@@ -438,6 +438,14 @@
   .profil-stat { border-radius: 11px; padding: 10px 6px; text-align: center; }
   .profil-stat .v { font-family: 'Press Start 2P', cursive; font-size: 13px; color: var(--blue-deep); display: block; }
   .profil-stat .l { font-size: 9px; color: var(--ink-soft); text-transform: uppercase; font-weight: 600; display: block; margin-top: 3px; }
+  /* Mention « chef-d'œuvre » */
+  .badge-chef { display: inline-block; margin: 2px 0 4px; padding: 2px 8px; border-radius: 999px; background: linear-gradient(135deg, #f6d77a, #e0a93b); color: #5a3d00; font-size: 11px; font-weight: 700; letter-spacing: .02em; box-shadow: 0 1px 0 rgba(90,61,0,.25); }
+  .couronne { position: absolute; top: 3px; left: 4px; z-index: 2; font-size: 16px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+  .est-chef img, .est-chef .profil-affiche-vide, .grid-cell.est-chef .grid-poster { border-color: #e0a93b !important; box-shadow: 0 0 0 2px #f6d77a; }
+  .sheet-body label.champ-chef, .champ-chef { flex-direction: row; display: flex; align-items: center; font-size: 14px; color: var(--ink); gap: 10px; padding: 10px 12px; border: 1.5px solid #e0a93b; border-radius: 10px; background: rgba(246,215,122,.18); cursor: pointer; }
+  .champ-chef input { width: 20px; height: 20px; accent-color: #e0a93b; flex-shrink: 0; margin: 0; }
+  .champ-chef span { display: flex; flex-direction: column; font-weight: 700; gap: 2px; text-align: left; }
+  .champ-chef small { font-weight: 400; font-size: 11.5px; color: var(--ink-soft); }
   /* Profil : blocs « Vous deux », dernier drama, coups de cœur, grille d'affiches */
   .profil-stats-3 { grid-template-columns: repeat(3, 1fr); }
   .profil-stats-2 { grid-template-columns: repeat(2, 1fr); margin-top: 8px; }
