@@ -1195,7 +1195,8 @@ export function render() {
       </div>
       <div class="main-nav">
         <button class="main-nav-btn ${["tendances","liste","avoir"].includes(state.activeTab) ? "active" : ""}" data-main-nav="profil">👤 Mon profil</button>
-        <button class="main-nav-btn ${["communaute","tierlists","tierlist-builder","profil","quiz","ost","abonnements","jeux"].includes(state.activeTab) ? "active" : ""}" data-main-nav="communaute">🇰🇷 Communauté</button>
+        <button class="main-nav-btn ${["communaute","profil","abonnements"].includes(state.activeTab) ? "active" : ""}" data-main-nav="communaute">🇰🇷 Communauté</button>
+        <button class="main-nav-btn ${["jeux","quiz","ost","tierlists","tierlist-builder"].includes(state.activeTab) ? "active" : ""}" data-main-nav="jeux">🎮 Jeux</button>
       </div>
       ${["tendances","liste","avoir"].includes(state.activeTab) ? `
       <div class="tabbar">
@@ -1203,11 +1204,16 @@ export function render() {
         <button class="tab-btn ${state.activeTab === "liste" ? "active" : ""}" data-tab="liste">Ma liste</button>
         <button class="tab-btn ${state.activeTab === "avoir" ? "active" : ""}" data-tab="avoir">À voir</button>
       </div>` : ""}
-      ${["communaute","tierlists","tierlist-builder","profil","quiz","ost","abonnements","jeux"].includes(state.activeTab) ? `
-      <div class="subnav subnav-grid">
+      ${["communaute","profil","abonnements"].includes(state.activeTab) ? `
+      <div class="subnav subnav-grid subnav-2">
         <button class="${state.activeTab === "communaute" ? "active" : ""}" data-tab="communaute">Fil d'actualité</button>
-        <button class="${state.activeTab === "abonnements" ? "active" : ""}" data-tab="abonnements">Abonnements</button>
-        <button class="${["jeux","quiz","ost","tierlists","tierlist-builder"].includes(state.activeTab) ? "active" : ""}" data-tab="jeux">Jeux</button>
+        <button class="${state.activeTab === "abonnements" ? "active" : ""}" data-tab="abonnements">Amies</button>
+      </div>` : ""}
+      ${["jeux","quiz","ost","tierlists","tierlist-builder"].includes(state.activeTab) ? `
+      <div class="subnav subnav-grid">
+        <button class="${state.activeTab === "quiz" ? "active" : ""}" data-tab="quiz">🧠 Quiz</button>
+        <button class="${state.activeTab === "ost" ? "active" : ""}" data-tab="ost">🎵 OST</button>
+        <button class="${["tierlists","tierlist-builder"].includes(state.activeTab) ? "active" : ""}" data-tab="tierlists">▦ Tierlists</button>
       </div>` : ""}
     </header>
     ${renderPushPromptBanner()}
@@ -1317,7 +1323,7 @@ function attachListeners() {
     btn.addEventListener("click", () => {
       const groupe = btn.dataset.mainNav;
       // Bascule vers le premier onglet du groupe choisi.
-      setState({ activeTab: groupe === "profil" ? "tendances" : "communaute", trendsNavOpen: false });
+      setState({ activeTab: groupe === "profil" ? "tendances" : groupe === "jeux" ? "jeux" : "communaute", trendsNavOpen: false });
     });
   });
 

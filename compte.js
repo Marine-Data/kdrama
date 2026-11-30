@@ -23,6 +23,7 @@ const TABLES = [
   ['commentaires_valeurs_sures', 'valeurs_sures_comments', ['user_id']],
   ['commentaires_jeux', 'jeux_comments', ['user_id']],
   ['commentaires_cadeaux', 'cadeau_comments', ['user_id']],
+  ['commentaires_avis', 'avis_comments', ['user_id']],
   ['likes_avis', 'avis_likes', ['user_id']],
   ['likes_visionnages', 'mes_visionnages_likes', ['user_id']],
   ['likes_a_voir', 'mes_a_voir_likes', ['user_id']],

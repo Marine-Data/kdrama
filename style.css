@@ -438,6 +438,30 @@
   .profil-stat { border-radius: 11px; padding: 10px 6px; text-align: center; }
   .profil-stat .v { font-family: 'Press Start 2P', cursive; font-size: 13px; color: var(--blue-deep); display: block; }
   .profil-stat .l { font-size: 9px; color: var(--ink-soft); text-transform: uppercase; font-weight: 600; display: block; margin-top: 3px; }
+  /* Communauté : fil et amies */
+  .subnav-grid.subnav-2 { grid-template-columns: repeat(2, 1fr); }
+  .main-nav-btn { flex: 1 1 auto; min-width: 0; white-space: nowrap; font-size: 13px; padding: 11px 6px; }
+  .main-nav { gap: 6px; }
+  .fil-avatar { width: 44px !important; height: 44px !important; object-fit: cover; cursor: pointer; flex-shrink: 0; }
+  .fil-mini-affiches { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0 4px; scrollbar-width: none; }
+  .fil-mini { position: relative; flex: 0 0 64px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .fil-mini img, .fil-mini-vide { display: flex; align-items: center; justify-content: center; width: 64px; aspect-ratio: 2 / 3; object-fit: cover; border: 2px solid var(--line); border-radius: 5px; background: var(--paper-raised); font-size: 10px; color: var(--ink-soft); text-align: center; padding: 2px; box-sizing: border-box; }
+  .fil-mini .profil-pastille { top: 3px; right: 3px; font-size: 10px; min-width: 22px; padding: 2px 4px; }
+  .fil-mini .couronne { font-size: 13px; }
+  .fil-deplier { margin-top: 4px; font-weight: 600; color: var(--blue-deep); padding: 0; }
+  .fil-groupe-detail { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .fil-groupe-detail .drama-card { margin: 0; box-shadow: none; }
+  .fil-classement { border-color: var(--gold) !important; background: var(--gold-soft) !important; cursor: default; }
+  .fil-classement-ligne { display: flex; align-items: center; gap: 10px; padding: 5px 0; cursor: pointer; font-size: 14px; }
+  .fil-classement-ligne.est-moi { font-weight: 700; }
+  .fil-classement-nom { flex: 1; }
+  .fil-classement-pts { font-weight: 700; color: var(--blue-deep); }
+  .amies-carrousel { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .amies-carte { position: relative; flex: 0 0 96px; display: flex; flex-direction: column; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; font-family: inherit; }
+  .amies-carte img, .amies-carte .fil-mini-vide { width: 96px; aspect-ratio: 2 / 3; object-fit: cover; border: 2px solid var(--line); border-radius: 6px; }
+  .amies-carte.est-chef img { border-color: #e0a93b; box-shadow: 0 0 0 2px #f6d77a; }
+  .amies-carte-pseudo { font-size: 12px; font-weight: 700; color: var(--blue-deep); margin-top: 5px; }
+  .amies-carte-titre { font-size: 11px; color: var(--ink-soft); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   /* Mention « chef-d'œuvre » */
   .badge-chef { display: inline-block; margin: 2px 0 4px; padding: 2px 8px; border-radius: 999px; background: linear-gradient(135deg, #f6d77a, #e0a93b); color: #5a3d00; font-size: 11px; font-weight: 700; letter-spacing: .02em; box-shadow: 0 1px 0 rgba(90,61,0,.25); }
   .couronne { position: absolute; top: 3px; left: 4px; z-index: 2; font-size: 16px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
