@@ -1,7 +1,8 @@
-import { renderDeezerMiniPlayer, loadOstLeaderboard, attachDeezerListeners, renderOstView, attachOstListeners } from './ost.js';
+import { renderDeezerMiniPlayer, loadOstLeaderboard, attachDeezerListeners, renderOstView, attachOstListeners, toggleDeezerMiniPlayer } from './ost.js';
 import { surveillerAvatars } from './avatars.js';
 import { renderImpressionComposer, renderBulleImpression, attachImpressionListeners } from './impressions.js';
 import { renderMenuModeration, renderSignalements, attachModerationListeners, boutonModeration, estBloque } from './moderation.js';
+import { chargerMesJoursQuiz } from './jeux.js';
 import { renderPremierPas, renderAjoutRapide, ouvrirAjoutRapide, renderNotifications, memoriserNonLues, suivreDefilement, attachUxListeners } from './ux.js';
 import { initAuth, renderAuthModal, attachAuthModalListeners, loadProfilCourant, renderPushPromptBanner } from './auth.js';
 import { renderTierlistViewerModal, attachTierlistViewerListeners, loadTierlists, getTierlistLikeCount, renderTierlistsView, renderTierlistBuilder, renderTierlistFormSheet, attachTierlistListeners } from './tierlist.js';
@@ -347,47 +348,30 @@ export async function chargerDramaPersonnes() {
 
 
 export async function loadData() {
-  // dramaPersonnesMap doit être prêt avant d'enrichir les dramas qui
-  // suivent (state.entries ci-dessous, puis mesEntries plus bas via
-  // chargerMesVisionnages()).
-  await chargerDramaPersonnes();
+  // 1. Le carnet d'abord : catalogue et données personnelles, chargés en parallèle.
+  //    (dramaPersonnesMap doit être prêt avant d'enrichir les dramas, d'où l'enrichissement après coup.)
+  const lire = async (requete, defaut = []) => {
+    try { const { data, error } = await requete; if (error) throw error; return data || defaut; }
+    catch (e) { console.error("Erreur de chargement", e); return defaut; }
+  };
+  const [, dramas, people, avoir] = await Promise.all([
+    chargerDramaPersonnes(),
+    lire(sb.from("dramas").select("*").order("created_at", { ascending: true })),
+    lire(sb.from("personnes").select("*")),
+    lire(sb.from("a_voir").select("*").order("created_at", { ascending: true })),
+  ]);
+  state.entries = enrichirDramasAvecPersonnes(dramas); // CATALOGUE COMMUN
+  state.people = people;
+  state.aVoirCatalogue = avoir; // CATALOGUE COMMUN d'envies suggérées
+  await Promise.all([chargerMesVisionnages(), chargerMesAVoir(), chargerTousLesVisionnages()]);
 
-  try {
-    const { data: dramas, error: e1 } = await sb.from("dramas").select("*").order("created_at", { ascending: true });
-    if (e1) throw e1;
-    state.entries = enrichirDramasAvecPersonnes(dramas || []); // CATALOGUE COMMUN (métadonnées factuelles, plus de note/date perso fiable ici)
-  } catch (e) {
-    console.error("Load error", e);
-    state.entries = [];
-  }
+  // Le carnet s'affiche dès maintenant.
+  state.loading = false;
+  state.chargementSocial = true;
+  render();
 
-  try {
-    const { data: people, error: e2 } = await sb.from("personnes").select("*");
-    if (e2) throw e2;
-    state.people = people || [];
-  } catch (e) {
-    state.people = [];
-  }
-
-  try {
-    const { data: avoir, error: e3 } = await sb.from("a_voir").select("*").order("created_at", { ascending: true });
-    if (e3) throw e3;
-    state.aVoirCatalogue = avoir || []; // CATALOGUE COMMUN d'envies suggérées
-  } catch (e) {
-    console.error("A voir load error", e);
-    state.aVoirCatalogue = [];
-  }
-
-  // Couche personnelle (Modèle B) : visionnages et envies propres à
-  // l'utilisateur connecté. Vide si personne n'est connecté.
-  await chargerMesVisionnages();
-  await chargerMesAVoir();
-  await chargerTousLesVisionnages();
-
-  // Modules sociaux : chargés après le catalogue de base, car certains
-  // (tierlists notamment) s'appuient sur state.entries pour proposer un
-  // pool d'éléments par défaut. Chaque chargement est indépendant et ne
-  // doit pas faire échouer les autres en cas d'erreur réseau ponctuelle.
+  // 2. Le reste (communauté, jeux, notifications) en arrière-plan. Chaque chargement est
+  //    indépendant et ne doit pas faire échouer les autres en cas d'erreur réseau ponctuelle.
   await Promise.allSettled([
     loadCommunaute(),
     loadTierlists(),
@@ -398,9 +382,9 @@ export async function loadData() {
     chargerNotificationsAbonnements(),
     chargerNotificationsInteractions(),
     chargerMaCollectionActeurs(),
+    chargerMesJoursQuiz(),
   ]);
-
-  state.loading = false;
+  state.chargementSocial = false;
   render();
 }
 
@@ -1073,7 +1057,11 @@ export function render() {
   const root = document.getElementById("app");
   root.classList.remove("searching");
   if (state.loading) {
-    root.innerHTML = `<div class="loading-screen"><div class="app-seal motif-flower">${FLOWER_MOTIF_SVG}</div><p>Ouverture du carnet…</p></div>`;
+    root.innerHTML = `<div class="loading-screen squelette-ecran">
+      <div class="app-seal motif-flower">${FLOWER_MOTIF_SVG}</div>
+      <p>Ouverture du carnet…</p>
+      <div class="squelette-liste">${'<div class="squelette-carte"><span class="squelette-affiche"></span><span class="squelette-lignes"><i></i><i></i></span></div>'.repeat(4)}</div>
+    </div>`;
     return;
   }
 
@@ -1137,7 +1125,6 @@ export function render() {
       : state.activeTab === "quiz" ? renderQuizView()
       : state.activeTab === "ost" ? renderOstView()
       : renderTrendsView()}
-    ${renderTrendsNavDrawer()}
     ${renderFormSheet()}
     ${renderAVoirFormSheet()}
     ${renderPersonModal()}
@@ -1195,7 +1182,7 @@ export function render() {
   attachQuizListeners();
   attachDeezerListeners();
   attachOstListeners();
-  attachTrendsNavDrawerListeners();
+  document.getElementById("ouvrirLecteurBtn")?.addEventListener("click", () => toggleDeezerMiniPlayer(true));
   attachAuthModalListeners();
 
   const headerEl = document.querySelector(".app-header");

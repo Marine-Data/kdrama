@@ -12,6 +12,7 @@ import { telechargerMesDonnees, supprimerMesDonnees } from './compte.js';
 import { stampHtml } from './catalogue.js';
 import { chargerFilEnrichi, renderFilView, enCeMomentHtml, suggestionsHtml, attachFilListeners } from './communaute.js';
 import { boutonModeration, boutonSignalementsAdmin, estBloque } from './moderation.js';
+import { renderJeuxAccueil } from './jeux.js';
 import { finishQuiz, loadLeaderboardQuiz } from './quiz.js';
 import { loadOstLeaderboard } from './ost.js';
 import { getTierlistLikeCount } from './tierlist.js';
@@ -1458,31 +1459,7 @@ export function renderAbonnementsView() {
 // Communauté, plus "Deezer" qui est désormais retiré — voir le
 // mini-lecteur flottant persistant qui couvre déjà cet usage).
 export function renderJeuxView() {
-  const nbCadeaux = (state.maCollectionActeurs || []).length;
-  return `<div class="trends-wrap">
-    <section class="tr-section" style="display:flex; flex-direction:column; gap:9px;">
-      <button class="jeu-card" data-tab="quiz">
-        <span class="jeu-card-icon" style="background:var(--celadon-soft);">🧠</span>
-        <span class="jeu-card-info"><span class="jeu-card-titre">Quiz du jour</span><span class="jeu-card-sub">Un nouveau défi chaque jour</span></span>
-        <span class="jeu-card-chevron">›</span>
-      </button>
-      <button class="jeu-card" data-tab="ost">
-        <span class="jeu-card-icon" style="background:var(--gold-soft);">🎵</span>
-        <span class="jeu-card-info"><span class="jeu-card-titre">OST Challenge</span><span class="jeu-card-sub">Reconnais la bande-son</span></span>
-        <span class="jeu-card-chevron">›</span>
-      </button>
-      <button class="jeu-card" data-tab="tierlists">
-        <span class="jeu-card-icon" style="background:var(--seal-soft);">▦</span>
-        <span class="jeu-card-info"><span class="jeu-card-titre">Tierlists</span><span class="jeu-card-sub">Classe tes acteurs préférés</span></span>
-        <span class="jeu-card-chevron">›</span>
-      </button>
-      ${isLoggedIn() ? `<button class="jeu-card" id="ouvrirCollectionBtn">
-        <span class="jeu-card-icon" style="background:var(--paper-sunken);">🏆</span>
-        <span class="jeu-card-info"><span class="jeu-card-titre">Ma collection</span><span class="jeu-card-sub">${nbCadeaux} acteur${nbCadeaux === 1 ? "" : "s"} gagné${nbCadeaux === 1 ? "" : "s"}</span></span>
-        <span class="jeu-card-chevron">›</span>
-      </button>` : ""}
-    </section>
-  </div>`;
+  return renderJeuxAccueil();
 }
 
 export function renderProfilPublicView() {
