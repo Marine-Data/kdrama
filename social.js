@@ -1134,7 +1134,7 @@ export async function openProfilPublic(profilId) {
     if (e3) throw e3;
     const entriesDuProfil = enrichirDramasAvecPersonnes((visionnagesData || [])
       .filter((v) => v.dramas)
-      .map((v) => ({ ...v.dramas, note: v.note, date_visionnage: v.date_visionnage, visionnage_id: v.id })));
+      .map((v) => ({ ...v.dramas, note: v.note, date_visionnage: v.date_visionnage, visionnage_id: v.id, vu_le: v.created_at })));
 
     // Sa liste à voir (jointure mes_a_voir + catalogue a_voir). Même
     // logique : `mes_a_voir_id` est conservé à part de `id` (celui du
@@ -1240,7 +1240,9 @@ export async function openProfilPublic(profilId) {
         likesTendancesDuProfil, commentsTendancesDuProfil,
         likesValeursSuresDuProfil, commentsValeursSuresDuProfil,
         likesJeuxDuProfil, commentsJeuxDuProfil,
-        profilSubTab: "vus", // "vus" | "a-voir" | "tendances" | "avis" | "tierlists" | "cadeaux" | "jeux"
+        profilSubTab: "carnet", // "carnet" | "avis" | "fun"
+        profilCarnetVue: "vus", // "vus" | "a-voir"
+        profilFiche: null, // { kind: "vu" | "a-voir", id } : fiche ouverte depuis la grille
       },
     });
   } catch (e) {
@@ -1489,18 +1491,16 @@ export function renderProfilPublicView() {
   const isMe = profil.id === currentUserId();
   const ratedEntries = entriesDuProfil.filter((e) => e.note !== null && e.note !== undefined);
   const note_avg = ratedEntries.length ? ratedEntries.reduce((s, e) => s + Number(e.note), 0) / ratedEntries.length : null;
-  const subTab = profilSubTab || "vus";
+  const subTab = ["carnet", "avis", "fun"].includes(profilSubTab) ? profilSubTab : "carnet";
 
-  const subnavHtml = `<div class="subnav" style="padding:0 0 14px;">
-    <button class="${subTab === "vus" ? "active" : ""}" data-profil-subtab="vus">Vus (${entriesDuProfil.length})</button>
-    <button class="${subTab === "a-voir" ? "active" : ""}" data-profil-subtab="a-voir">À voir (${aVoirDuProfil.length})</button>
-    <button class="${subTab === "tendances" ? "active" : ""}" data-profil-subtab="tendances">Tendances</button>
-    <button class="${subTab === "avis" ? "active" : ""}" data-profil-subtab="avis">Avis (${avisDuProfil.length})</button>
-    <button class="${subTab === "tierlists" ? "active" : ""}" data-profil-subtab="tierlists">Tierlists</button>
-    <button class="${subTab === "cadeaux" ? "active" : ""}" data-profil-subtab="cadeaux">🎁 Cadeaux (${collectionDuProfil.length})</button>
-    <button class="${subTab === "jeux" ? "active" : ""}" data-profil-subtab="jeux">Jeux (${quizDuProfil.length + ostDuProfil.length})</button>
+  const subnavHtml = `<div class="subnav profil-onglets">
+    <button class="${subTab === "carnet" ? "active" : ""}" data-profil-subtab="carnet">Carnet</button>
+    <button class="${subTab === "avis" ? "active" : ""}" data-profil-subtab="avis">Ses avis (${avisDuProfil.length + tierlistsDuProfil.length})</button>
+    <button class="${subTab === "fun" ? "active" : ""}" data-profil-subtab="fun">Fun</button>
   </div>`;
 
+  // Contenu des anciennes rubriques, réutilisé dans les onglets regroupés.
+  const rubrique = (subTab) => {
   let contentHtml = "";
   if (subTab === "vus") {
     contentHtml = entriesDuProfil.length === 0 ? `<p class="tr-note">Aucun drama vu pour l'instant.</p>` : entriesDuProfil
@@ -1611,6 +1611,22 @@ export function renderProfilPublicView() {
     }).join("");
   }
 
+  return contentHtml;
+  };
+
+  const carnetVue = d.profilCarnetVue === "a-voir" ? "a-voir" : "vus";
+  let contentHtml = "";
+  if (subTab === "carnet") {
+    contentHtml = `<div class="profil-segment">
+        <button class="${carnetVue === "vus" ? "active" : ""}" data-profil-carnet="vus">Vus (${entriesDuProfil.length})</button>
+        <button class="${carnetVue === "a-voir" ? "active" : ""}" data-profil-carnet="a-voir">À voir (${aVoirDuProfil.length})</button>
+      </div>` + (carnetVue === "vus" ? grilleVusHtml(entriesDuProfil) : grilleAVoirHtml(aVoirDuProfil));
+  } else if (subTab === "avis") {
+    contentHtml = `<h3 class="profil-titre-section">Avis</h3>${rubrique("avis")}<h3 class="profil-titre-section">Tierlists</h3>${rubrique("tierlists")}`;
+  } else {
+    contentHtml = `<h3 class="profil-titre-section">🎁 Cadeaux</h3>${rubrique("cadeaux")}<h3 class="profil-titre-section">Jeux</h3>${rubrique("jeux")}`;
+  }
+
   return `<div class="trends-wrap">
     ${state.profilRetourTab ? `<button class="text-btn" id="profilRetourBtn" style="margin-bottom:10px; font-weight:600;">← Retour</button>` : ""}
     <section class="tr-section">
@@ -1629,12 +1645,12 @@ export function renderProfilPublicView() {
           </div>
           ${!isMe ? `<button class="profil-follow-btn ${isFollowing(profil.id) ? "is-following" : ""}" data-follow-id="${esc(profil.id)}">${isFollowing(profil.id) ? "Abonné(e)" : "Suivre"}</button>` : `<button class="profil-follow-btn" id="logoutBtn">Déconnexion</button>`}
         </div>
-        <div class="profil-stats-grid">
+        <div class="profil-stats-grid profil-stats-3">
           <div class="profil-stat" style="background:var(--celadon-soft);"><span class="v">${entriesDuProfil.length}</span><span class="l">Vus</span></div>
-          <div class="profil-stat" style="background:var(--gold-soft);"><span class="v">${fmtNote(note_avg)}</span><span class="l">Note moy.</span></div>
           <div class="profil-stat" style="background:var(--seal-soft); cursor:pointer;" data-voir-liste-abonnes="${esc(profil.id)}:abonnes"><span class="v">${getFollowerCount(profil.id)}</span><span class="l">Abonnés</span></div>
           <div class="profil-stat" style="background:var(--celadon-soft); cursor:pointer;" data-voir-liste-abonnes="${esc(profil.id)}:abonnements"><span class="v">${getFollowingCount(profil.id)}</span><span class="l">Abonnements</span></div>
         </div>
+        ${coupsDeCoeurHtml(entriesDuProfil, isMe)}
         <button class="text-btn" id="partagerAppliBtn" style="margin-top:10px; font-weight:600; color:var(--blue-deep);">📤 Partager KDRAMAtic</button>
         ${isMe ? `
         <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--line);">
@@ -1655,11 +1671,159 @@ export function renderProfilPublicView() {
         </div>` : ""}
       </div>
     </section>
+    ${!isMe ? vousDeuxHtml(profil, entriesDuProfil, aVoirDuProfil) : ""}
+    ${dernierVuHtml(entriesDuProfil, isMe, profil.id)}
+    <details class="tr-section profil-tendances">
+      <summary>📈 ${isMe ? "Tes tendances" : "Ses tendances"}</summary>
+      <div class="profil-tendances-corps">${rubrique("tendances")}</div>
+    </details>
     <section class="tr-section">
       ${subnavHtml}
       ${contentHtml}
     </section>
+    ${ficheProfilHtml(d, rubrique)}
   </div>`;
+}
+
+// ---- profil : blocs ajoutés ----
+const noteNum = (n) => (n === null || n === undefined || n === "" ? null : Number(n));
+const normTitre = (t) => String(t || "").trim().toLowerCase();
+function afficheMini(dr, attrs = "") {
+  const note = noteNum(dr.note);
+  return `<button class="profil-affiche" ${attrs}>
+    ${dr.poster_url ? `<img src="${esc(dr.poster_url)}" alt="">` : `<span class="profil-affiche-vide motif-flower">${FLOWER_MOTIF_SVG}</span>`}
+    ${note !== null ? `<span class="profil-pastille">${esc(fmtNote(note))}</span>` : ""}
+    <span class="profil-affiche-titre">${esc(dr.titre)}</span>
+  </button>`;
+}
+
+function coupsDeCoeurHtml(entries, isMe) {
+  const top = entries.filter((e) => noteNum(e.note) !== null)
+    .sort((a, b) => noteNum(b.note) - noteNum(a.note) || String(b.vu_le || "").localeCompare(String(a.vu_le || "")))
+    .slice(0, 3);
+  if (!top.length) return "";
+  return `<div class="profil-coups">
+    <p class="profil-mini-titre">${isMe ? "Tes coups de cœur" : "Ses coups de cœur"}</p>
+    <div class="profil-grille profil-grille-3">${top.map((e) => afficheMini(e, `data-drama-titre="${esc(e.titre)}"`)).join("")}</div>
+  </div>`;
+}
+
+function dernierVuHtml(entries, isMe, profilId) {
+  const cle = (e) => e.date_visionnage || String(e.vu_le || "").slice(0, 10);
+  const dernier = entries.filter(cle).sort((a, b) => cle(b).localeCompare(cle(a)) || String(b.vu_le || "").localeCompare(String(a.vu_le || "")))[0];
+  if (!dernier) return "";
+  const liked = hasLikedVisionnage(dernier.visionnage_id);
+  const likeCount = getVisionnageLikeCount(dernier.visionnage_id);
+  const commentCount = getVisionnageCommentCount(dernier.visionnage_id);
+  const note = noteNum(dernier.note);
+  return `<section class="tr-section profil-dernier">
+    <p class="profil-mini-titre">${isMe ? "Ton dernier drama" : "Son dernier drama"}</p>
+    <div class="profil-dernier-ligne" data-drama-titre="${esc(dernier.titre)}">
+      ${dernier.poster_url ? `<img src="${esc(dernier.poster_url)}" alt="" class="poster-thumb">` : stampHtml(note, false)}
+      <div class="card-main">
+        <h2>${esc(dernier.titre)}${dernier.annee ? `<span class="year"> · ${esc(dernier.annee)}</span>` : ""}</h2>
+        <p class="cast">${note !== null ? `Noté ${esc(fmtNote(note))}/10 · ` : ""}${formatDateFr(cle(dernier))}</p>
+      </div>
+    </div>
+    <div class="card-actions profil-reactions">
+      <button class="text-btn" data-toggle-like-visionnage="${esc(dernier.visionnage_id)}" data-owner-id="${esc(profilId)}" data-titre="${esc(dernier.titre)}" style="${liked ? "color:var(--seal); font-weight:600;" : ""}">${liked ? "♥" : "♡"} ${likeCount > 0 ? likeCount : ""}</button>
+      <button class="text-btn" data-open-comments-visionnage="${esc(dernier.visionnage_id)}" data-owner-id="${esc(profilId)}" data-titre="${esc(dernier.titre)}">💬 ${commentCount > 0 ? commentCount : ""}</button>
+    </div>
+  </section>`;
+}
+
+// Ce que deux membres partagent : dramas vus en commun, accord des notes, envies communes,
+// et ce que l'autre a adoré sans que je l'aie vu.
+export function calculerVousDeux(sesVus, sesAVoir, mesVus, mesAVoir) {
+  const mesNotes = new Map(mesVus.map((e) => [e.id, noteNum(e.note)]));
+  const communs = sesVus.filter((e) => mesNotes.has(e.id));
+  const paires = communs.map((e) => [noteNum(e.note), mesNotes.get(e.id)]).filter(([a, b]) => a !== null && b !== null);
+  const accord = paires.length >= 3
+    ? Math.max(0, Math.min(100, Math.round(100 - (paires.reduce((s, [a, b]) => s + Math.abs(a - b), 0) / paires.length) * 10)))
+    : null;
+  const mesTitres = new Set([...mesVus.map((e) => normTitre(e.titre)), ...mesAVoir.map((a) => normTitre(a.titre))]);
+  const aDecouvrir = sesVus.filter((e) => noteNum(e.note) !== null && noteNum(e.note) >= 8 && !mesNotes.has(e.id) && !mesTitres.has(normTitre(e.titre)))
+    .sort((a, b) => noteNum(b.note) - noteNum(a.note)).slice(0, 3);
+  const mesEnvies = new Set(mesAVoir.map((a) => a.id));
+  const enviesCommunes = sesAVoir.filter((a) => mesEnvies.has(a.id));
+  return { communs: communs.length, paires: paires.length, accord, aDecouvrir, enviesCommunes };
+}
+
+function vousDeuxHtml(profil, sesVus, sesAVoir) {
+  if (!isLoggedIn()) return "";
+  const v = calculerVousDeux(sesVus, sesAVoir, state.mesEntries || [], state.aVoir || []);
+  const accordHtml = v.accord !== null
+    ? `<div class="profil-stat" style="background:var(--seal-soft);"><span class="v">${v.accord} %</span><span class="l">Goûts en accord</span></div>`
+    : `<div class="profil-stat" style="background:var(--seal-soft);"><span class="v">–</span><span class="l">Accord : 3 notes en commun minimum</span></div>`;
+  return `<section class="tr-section profil-vous-deux">
+    <p class="profil-mini-titre">Vous deux</p>
+    <div class="profil-stats-grid profil-stats-2">
+      <div class="profil-stat" style="background:var(--celadon-soft);"><span class="v">${v.communs}</span><span class="l">Dramas en commun</span></div>
+      ${accordHtml}
+    </div>
+    ${v.aDecouvrir.length ? `<p class="profil-mini-titre" style="margin-top:14px;">Adoré par ${esc(profil.pseudo)}, pas encore vu par toi</p>
+    <div class="profil-grille profil-grille-3">${v.aDecouvrir.map((e) => `<div class="profil-decouvrir">
+      ${afficheMini(e, `data-drama-titre="${esc(e.titre)}"`)}
+      <button class="text-btn profil-ajouter" data-ajouter-a-voir-drama="${esc(e.id)}">+ À voir</button>
+    </div>`).join("")}</div>` : ""}
+    ${v.enviesCommunes.length ? `<p class="tr-note" style="margin:12px 0 0;">Dans vos deux listes à voir : <b>${v.enviesCommunes.map((a) => esc(a.titre)).join(", ")}</b></p>` : ""}
+  </section>`;
+}
+
+function grilleVusHtml(entries) {
+  if (!entries.length) return `<p class="tr-note">Aucun drama vu pour l'instant.</p>`;
+  return `<div class="profil-grille">${entries.slice().sort((a, b) => (noteNum(b.note) || 0) - (noteNum(a.note) || 0))
+    .map((e) => afficheMini(e, `data-profil-fiche="vu:${esc(e.visionnage_id)}"`)).join("")}</div>`;
+}
+
+function grilleAVoirHtml(liste) {
+  if (!liste.length) return `<p class="tr-note">Aucune envie enregistrée.</p>`;
+  return `<div class="profil-grille">${liste.map((a) => afficheMini({ ...a, note: null }, `data-profil-fiche="a-voir:${esc(a.mes_a_voir_id)}"`)).join("")}</div>`;
+}
+
+// Fiche ouverte depuis la grille : la carte complète avec ses réactions (♡, 💬).
+function ficheProfilHtml(d, rubrique) {
+  const f = d.profilFiche;
+  if (!f) return "";
+  const cartes = document.createElement("div");
+  cartes.innerHTML = rubrique(f.kind === "vu" ? "vus" : "a-voir");
+  const attr = f.kind === "vu" ? "data-toggle-like-visionnage" : "data-toggle-like-a-voir";
+  const bouton = [...cartes.querySelectorAll(`[${attr}]`)].find((b) => b.getAttribute(attr) === f.id);
+  const carte = bouton ? bouton.closest(".card-actions").parentElement.outerHTML : "";
+  if (!carte) return "";
+  return `<div class="modal-overlay" id="profilFicheOverlay">
+    <div class="modal-sheet profil-fiche">
+      <div class="profil-fiche-haut"><button class="text-btn" id="profilFicheFermer">Fermer ✕</button></div>
+      <div class="profil-fiche-corps">${carte}</div>
+    </div>
+  </div>`;
+}
+
+export async function ajouterAMaListeDepuisDrama(dramaId) {
+  if (!isLoggedIn()) { showToast("Connecte-toi pour ajouter un drama à ta liste à voir."); return; }
+  const dr = (state.profilPublicData?.entriesDuProfil || []).find((e) => e.id === dramaId);
+  if (!dr) return;
+  try {
+    const existant = (state.aVoirCatalogue || []).find((a) => normTitre(a.titre) === normTitre(dr.titre));
+    let aVoirId = existant?.id;
+    if (!aVoirId) {
+      const { data, error } = await sb.from("a_voir").insert([{
+        titre: dr.titre, titre_kr: dr.titre_kr || null, annee: dr.annee || null, scenariste: dr.scenariste || null,
+        realisateur: dr.realisateur || null, acteur: dr.acteur || null, actrice: dr.actrice || null, poster_url: dr.poster_url || null,
+      }]).select().single();
+      if (error) throw error;
+      aVoirId = data.id;
+      state.aVoirCatalogue = [...(state.aVoirCatalogue || []), data];
+    }
+    const { error: e2 } = await sb.from("mes_a_voir").upsert({ user_id: currentUserId(), a_voir_id: aVoirId }, { onConflict: "user_id,a_voir_id" });
+    if (e2) throw e2;
+    await chargerMesAVoir();
+    showToast(`« ${dr.titre} » ajouté à ta liste à voir !`);
+    render();
+  } catch (e) {
+    console.error(e);
+    showToast("Impossible d'ajouter ce titre.");
+  }
 }
 
 // Partage l'adresse de l'appli (et seulement elle : aucune donnée du profil affiché n'est envoyée).
@@ -1741,6 +1905,25 @@ export function attachCommunauteListeners() {
       if (!state.profilPublicData) return;
       setState({ profilPublicData: { ...state.profilPublicData, profilSubTab: btn.dataset.profilSubtab } });
     });
+  });
+  document.querySelectorAll("[data-profil-carnet]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!state.profilPublicData) return;
+      setState({ profilPublicData: { ...state.profilPublicData, profilCarnetVue: btn.dataset.profilCarnet } });
+    });
+  });
+  document.querySelectorAll("[data-profil-fiche]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!state.profilPublicData) return;
+      const [kind, id] = btn.dataset.profilFiche.split(":");
+      setState({ profilPublicData: { ...state.profilPublicData, profilFiche: { kind, id } } });
+    });
+  });
+  const fermerFiche = () => state.profilPublicData && setState({ profilPublicData: { ...state.profilPublicData, profilFiche: null } });
+  document.getElementById("profilFicheFermer")?.addEventListener("click", fermerFiche);
+  document.getElementById("profilFicheOverlay")?.addEventListener("click", (e) => { if (e.target.id === "profilFicheOverlay") fermerFiche(); });
+  document.querySelectorAll("[data-ajouter-a-voir-drama]").forEach((btn) => {
+    btn.addEventListener("click", (e) => { e.stopPropagation(); ajouterAMaListeDepuisDrama(btn.dataset.ajouterAVoirDrama); });
   });
   document.querySelectorAll("[data-voir-liste-abonnes]").forEach((el) => {
     el.addEventListener("click", () => {

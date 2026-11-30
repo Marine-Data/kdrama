@@ -438,6 +438,35 @@
   .profil-stat { border-radius: 11px; padding: 10px 6px; text-align: center; }
   .profil-stat .v { font-family: 'Press Start 2P', cursive; font-size: 13px; color: var(--blue-deep); display: block; }
   .profil-stat .l { font-size: 9px; color: var(--ink-soft); text-transform: uppercase; font-weight: 600; display: block; margin-top: 3px; }
+  /* Profil : blocs « Vous deux », dernier drama, coups de cœur, grille d'affiches */
+  .profil-stats-3 { grid-template-columns: repeat(3, 1fr); }
+  .profil-stats-2 { grid-template-columns: repeat(2, 1fr); margin-top: 8px; }
+  .profil-mini-titre { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-soft); margin: 0 0 8px; }
+  .profil-coups { margin-top: 14px; }
+  .profil-vous-deux, .profil-dernier { background: var(--paper-raised); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .profil-dernier-ligne { display: flex; gap: 12px; align-items: center; cursor: pointer; }
+  .profil-dernier-ligne h2 { font-size: 15px; margin: 0 0 4px; }
+  .profil-reactions { padding: 8px 0 0; margin-top: 8px; border-top: 1px solid var(--line); }
+  .profil-grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .profil-affiche { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; font-family: inherit; }
+  .profil-affiche img, .profil-affiche-vide { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border: 2px solid var(--line); border-radius: 6px; background: var(--paper-raised); }
+  .profil-affiche-vide { display: flex; align-items: center; justify-content: center; padding: 25%; box-sizing: border-box; }
+  .profil-pastille { position: absolute; top: 5px; right: 5px; min-width: 26px; padding: 3px 5px; border-radius: 999px; background: var(--blue-deep); color: #fff; font-size: 11px; font-weight: 700; text-align: center; }
+  .profil-affiche-titre { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 11.5px; line-height: 1.3; margin-top: 5px; color: var(--ink); }
+  .profil-decouvrir { display: flex; flex-direction: column; }
+  .profil-ajouter { margin-top: 4px; font-weight: 700; color: var(--blue-deep); font-size: 12px; text-align: left; padding: 0; }
+  .subnav.profil-onglets { padding: 0 0 12px; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .subnav.profil-onglets button { text-align: center; }
+  .profil-segment { display: flex; gap: 6px; margin-bottom: 12px; }
+  .profil-segment button { flex: 1; border: 1.5px solid var(--line); background: var(--paper-raised); border-radius: 999px; padding: 7px 10px; font: 600 12.5px/1 inherit; font-family: inherit; color: var(--ink-soft); cursor: pointer; }
+  .profil-segment button.active { background: var(--blue-deep); border-color: var(--blue-deep); color: #fff; }
+  .profil-titre-section { font-size: 14px; color: var(--blue-deep); margin: 16px 0 8px; }
+  .profil-titre-section:first-of-type { margin-top: 4px; }
+  .profil-tendances { background: var(--paper-raised); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .profil-tendances summary { cursor: pointer; font-weight: 700; color: var(--blue-deep); }
+  .profil-tendances-corps { margin-top: 12px; }
+  .profil-fiche-haut { display: flex; justify-content: flex-end; padding: 10px 14px 0; }
+  .profil-fiche-corps { padding: 10px 14px 18px; overflow-y: auto; }
   .modal-section-h { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink-faint); margin: 15px 0 7px; }
   .modal-title-row, .modal-collab-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 12.5px; }
   .modal-collab-row { cursor: pointer; }
