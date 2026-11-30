@@ -113,6 +113,6 @@ end $$;
 revoke execute on function public.kdrama_moderer(uuid, boolean) from public, anon;
 grant execute on function public.kdrama_moderer(uuid, boolean), public.kdrama_est_admin() to authenticated;
 
--- Vérification : doit afficher 13 (règles restrictives) puis 2 (règles des signalements).
-select count(*) as regles_blocage from pg_policies where policyname like 'Bloqué%';
-select count(*) as regles_signalements from pg_policies where tablename = 'signalements';
+-- Vérification : doit afficher 13 et 2.
+select (select count(*) from pg_policies where policyname like 'Bloqué%') as regles_blocage,
+       (select count(*) from pg_policies where tablename = 'signalements') as regles_signalements;
