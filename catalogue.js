@@ -7,12 +7,12 @@
 // et de social.js/auth.js pour quelques actions croisées.
 // ============================================================
 
-import { state, setState, esc, showToast, sb, isLoggedIn, currentUserId, render, BADGE_CHEF, findPersonPhoto, splitPeople, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesVisionnages, chargerDramaPersonnes, emptyAVoirDraft, emptyDraft, entriesPourFichesPersonnes, findCollabsFor, findPersonneId, findProfile, getNombreVus, getNoteReference, loadData, personLinkHtml, uploadImage, resizeImageFile, roleLabel, reliabilityBadge, FLOWER_MOTIF_SVG } from './main.js';
+import { state, setState, esc, showToast, sb, isLoggedIn, currentUserId, render, BADGE_CHEF, findPersonPhoto, splitPeople, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesVisionnages, chargerMesAVoir, chargerDramaPersonnes, emptyAVoirDraft, emptyDraft, entriesPourFichesPersonnes, findCollabsFor, findPersonneId, findProfile, getNombreVus, getNoteReference, loadData, personLinkHtml, uploadImage, resizeImageFile, roleLabel, reliabilityBadge, FLOWER_MOTIF_SVG } from './main.js';
 import { getValeurSureCommentCount, getValeurSureLikeCount, hasLikedValeurSure, openProfilPublic } from './social.js';
 import { loadProfilCourant } from './auth.js';
 import { BUCKET_AVATARS, cheminAvatar, valeurAvatar } from './avatars.js';
 import { idsSuivis } from './communaute.js';
-import { journalHtml, proposerImpression, rappelImpressionsHtml } from './impressions.js';
+import { journalHtml, proposerImpression, rappelImpressionsHtml, estSpoiler } from './impressions.js';
 
 // ============== STAMP / AVATAR HELPERS ==============
 export function stampHtml(note, mini) {
@@ -1118,6 +1118,15 @@ export function attachCarnetListeners() {
   sur("[data-terminer-id]", (b) => terminerDrama(b.dataset.terminerId));
   sur("[data-en-cours-total]", (b) => definirTotalEpisodes(b.dataset.enCoursTotal));
   sur("[data-avoir-tri]", (b) => setState({ aVoirTri: b.dataset.avoirTri }));
+  // Fiche drama : agir sans quitter la fiche
+  sur("[data-fiche-avoir]", (b) => ajouterAVoirDepuisCatalogue(b.dataset.ficheAvoir));
+  sur("[data-fiche-vu]", (b) => setState({ dramaModal: null, modalStack: [], ajoutRapide: { q: "", choisi: b.dataset.ficheVu, note: 8, chef: false } }));
+  sur("[data-fiche-noter]", (b) => {
+    const e = (state.mesEntries || []).find((x) => x.id === b.dataset.ficheNoter);
+    if (!e) return;
+    state.dramaModal = null; state.modalStack = [];
+    openEdit(e);
+  });
   document.querySelectorAll("details.tr-repli").forEach((det) => det.addEventListener("toggle", () => {
     const ouvertes = new Set(state.tendancesOuvertes || []);
     det.open ? ouvertes.add(det.id) : ouvertes.delete(det.id);
@@ -1645,6 +1654,8 @@ export function renderDramaModal() {
         <button class="icon-btn" id="dramaModalClose">✕</button>
       </div>
       <div class="modal-body">
+        ${isLoggedIn() ? ficheStatutHtml(d) : ""}
+        ${isLoggedIn() ? ficheAmiesHtml(d) : ""}
         ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" class="poster-full">` : ""}
         <div class="modal-stat-row">
           <div class="modal-stat"><span class="v">${fmtNote(d.note)}</span><span class="l">Note</span></div>
@@ -1664,6 +1675,81 @@ export function renderDramaModal() {
   </div>`;
 }
 
+
+// ============== FICHE DRAMA : mon statut et l'avis de mes amies ==============
+const memeTitre = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+
+function ficheStatutHtml(d) {
+  const vu = (state.mesEntries || []).find((e) => e.id === d.id || memeTitre(e.titre, d.titre));
+  const envie = (state.aVoir || []).find((a) => memeTitre(a.titre, d.titre));
+  let corps;
+  if (vu) {
+    corps = `<p class="fiche-statut-titre">✓ Vu${vu.note !== null && vu.note !== undefined && vu.note !== "" ? ` · ${esc(fmtNote(vu.note))}/10` : ""}${vu.chef_doeuvre ? " 👑" : ""}</p>
+      <div class="fiche-actions"><button class="ghost-btn" data-fiche-noter="${esc(vu.id)}">✎ Ma note et mon avis</button></div>`;
+  } else if (envie && envie.episode_en_cours !== null && envie.episode_en_cours !== undefined) {
+    corps = `<p class="fiche-statut-titre">▶ En cours · Ép. ${esc(envie.episode_en_cours)}${envie.episodes_total ? `/${esc(envie.episodes_total)}` : ""}</p>
+      <div class="fiche-actions">
+        <button class="ghost-btn" data-episode-suivant="${esc(envie.id)}">+1 épisode</button>
+        <button class="ghost-btn" data-ecrire-impression="${esc(envie.id)}">✍️ Un mot ?</button>
+        <button class="ghost-btn" data-terminer-id="${esc(envie.id)}">✓ Terminé</button>
+      </div>`;
+  } else if (envie) {
+    corps = `<p class="fiche-statut-titre">📌 Dans ma liste à voir</p>
+      <div class="fiche-actions">
+        <button class="ghost-btn" data-commencer-id="${esc(envie.id)}">▶ Je commence</button>
+        <button class="ghost-btn" data-fiche-vu="${esc(d.id)}">✓ Je l'ai vu</button>
+      </div>`;
+  } else {
+    corps = `<p class="fiche-statut-titre">Pas encore dans ton carnet</p>
+      <div class="fiche-actions">
+        <button class="ghost-btn" data-fiche-avoir="${esc(d.id)}">📌 À voir</button>
+        <button class="ghost-btn" data-fiche-vu="${esc(d.id)}">✓ Je l'ai vu</button>
+      </div>`;
+  }
+  return `<section class="fiche-statut"><p class="profil-mini-titre">Pour toi</p>${corps}</section>`;
+}
+
+function ficheAmiesHtml(d) {
+  const suivis = idsSuivis();
+  const pseudo = new Map((state.membres || []).map((m) => [m.id, m.pseudo]));
+  const notes = (state.notesMembres || []).filter((n) => suivis.has(n.user_id) && n.drama_id === d.id);
+  const avis = (state.avis || []).filter((a) => suivis.has(a.user_id) && a.drama_id === d.id && a.commentaire);
+  const impressions = (state.impressions || []).filter((i) => !i.prive && suivis.has(i.user_id) && memeTitre(i.a_voir?.titre, d.titre)).slice(0, 4);
+  if (!notes.length && !avis.length && !impressions.length) return "";
+  return `<section class="fiche-amies">
+    <p class="profil-mini-titre">Tes amies</p>
+    ${notes.length ? `<div class="fiche-notes">${notes.map((n) => `<span class="fiche-note" data-open-profil="${esc(n.user_id)}">${esc(pseudo.get(n.user_id) || "Une amie")} <b>${n.note === null ? "vu" : esc(fmtNote(n.note))}</b>${n.chef_doeuvre ? " 👑" : ""}</span>`).join("")}</div>` : ""}
+    ${avis.map((a) => `<p class="fiche-citation"><b>${esc(a.profils?.pseudo || "Une amie")}</b> « ${esc(a.commentaire)} »</p>`).join("")}
+    ${impressions.map((i) => estSpoiler(i)
+      ? `<button class="fiche-citation fiche-spoiler" data-reveler-spoiler="${esc(i.id)}"><b>${esc(i.profils?.pseudo || "Une amie")}</b>, ép. ${esc(i.episode)} — ⚠️ spoiler, toucher pour lire</button>`
+      : `<p class="fiche-citation"><b>${esc(i.profils?.pseudo || "Une amie")}</b>${i.episode ? `, ép. ${esc(i.episode)}` : ""} « ${esc(i.contenu)} »</p>`).join("")}
+  </section>`;
+}
+
+export async function ajouterAVoirDepuisCatalogue(dramaId) {
+  const d = (state.entries || []).find((e) => e.id === dramaId);
+  if (!d) return;
+  try {
+    let aVoir = (state.aVoirCatalogue || []).find((a) => memeTitre(a.titre, d.titre));
+    if (!aVoir) {
+      const { data, error } = await sb.from("a_voir").insert([{
+        titre: d.titre, titre_kr: d.titre_kr || null, annee: d.annee || null, scenariste: d.scenariste || null,
+        realisateur: d.realisateur || null, acteur: d.acteur || null, actrice: d.actrice || null, poster_url: d.poster_url || null,
+      }]).select().single();
+      if (error) throw error;
+      aVoir = data;
+      state.aVoirCatalogue = [...(state.aVoirCatalogue || []), data];
+    }
+    const { error } = await sb.from("mes_a_voir").upsert({ user_id: currentUserId(), a_voir_id: aVoir.id }, { onConflict: "user_id,a_voir_id" });
+    if (error) throw error;
+    await chargerMesAVoir();
+    showToast(`📌 ${d.titre} ajouté à ta liste à voir.`);
+    render();
+  } catch (e) {
+    console.error(e);
+    showToast("Ajout impossible.");
+  }
+}
 
 // ============== EN COURS ==============
 // « En cours » = un drama de ma liste à voir dont j'ai commencé les épisodes (mes_a_voir.episode_en_cours).

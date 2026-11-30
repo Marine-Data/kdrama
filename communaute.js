@@ -212,7 +212,9 @@ export function renderFilView() {
   const entrees = entreesDuFil();
   const neSuitPersonne = idsSuivis().size === 0;
   let corps;
-  if (mode === "abonnements" && neSuitPersonne) {
+  if (state.chargementSocial && !entrees.length) {
+    corps = `<div class="squelette-liste">${'<div class="squelette-carte"><span class="squelette-rond"></span><span class="squelette-lignes"><i></i><i></i></span></div>'.repeat(4)}</div>`;
+  } else if (mode === "abonnements" && neSuitPersonne) {
     corps = `<div class="empty-state"><p>Tu ne suis encore personne : ton fil montrera ici l'activité de tes amies.</p>
       <button class="primary-btn" data-tab="abonnements" style="margin-top:6px;">Trouver des amies</button></div>`;
   } else if (!entrees.length) {

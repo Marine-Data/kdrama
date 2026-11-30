@@ -79,10 +79,11 @@ export function renderDeezerMiniPlayer() {
   const root = document.getElementById("deezer-mini-player");
   if (!root) return;
   const playlistId = state.miniPlayerPlaylistId || state.widgetSimplePlaylistId || OST_PLAYLIST_DEFAUT;
+  // La languette n'apparaît qu'une fois le lecteur lancé (sinon on l'ouvre depuis l'accueil des Jeux).
   root.innerHTML = `
-    <button class="deezer-mini-tab" id="deezerMiniTabBtn" aria-label="${state.miniPlayerOpen ? "Fermer le lecteur" : "Ouvrir le lecteur de musique"}">
+    ${state.deezerMiniCharge ? `<button class="deezer-mini-tab" id="deezerMiniTabBtn" aria-label="${state.miniPlayerOpen ? "Fermer le lecteur" : "Ouvrir le lecteur de musique"}">
       <span>🎵</span>
-    </button>
+    </button>` : ""}
     <div class="deezer-mini-panel ${state.miniPlayerOpen ? "open" : ""}">
       <div class="deezer-mini-panel-header">
         <span>Écoute en fond</span>
