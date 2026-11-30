@@ -1053,6 +1053,18 @@ function updateSearchResults(value) {
   }
 }
 
+// Lanterne de papier sur son poteau (bouton des notifications) : elle s'allume quand il y a du nouveau.
+export const LANTERNE_SVG = `<svg class="lanterne" viewBox="0 0 24 34" aria-hidden="true">
+  <path d="M7.6 2.4 H16.4" stroke="#b07a52" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M9.2 2.6 L12 6.2 L14.8 2.6" stroke="#8a5a3c" stroke-width=".9" fill="none" stroke-linejoin="round"/>
+  <rect x="4.8" y="6.2" width="14.4" height="2.2" rx=".7" fill="#5a3a28"/>
+  <rect x="5.6" y="8.2" width="12.8" height="15.8" fill="#5a3a28"/>
+  <g class="carreaux"><rect class="carreau" x="6.60" y="9.10" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="6.60" y="11.90" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="6.60" y="14.70" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="6.60" y="17.50" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="6.60" y="20.30" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="8.22" y="9.10" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="8.22" y="11.90" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="8.22" y="14.70" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="8.22" y="17.50" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="8.22" y="20.30" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="9.84" y="9.10" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="9.84" y="11.90" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="9.84" y="14.70" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="9.84" y="17.50" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="9.84" y="20.30" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="12.60" y="9.10" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="12.60" y="11.90" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="12.60" y="14.70" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="12.60" y="17.50" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="12.60" y="20.30" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="14.22" y="9.10" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="14.22" y="11.90" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="14.22" y="14.70" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="14.22" y="17.50" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="14.22" y="20.30" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="15.84" y="9.10" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="15.84" y="11.90" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="15.84" y="14.70" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="15.84" y="17.50" width="1.32" height="2.45" rx=".2"/><rect class="carreau" x="15.84" y="20.30" width="1.32" height="2.45" rx=".2"/></g>
+  <rect x="4.8" y="23.6" width="14.4" height="1.8" rx=".6" fill="#5a3a28"/>
+  <rect x="10.5" y="25.4" width="3" height="8.6" rx=".6" fill="#8a6248"/>
+  <path d="M10.5 27.2 h3 M10.5 28.2 h3 M10.5 29.2 h3" stroke="#c9a27a" stroke-width=".45"/>
+</svg>`;
+
 export function render() {
   const root = document.getElementById("app");
   root.classList.remove("searching");
@@ -1080,8 +1092,8 @@ export function render() {
           ? `<img src="${esc(state.profil.avatar_url)}" class="tr-person-avatar account-avatar-img">`
           : `<span class="account-avatar-fallback">${isLoggedIn() ? "👤" : "🔑"}</span>`}
       </button>
-      ${isLoggedIn() ? `<button class="icon-btn" id="notifBellBtn" style="position:absolute; top:16px; right:16px;" aria-label="Notifications">
-        🔔${getNotificationsNonLues() > 0 ? `<span class="notif-badge">${getNotificationsNonLues()}</span>` : ""}
+      ${isLoggedIn() ? `<button class="icon-btn btn-lanterne ${getNotificationsNonLues() > 0 ? "allumee" : ""}" id="notifBellBtn" style="position:absolute; top:16px; right:16px;" aria-label="Notifications${getNotificationsNonLues() > 0 ? ` (${getNotificationsNonLues()} nouvelles)` : ""}">
+        ${LANTERNE_SVG}${getNotificationsNonLues() > 0 ? `<span class="notif-badge">${getNotificationsNonLues()}</span>` : ""}
       </button>` : ""}
       ${estCarnet ? `<div class="hero-stats">
         <div class="hero-stat"><span class="num">${stats.count}</span><span class="lbl">vus</span></div>
