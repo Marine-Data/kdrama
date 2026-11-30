@@ -4,7 +4,7 @@
 // de l'app shell pour un démarrage plus rapide et un minimum de
 // résilience hors-ligne.
 
-const CACHE_NAME = "dramatic-cache-v23";
+const CACHE_NAME = "dramatic-cache-v24";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -52,8 +52,11 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
+  // Fichiers du site : on revalide toujours auprès du serveur (réponse 304 légère si rien n'a changé),
+  // pour qu'une mise à jour soit visible dès la réouverture, sans attendre l'expiration du cache du navigateur.
+  const memeSite = new URL(event.request.url).origin === self.location.origin;
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, memeSite ? { cache: "no-cache" } : undefined)
       .then((response) => {
         const copy = response.clone();
         caches.open(CACHE_NAME).then((cache) => {
