@@ -833,3 +833,111 @@
   .subnav-grid button { border-width: 2px !important; }
   .fiche-statut { margin-top: 0; }
 
+  /* ================================================================
+     Direction artistique « Joseon pixel » : l'esprit rétro jeu vidéo,
+     habillé de la cour de Joseon. Papier hanji, couleurs du dancheong
+     (vert jade, vermillon, indigo, or), treillis de fenêtre (changsal),
+     sceaux rouges (dojang).
+     ================================================================ */
+  :root {
+    --ink: #2b2520;            /* encre (meok) */
+    --ink-soft: #5e5246;
+    --ink-faint: #8c7d6a;
+    --paper: #f1e8d4;          /* papier hanji */
+    --paper-raised: #fbf6ea;
+    --paper-sunken: #e8dcc2;
+    --line: #c8b48c;           /* bord de papier vieilli */
+    --seal: #c0392b;           /* vermillon */
+    --seal-soft: #f5dcd3;
+    --pink-deep: #a92e22;
+    --celadon: #3e8b74;        /* vert jade */
+    --celadon-soft: #dcebe2;
+    --gold: #c79a2e;
+    --gold-soft: #f3e5bf;
+    --blue-deep: #24427a;      /* indigo (cheong) */
+    --ombre: #a8946c;
+  }
+  body {
+    background-color: var(--paper);
+    /* fibres du papier hanji */
+    background-image:
+      radial-gradient(ellipse at 20% 30%, rgba(160, 130, 80, .07) 0 1px, transparent 2px),
+      radial-gradient(ellipse at 70% 80%, rgba(160, 130, 80, .06) 0 1px, transparent 2px),
+      linear-gradient(115deg, transparent 0 48%, rgba(170, 140, 90, .05) 49%, transparent 51%);
+    background-size: 23px 17px, 31px 29px, 140px 140px;
+  }
+
+  /* En-tête : treillis discret et bandeau dancheong */
+  .app-header {
+    background:
+      linear-gradient(var(--paper), rgba(241, 232, 212, .92)),
+      repeating-linear-gradient(0deg, transparent 0 22px, rgba(43, 37, 32, .05) 22px 24px),
+      repeating-linear-gradient(90deg, transparent 0 22px, rgba(43, 37, 32, .05) 22px 24px) !important;
+    background-blend-mode: normal;
+    border-bottom: 0 !important;
+  }
+  .app-header::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px; pointer-events: none;
+    background: repeating-linear-gradient(90deg,
+      var(--celadon) 0 14px, #fbf6ea 14px 17px, var(--seal) 17px 25px, #fbf6ea 25px 28px,
+      var(--blue-deep) 28px 40px, #fbf6ea 40px 43px, var(--gold) 43px 49px, #fbf6ea 49px 52px);
+    border-bottom: 2px solid var(--ink);
+  }
+  /* Le sceau de l'appli devient un dojang vermillon */
+  .app-seal { color: var(--seal) !important; border: 3px solid var(--seal); border-radius: 4px; padding: 4px; background: var(--paper-raised); box-shadow: 2px 2px 0 var(--ombre); }
+  .app-eyebrow { color: var(--seal) !important; letter-spacing: .12em; }
+  .app-header h1 { color: var(--blue-deep) !important; }
+  .hero-stat .num { color: var(--seal) !important; }
+
+  /* Ombres décalées couleur d'encre et de papier */
+  .drama-card, .tr-card, .tr-record, .tr-person-row, .tr-eff-row,
+  .profil-vous-deux, .profil-dernier, .profil-tendances, .tr-repli-liste, .notif-item, .ar-resultat,
+  .menu-moderation-option, .rappel-impressions, .profil-bloque, .profil-header-card, .jeu-card, .squelette-carte {
+    background-color: var(--paper-raised) !important; border-color: var(--line) !important; box-shadow: 3px 3px 0 var(--ombre) !important;
+  }
+  .tab-btn, .main-nav-btn, .subnav-grid button, .profil-segment button, .subnav.profil-onglets button, .ghost-btn, .search-box, .sort-box, .icon-btn {
+    background-color: var(--paper-raised); border-color: var(--line) !important;
+  }
+  .tab-btn.active, .main-nav-btn.active, .profil-segment button.active, .subnav.profil-onglets button.active {
+    background: var(--blue-deep) !important; border-color: var(--blue-deep) !important; color: #fbf6ea !important; box-shadow: 3px 3px 0 var(--seal) !important;
+  }
+  .subnav button.active { background: var(--celadon) !important; border-color: var(--celadon) !important; box-shadow: 3px 3px 0 var(--ink) !important; color: #fbf6ea !important; }
+  .main-nav-btn { border-radius: 3px !important; border-width: 2px !important; }
+  .primary-btn { background: var(--seal) !important; border-color: var(--pink-deep) !important; box-shadow: 3px 3px 0 var(--ink) !important; color: #fbf6ea !important; }
+  .add-btn, .fab-add-btn { background: var(--seal) !important; border-color: var(--pink-deep) !important; box-shadow: 3px 3px 0 var(--ink) !important; }
+  .sheet, .modal-sheet { background: var(--paper) !important; border-top: 0 !important; }
+  .sheet::before, .modal-sheet::before {
+    content: ""; display: block; height: 8px; flex-shrink: 0;
+    background: repeating-linear-gradient(90deg, var(--celadon) 0 14px, #fbf6ea 14px 17px, var(--seal) 17px 25px, #fbf6ea 25px 28px, var(--blue-deep) 28px 40px, #fbf6ea 40px 43px, var(--gold) 43px 49px, #fbf6ea 49px 52px);
+  }
+
+  /* Notes : sceaux vermillon */
+  .stamp { color: var(--seal) !important; }
+  .stamp-text { color: var(--seal); }
+  .profil-pastille { color: var(--seal) !important; border-color: var(--seal) !important; box-shadow: 2px 2px 0 var(--ink) !important; background: var(--paper-raised) !important; }
+
+  /* Chefs-d'œuvre : or du dancheong */
+  .badge-chef { background: var(--gold-soft) !important; border-color: var(--gold) !important; color: #6e4f0c !important; box-shadow: 2px 2px 0 var(--ink) !important; }
+  .est-chef img, .est-chef .profil-affiche-vide, .amies-carte.est-chef img, .grid-cell.est-chef .grid-poster, .champ-chef { border-color: var(--gold) !important; box-shadow: 3px 3px 0 var(--gold) !important; }
+  .champ-chef input { accent-color: var(--gold); }
+
+  /* Blocs mis en avant */
+  .tr-resume, .fiche-statut { border-color: var(--seal) !important; box-shadow: 3px 3px 0 var(--seal) !important; background: var(--paper-raised) !important; }
+  .fil-classement, .jeux-jour { border-color: var(--gold) !important; box-shadow: 3px 3px 0 var(--gold) !important; background: var(--paper-raised) !important; }
+  .en-cours-carte { border-color: var(--celadon) !important; box-shadow: 3px 3px 0 var(--celadon) !important; background: var(--paper-raised) !important; }
+  .notif-item.nouveau, .signalement { border-color: var(--seal) !important; box-shadow: 3px 3px 0 var(--seal) !important; background: var(--seal-soft) !important; }
+
+  /* Tendances : numéros en sceaux */
+  .tr-repli-ico { background: var(--seal) !important; color: #fbf6ea !important; box-shadow: 2px 2px 0 var(--ink) !important; }
+  details.tr-repli[open] .tr-repli-ico { background: var(--blue-deep) !important; box-shadow: 2px 2px 0 var(--seal) !important; }
+  details.tr-repli[open] { background: var(--paper) !important; }
+  .profil-mini-titre, .tr-repli-titre, .tr-title { color: var(--blue-deep) !important; }
+
+  /* Affiches : cadre de papier et ombre d'encre */
+  .profil-affiche img, .profil-affiche-vide, .fil-mini img, .amies-carte img, .premier-pas-affiche img, .en-cours-affiche,
+  .poster-thumb, .grid-poster, .poster-full { border-color: var(--line) !important; }
+  .poster-thumb, .grid-poster { box-shadow: 2px 2px 0 var(--ombre); }
+
+  .squelette-affiche, .squelette-rond, .squelette-lignes i { background: linear-gradient(90deg, var(--paper-sunken) 0%, #fbf6ea 50%, var(--paper-sunken) 100%) !important; background-size: 200% 100% !important; }
+  .bulle-impression { background: var(--blue-deep) !important; box-shadow: 3px 3px 0 var(--seal) !important; }
+
