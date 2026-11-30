@@ -446,6 +446,7 @@ export function commentTableEtColonne(kind) {
   if (kind === "valeurs_sures") return { table: "valeurs_sures_comments", col: "personne_id" };
   if (kind === "cadeau") return { table: "cadeau_comments", col: "cadeau_id" };
   if (kind === "avis") return { table: "avis_comments", col: "avis_id" };
+  if (kind === "impression") return { table: "impression_comments", col: "impression_id" };
   return { table: "jeux_comments", col: "target_id" }; // "quiz" | "ost"
 }
 export async function chargerCommentairesEntry(kind, targetId) {
@@ -483,6 +484,7 @@ export async function publierCommentaireEntry() {
     : m.kind === "valeurs_sures" ? { profil_id: m.ownerId, personne_id: m.targetId, user_id: uid, contenu: texte }
     : m.kind === "cadeau" ? { cadeau_id: m.targetId, user_id: uid, contenu: texte }
     : m.kind === "avis" ? { avis_id: m.targetId, user_id: uid, contenu: texte }
+    : m.kind === "impression" ? { impression_id: m.targetId, user_id: uid, contenu: texte }
     : { target_kind: m.kind, target_id: m.targetId, user_id: uid, contenu: texte }; // quiz/ost
   try {
     const { data, error } = await sb.from(table).insert([insertObj]).select("*, profils(pseudo, avatar_url)").single();
@@ -494,6 +496,8 @@ export async function publierCommentaireEntry() {
       state.cadeauxComments = [...(state.cadeauxComments || []), data];
     } else if (m.kind === "avis") {
       state.avisComments = [...(state.avisComments || []), data];
+    } else if (m.kind === "impression") {
+      state.impressionComments = [...(state.impressionComments || []), data];
     } else if (m.kind === "visionnage" || m.kind === "a_voir") {
       majReactions(m.kind === "visionnage" ? "commentsVisionnageDuProfil" : "commentsAVoirDuProfil",
         m.kind === "visionnage" ? "commentsVisionnage" : "commentsAVoir", (l) => [data, ...l]);

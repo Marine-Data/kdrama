@@ -54,6 +54,7 @@ professionnelles déjà rendues publiques par eux-mêmes ou par la production.
 | Tierlists | `tierlists`, `tierlist_items` | L'auteur seul si elle est privée ; **tout le monde, même sans compte, si elle est rendue publique** | **Privée par défaut** depuis le 29 novembre 2026 ; les tierlists créées avant gardent leur réglage. |
 | Réponses aux quiz | `reponses_quiz` | **La seule personne concernée** | Les scores (`scores_quiz`, `scores_ost`) sont visibles des membres. |
 | Suggestions de dramas | `suggestions_a_voir` | La personne qui l'envoie et celle qui la reçoit | |
+| Impressions écrites pendant le visionnage (épisode, texte) | `impressions`, `impression_likes`, `impression_comments` | Les membres connectés ; **l'autrice seule** si elle choisit « Rien que pour moi » | Floutées pour qui n'est pas encore arrivé à cet épisode. |
 | Notifications dans l'appli | `notifications_abonnements`, `notifications_interactions` | La personne concernée | |
 | Abonnement aux notifications de l'appareil | `push_subscriptions` | La personne | Adresse technique fournie par le navigateur. |
 | Clé TMDB (facultative) | **Navigateur de la personne uniquement** | Personne d'autre | Jamais envoyée à la base ([`catalogue.js`](../catalogue.js)). |
