@@ -1064,13 +1064,18 @@ export const LANTERNE_SVG = `<svg class="lanterne" viewBox="0 0 24 34" aria-hidd
   <rect x="10.5" y="25.4" width="3" height="8.6" rx=".6" fill="#8a6248"/>
   <path d="M10.5 27.2 h3 M10.5 28.2 h3 M10.5 29.2 h3" stroke="#c9a27a" stroke-width=".45"/>
 </svg>`;
+// Écran d'ouverture : la balançoire le jour, la barque sous la lune le soir (de 20 h à 6 h).
+const estLaNuit = () => { const h = new Date().getHours(); return h >= 20 || h < 6; };
+const sceneChargement = () => estLaNuit()
+  ? '<img class="chargement-scene nuit" src="./images/nuit-lac.svg" alt="">'
+  : '<img class="chargement-scene" src="./images/balancoire.svg" alt="">';
 
 export function render() {
   const root = document.getElementById("app");
   root.classList.remove("searching");
   if (state.loading) {
     root.innerHTML = `<div class="loading-screen squelette-ecran">
-      <img class="chargement-scene" src="./images/balancoire.svg" alt="">
+      ${sceneChargement()}
       <p>Ouverture du carnet…</p>
       <div class="squelette-liste">${'<div class="squelette-carte"><span class="squelette-affiche"></span><span class="squelette-lignes"><i></i><i></i></span></div>'.repeat(4)}</div>
     </div>`;

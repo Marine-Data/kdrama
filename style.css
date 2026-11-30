@@ -914,3 +914,5 @@
   55% { filter: drop-shadow(0 0 4px rgba(255, 206, 120, 1)) drop-shadow(0 0 12px rgba(255, 170, 70, .65)); }
 }
 @media (prefers-reduced-motion: reduce) { .btn-lanterne.allumee .lanterne { animation: none; } }
+/* La nuit, l'écran d'ouverture montre la barque sous la lune, dans un cadre aux bords doux. */
+.chargement-scene.nuit { width: min(300px, 80vw); border-radius: 12px; box-shadow: 0 10px 24px rgba(23, 60, 76, .28); -webkit-mask-image: none; mask-image: none; }
