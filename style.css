@@ -833,3 +833,36 @@
   .subnav-grid button { border-width: 2px !important; }
   .fiche-statut { margin-top: 0; }
 
+  /* ================================================================
+     Esthétique hanbok : soie douce et drapée, fleurs et oiseaux (hwajodo).
+     Couleurs d'origine conservées ; touches légères seulement.
+     ================================================================ */
+  /* Reflets de soie dans l'en-tête, comme les plis d'un hanbok */
+  .app-header {
+    background:
+      radial-gradient(circle at 50% 0%, var(--seal-soft) 0%, transparent 60%),
+      linear-gradient(115deg, transparent 0 30%, rgba(255, 255, 255, .55) 38%, transparent 46%),
+      linear-gradient(115deg, transparent 0 58%, rgba(255, 255, 255, .35) 64%, transparent 70%),
+      var(--paper) !important;
+  }
+  /* Ciel brodé de l'en-tête (esprit minhwa) : grues en vol à gauche, soleil rouge et nuages à droite,
+     dans les espaces libres autour du sceau, sans passer sous les textes */
+  .app-header-brand { position: relative; }
+  .app-header-brand::before, .app-header-brand::after {
+    content: ""; position: absolute; pointer-events: none; opacity: .85;
+  }
+  .app-header-brand::before { top: 30px; left: -6px; width: 96px; height: 64px; background: url('images/grues.svg') no-repeat left center / contain; }
+  .app-header-brand::after { top: 16px; right: 6px; width: 60px; height: 60px; background: url('images/couchant-seonbi.svg') no-repeat right center / contain; opacity: .95; -webkit-mask-image: radial-gradient(circle, #000 58%, transparent 72%); mask-image: radial-gradient(circle, #000 58%, transparent 72%); }
+  .app-header.compact .app-header-brand::before, .app-header.compact .app-header-brand::after { display: none; }
+  /* Bas de l'en-tête : avant-toit de hanok (tuiles et leurs embouts blancs, poutre de bois) */
+  .app-header { border-bottom: 0 !important; }
+  .app-header::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -12px; height: 12px; pointer-events: none;
+    background: url('images/toit-hanok.svg') repeat-x left top / 24px 12px;
+  }
+  /* Même branche, plus petite et pâle, dans les écrans vides */
+  .empty-state::before {
+    content: ""; display: block; width: 120px; height: 66px; margin: 0 auto 10px; pointer-events: none;
+    background: url('images/branche-oiseau.svg') no-repeat center / contain; opacity: .55;
+  }
+
