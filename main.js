@@ -1194,9 +1194,9 @@ export function render() {
         <div class="hero-stat"><span class="num">${Math.round(stats.totalMin / 60)}</span><span class="lbl">heures</span></div>
       </div>
       <div class="main-nav">
-        <button class="main-nav-btn ${["tendances","liste","avoir"].includes(state.activeTab) ? "active" : ""}" data-main-nav="profil">👤 Mon profil</button>
-        <button class="main-nav-btn ${["communaute","profil","abonnements"].includes(state.activeTab) ? "active" : ""}" data-main-nav="communaute">🇰🇷 Communauté</button>
-        <button class="main-nav-btn ${["jeux","quiz","ost","tierlists","tierlist-builder"].includes(state.activeTab) ? "active" : ""}" data-main-nav="jeux">🎮 Jeux</button>
+        <button class="main-nav-btn ${["tendances","liste","avoir"].includes(state.activeTab) ? "active" : ""}" data-main-nav="profil"><span class="nav-ico">👤</span><span>Mon profil</span></button>
+        <button class="main-nav-btn ${["communaute","profil","abonnements"].includes(state.activeTab) ? "active" : ""}" data-main-nav="communaute"><span class="nav-ico">🇰🇷</span><span>Communauté</span></button>
+        <button class="main-nav-btn ${["jeux","quiz","ost","tierlists","tierlist-builder"].includes(state.activeTab) ? "active" : ""}" data-main-nav="jeux"><span class="nav-ico">🎮</span><span>Jeux</span></button>
       </div>
       ${["tendances","liste","avoir"].includes(state.activeTab) ? `
       <div class="tabbar">

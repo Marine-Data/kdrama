@@ -440,8 +440,11 @@
   .profil-stat .l { font-size: 9px; color: var(--ink-soft); text-transform: uppercase; font-weight: 600; display: block; margin-top: 3px; }
   /* Communauté : fil et amies */
   .subnav-grid.subnav-2 { grid-template-columns: repeat(2, 1fr); }
-  .main-nav-btn { flex: 1 1 auto; min-width: 0; white-space: nowrap; font-size: 13px; padding: 11px 6px; }
-  .main-nav { gap: 6px; }
+  /* Trois entrées : icône au-dessus du libellé, largeurs égales, quelle que soit la taille du texte du téléphone */
+  .main-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 0.8fr); gap: 5px; padding-left: 10px; padding-right: 10px; }
+  .main-nav-btn { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; font-size: clamp(10px, 3vw, 13px); line-height: 1.2; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .main-nav-btn span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .main-nav-btn .nav-ico { font-size: 17px; line-height: 1; }
   .fil-avatar { width: 44px !important; height: 44px !important; object-fit: cover; cursor: pointer; flex-shrink: 0; }
   .fil-mini-affiches { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0 4px; scrollbar-width: none; }
   .fil-mini { position: relative; flex: 0 0 64px; padding: 0; border: 0; background: none; cursor: pointer; }
