@@ -25,6 +25,24 @@ KDRAMAtic mêle deux univers : le carnet rétro en pixels (titres en Press Start
 | Un drama devient chef-d'œuvre | Grand éventail de papier qui se déplie (prunier, soleil rouge, nuages, paillettes d'or), pétales qui tombent | `images/eventail.svg`, `eventail.js` |
 | Notifications | Lanterne de papier sur son poteau : éteinte quand tout est lu, allumée et vacillante quand il y a du nouveau | `LANTERNE_SVG` dans `main.js` |
 
+## Boutons et menus
+
+Les emojis génériques sont remplacés par des icônes dessinées à l'encre, d'un trait fin, avec une touche de rose (fichier `icones.js`).
+
+| Élément | Dessin |
+|---|---|
+| Menu « Mon carnet » | Cahier relié à la coréenne, points de couture, étiquette rose |
+| Menu « Communauté » | Deux maisons de hanok, portes roses |
+| Menu « Jeux » | Cerf-volant coréen percé d'un rond, deux queues roses |
+| Quiz | Rouleau et pinceau |
+| OST Challenge | Cithare gayageum |
+| Tierlists | Trois rangs ouverts par un petit sceau |
+| Ma collection | Pendentif norigae |
+| Lecteur de musique | Tambour janggu |
+| Mention chef-d'œuvre | Petit éventail ouvert, à la place de la couronne |
+| Bouton d'ajout | Sceau de pierre rouge, croix gravée, qui s'enfonce comme un tampon |
+| Fenêtres du bas | Nœud rouge maedeup en haut, ouverture qui se déroule comme un rouleau |
+
 ## Palette de l'appli
 
 | Rôle | Couleur |
@@ -44,6 +62,7 @@ Tons propres aux illustrations : rouge soleil `#c8423a`, nuages en bandes rose `
 - Tout changement des couleurs de l'appli (fond hanji, nouvelle palette).
 - Les décors sans rôle : rangée de tuiles sous l'en-tête, reflets de soie dans l'en-tête.
 - Les personnages dessinés en détail (couple en hanbok).
+- Un fond d'en-tête qui change le soir.
 
 ## Côté technique
 
