@@ -7,6 +7,7 @@ import {
 } from './social.js';
 import { stampHtml } from './catalogue.js';
 import { chargerImpressions, impressionCardHtml } from './impressions.js';
+import { chargerModeration, estBloque } from './moderation.js';
 
 const SEMAINE_MS = 7 * 24 * 3600 * 1000;
 const GROUPE_MS = 12 * 3600 * 1000;
@@ -29,6 +30,7 @@ export async function chargerFilEnrichi() {
   const reactions = { likesVisionnage: [], commentsVisionnage: [], likesAVoir: [], commentsAVoir: [] };
   await Promise.all([
     chargerImpressions(),
+    chargerModeration(),
     lire(sb.from("mes_visionnages")
       .select("id, user_id, drama_id, note, chef_doeuvre, created_at, profils(pseudo, avatar_url), dramas(titre, titre_kr, poster_url, annee)")
       .order("created_at", { ascending: false }).limit(200), "activitesVisionnages"),
@@ -93,7 +95,7 @@ export function regrouper(entrees) {
 
 export function entreesDuFil() {
   const mode = state.filMode === "tous" ? "tous" : "abonnements";
-  let entrees = entreesBrutes();
+  let entrees = entreesBrutes().filter((e) => !estBloque(auteur(e)));
   if (mode === "abonnements") {
     const suivis = idsSuivis();
     suivis.add(currentUserId());
@@ -242,7 +244,7 @@ export function accordAvec(userId) {
 export function suggestionsAmies() {
   const uid = currentUserId();
   return (state.membres || [])
-    .filter((m) => m.id !== uid && !isFollowing(m.id))
+    .filter((m) => m.id !== uid && !isFollowing(m.id) && !estBloque(m.id))
     .map((m) => ({ ...m, ...accordAvec(m.id) }))
     .filter((m) => m.communs > 0)
     .sort((a, b) => (b.accord ?? -1) - (a.accord ?? -1) || b.communs - a.communs)
@@ -260,7 +262,7 @@ export function enCeMomentHtml() {
     derniers.push({ user_id: m.user_id, profils: m.profils, dramas: m.a_voir, enCours: `Ép. ${m.episode_en_cours}${m.episodes_total ? `/${m.episodes_total}` : ""}` });
   }
   for (const v of state.activitesVisionnages || []) {
-    if (!suivis.has(v.user_id) || vus.has(v.user_id) || !v.dramas) continue;
+    if (!suivis.has(v.user_id) || vus.has(v.user_id) || !v.dramas || estBloque(v.user_id)) continue;
     vus.add(v.user_id);
     derniers.push(v);
   }

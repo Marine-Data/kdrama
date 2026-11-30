@@ -1,6 +1,7 @@
 // Impressions : quelques mots écrits pendant qu'on regarde un drama, rattachés à l'épisode.
 // Partagées avec les membres (fil, ♡, 💬) ou gardées pour soi ; floutées pour qui n'en est pas encore là.
 import { state, setState, esc, sb, isLoggedIn, currentUserId, showToast, render, FLOWER_MOTIF_SVG } from './main.js';
+import { boutonModeration } from './moderation.js';
 
 const MAX = 280;
 const norm = (t) => String(t || "").trim().toLowerCase();
@@ -72,6 +73,7 @@ export function impressionCardHtml(i) {
     <div class="card-actions" style="margin-top:8px;">
       <button class="text-btn" data-toggle-like-impression="${esc(i.id)}" data-owner-id="${esc(i.user_id)}" data-titre="${esc(d.titre || "un drama")}" style="${liked ? "color:var(--seal); font-weight:600;" : ""}">${liked ? "♥" : "♡"} ${likeCount(i.id) || ""}</button>
       <button class="text-btn" data-open-comments-impression="${esc(i.id)}" data-owner-id="${esc(i.user_id)}" data-titre="${esc(d.titre || "un drama")}">💬 ${commentCount(i.id) || ""}</button>
+      ${boutonModeration("impression", i.id, i.user_id, i.contenu)}
     </div>
   </article>`;
 }

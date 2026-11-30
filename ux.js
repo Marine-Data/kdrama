@@ -1,5 +1,6 @@
 // Confort d'usage : premier pas guidé, ajout rapide depuis le catalogue, notifications groupées et cliquables.
 import { state, setState, esc, sb, isLoggedIn, currentUserId, showToast, render, fmtNote, getNombreVus, loadData, FLOWER_MOTIF_SVG } from './main.js';
+import { estBloque } from './moderation.js';
 
 const CLE_ONBOARDING = "kdrama_premier_pas_fait";
 const norm = (t) => String(t || "").trim().toLowerCase();
@@ -140,7 +141,7 @@ export function notificationsGroupees() {
   const nonLues = state.notifNonLuesAuMoment || new Set();
   const items = [];
   const groupes = new Map();
-  for (const n of state.notifInteractionsData || []) {
+  for (const n of (state.notifInteractionsData || []).filter((x) => !estBloque(x.from_user_id))) {
     if (n.interaction_type === "creation") {
       items.push({ date: n.created_at, nouveau: nonLues.has(n.id), type: "creation", n });
       continue;
@@ -155,8 +156,8 @@ export function notificationsGroupees() {
     if (nonLues.has(n.id)) g.nouveau = true;
     if (!g.auteurs.some((a) => a.id === n.from_user_id)) g.auteurs.push({ id: n.from_user_id, profil: n.profil_auteur });
   }
-  for (const n of state.notifAbonnementsData || []) items.push({ date: n.created_at, nouveau: nonLues.has(n.id), type: "abonnement", n });
-  for (const s of state.notifSuggestionsData || []) items.push({ date: s.created_at, nouveau: nonLues.has(s.id), type: "suggestion", s });
+  for (const n of (state.notifAbonnementsData || []).filter((x) => !estBloque(x.follower_id))) items.push({ date: n.created_at, nouveau: nonLues.has(n.id), type: "abonnement", n });
+  for (const s of (state.notifSuggestionsData || []).filter((x) => !estBloque(x.from_user_id))) items.push({ date: s.created_at, nouveau: nonLues.has(s.id), type: "suggestion", s });
   return items.sort((a, b) => new Date(b.date) - new Date(a.date));
 }
 

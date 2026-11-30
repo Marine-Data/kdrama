@@ -1,6 +1,7 @@
 import { renderDeezerMiniPlayer, loadOstLeaderboard, attachDeezerListeners, renderOstView, attachOstListeners } from './ost.js';
 import { surveillerAvatars } from './avatars.js';
 import { renderImpressionComposer, renderBulleImpression, attachImpressionListeners } from './impressions.js';
+import { renderMenuModeration, renderSignalements, attachModerationListeners, boutonModeration, estBloque } from './moderation.js';
 import { renderPremierPas, renderAjoutRapide, ouvrirAjoutRapide, renderNotifications, memoriserNonLues, suivreDefilement, attachUxListeners } from './ux.js';
 import { initAuth, renderAuthModal, attachAuthModalListeners, loadProfilCourant, renderPushPromptBanner } from './auth.js';
 import { renderTierlistViewerModal, attachTierlistViewerListeners, loadTierlists, getTierlistLikeCount, renderTierlistsView, renderTierlistBuilder, renderTierlistFormSheet, attachTierlistListeners } from './tierlist.js';
@@ -885,7 +886,7 @@ function renderListeAbonnesModal() {
 function renderEntryCommentModal() {
   const m = state.entryCommentModal;
   if (!m) return "";
-  const comments = m.comments || [];
+  const comments = (m.comments || []).filter((c) => !estBloque(c.user_id));
   return `<div class="modal-overlay" id="entryCommentOverlay">
     <div class="modal-sheet" id="entryCommentSheet">
       <div class="modal-handle"></div>
@@ -906,6 +907,7 @@ function renderEntryCommentModal() {
               <p class="tr-person-name">${esc(c.profils ? c.profils.pseudo : "Quelqu'un")}</p>
               <p class="tr-person-sub">${esc(c.contenu)}</p>
             </div>
+            ${boutonModeration(`commentaire:${m.kind}`, c.id, c.user_id, c.contenu)}
           </div>`).join("")}
       </div>
     </div>
@@ -1151,6 +1153,8 @@ export function render() {
     ${renderEntryCommentModal()}
     ${renderImpressionComposer()}
     ${renderAjoutRapide()}
+    ${renderSignalements()}
+    ${renderMenuModeration()}
     ${renderPremierPas()}
     ${renderBulleImpression()}
     ${renderCollectionModal()}
@@ -1184,6 +1188,7 @@ export function render() {
   attachCommunauteListeners();
   attachCarnetListeners();
   attachImpressionListeners(ouvrirCommentairesEntry);
+  attachModerationListeners();
   attachUxListeners(ouvrirCommentairesEntry, (titre) => { openNew(); if (titre) { state.draft = { ...state.draft, titre }; render(); } });
   attachTierlistListeners();
   attachTierlistViewerListeners();
