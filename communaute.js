@@ -6,6 +6,7 @@ import {
   hasLikedVisionnage, getVisionnageLikeCount, getVisionnageCommentCount, isFollowing,
 } from './social.js';
 import { stampHtml } from './catalogue.js';
+import { chargerImpressions, impressionCardHtml } from './impressions.js';
 
 const SEMAINE_MS = 7 * 24 * 3600 * 1000;
 const GROUPE_MS = 12 * 3600 * 1000;
@@ -27,6 +28,7 @@ export async function chargerFilEnrichi() {
   const depuis = new Date(Date.now() - SEMAINE_MS);
   const reactions = { likesVisionnage: [], commentsVisionnage: [], likesAVoir: [], commentsAVoir: [] };
   await Promise.all([
+    chargerImpressions(),
     lire(sb.from("mes_visionnages")
       .select("id, user_id, drama_id, note, chef_doeuvre, created_at, profils(pseudo, avatar_url), dramas(titre, titre_kr, poster_url, annee)")
       .order("created_at", { ascending: false }).limit(200), "activitesVisionnages"),
@@ -58,6 +60,7 @@ function entreesBrutes() {
     ...(state.activitesAVoir || []).map((m) => ({ type: "a_voir", date: m.created_at, data: m })),
     ...(state.tierlists || []).filter((t) => t.est_publique).map((t) => ({ type: "tierlist", date: t.created_at, data: t })),
     ...(state.activitesCadeaux || []).map((c) => ({ type: "cadeau", date: c.created_at, data: c })),
+    ...(state.impressions || []).filter((i) => !i.prive).map((i) => ({ type: "impression", date: i.created_at, data: i })),
     // Un drama vu qui a déjà un avis écrit n'apparaît qu'une fois : par son avis.
     ...(state.activitesVisionnages || []).filter((v) => v.dramas && !avisParCle.has(`${v.user_id}|${v.drama_id}`))
       .map((v) => ({ type: "visionnage", date: v.created_at, data: v })),
@@ -165,6 +168,7 @@ function carteHtml(e) {
   if (e.type === "tierlist") return tierlistActiviteCardHtml(e.data);
   if (e.type === "cadeau") return cadeauActiviteCardHtml(e.data);
   if (e.type === "visionnage") return visionnageCardHtml(e.data);
+  if (e.type === "impression") return impressionCardHtml(e.data);
   return aVoirActiviteCardHtml(e.data);
 }
 

@@ -463,6 +463,32 @@
   details.tr-repli > summary::after { content: "▾"; transition: transform .15s; }
   details.tr-repli[open] > summary::after { transform: rotate(180deg); }
   details.tr-repli[open] > summary { margin-bottom: 12px; }
+  /* Impressions */
+  .impression-texte { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink); white-space: pre-wrap; }
+  .impression-affiche { width: 40px; height: 58px; object-fit: cover; border-radius: 4px; border: 2px solid var(--line); flex-shrink: 0; }
+  .impression-spoiler { position: relative; display: block; width: 100%; min-height: 44px; margin-top: 10px; padding: 8px 10px; border: 1px dashed var(--seal); border-radius: 8px; background: var(--seal-soft); text-align: left; cursor: pointer; font-family: inherit; }
+  .impression-floue { display: block; filter: blur(6px); user-select: none; font-size: 14px; line-height: 1.5; color: var(--ink); }
+  .impression-alerte { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--seal); }
+  .impression-outils { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 4px; }
+  .impression-outils .text-btn { padding: 0; font-size: 13px; }
+  .journal { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .journal li { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.4; }
+  .journal-ep { flex: 0 0 auto; font-weight: 700; color: var(--blue-deep); min-width: 44px; }
+  .journal-texte { flex: 1; color: var(--ink); }
+  .journal .text-btn { padding: 0 2px; }
+  .rappel-impressions { padding: 10px 12px; border-radius: 10px; background: var(--paper-raised); border: 1px dashed var(--line); }
+  .sheet-body .rappel-impressions .journal li { font-size: 13px; color: var(--ink); }
+  .impression-sheet { padding: 16px 16px 20px; gap: 12px; }
+  .impression-entete { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .impression-entete h3 { margin: 0; font-size: 16px; color: var(--blue-deep); }
+  .impression-ep { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-soft); font-weight: 600; }
+  .impression-ep input { width: 80px; padding: 8px; border: 2px solid var(--line); border-radius: 6px; font: inherit; }
+  #impression-texte { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 2px solid var(--line); border-radius: 8px; font: 14px/1.5 inherit; font-family: inherit; resize: vertical; }
+  .impression-bas { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: var(--ink-soft); }
+  .impression-prive { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .bulle-impression { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 14px; border-radius: 999px; background: var(--blue-deep); box-shadow: 0 6px 18px rgba(0,0,0,.2); animation: sheet-up .2s ease-out; max-width: calc(100% - 32px); }
+  .bulle-impression-ouvrir { border: 0; background: none; color: #fff; font: 700 14px/1.2 inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
+  .bulle-impression-fermer { border: 0; background: rgba(255,255,255,.15); color: #fff; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; }
   /* Communauté : fil et amies */
   .subnav-grid.subnav-2 { grid-template-columns: repeat(2, 1fr); }
   /* Trois entrées : icône au-dessus du libellé, largeurs égales, quelle que soit la taille du texte du téléphone */

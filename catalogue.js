@@ -12,6 +12,7 @@ import { getValeurSureCommentCount, getValeurSureLikeCount, hasLikedValeurSure, 
 import { loadProfilCourant } from './auth.js';
 import { BUCKET_AVATARS, cheminAvatar, valeurAvatar } from './avatars.js';
 import { idsSuivis } from './communaute.js';
+import { journalHtml, proposerImpression, rappelImpressionsHtml } from './impressions.js';
 
 // ============== STAMP / AVATAR HELPERS ==============
 export function stampHtml(note, mini) {
@@ -1528,6 +1529,7 @@ export function renderFormSheet() {
         </div>
         <label>Vu le<input id="f-date_visionnage" type="date" value="${esc(d.date_visionnage)}"></label>
         <label class="champ-chef"><input id="f-chef_doeuvre" type="checkbox" ${d.chef_doeuvre ? "checked" : ""}><span>👑 Chef-d'œuvre<small>Ta mention spéciale, visible sur ton profil</small></span></label>
+        ${rappelImpressionsHtml(d.titre)}
         ${renderCastingSelector("acteur", "Acteur principal")}
         ${renderCastingSelector("actrice", "Actrice principale")}
         ${renderCastingSelector("scenariste", "Scénariste")}
@@ -1680,6 +1682,7 @@ export function enCoursHtml() {
             <button class="ghost-btn" data-episode-suivant="${esc(a.id)}">+1 épisode</button>
             <button class="text-btn" data-terminer-id="${esc(a.id)}" style="color:var(--celadon); font-weight:700;">✓ Terminé</button>
           </div>
+          ${journalHtml(a)}
         </div>
       </div>`;
     }).join("")}
@@ -1720,6 +1723,7 @@ export async function episodeSuivant(aVoirId) {
       return;
     }
     await majProgression(aVoirId, { episode_en_cours: suivant });
+    proposerImpression(a);
     render();
   } catch (e) {
     console.error(e);

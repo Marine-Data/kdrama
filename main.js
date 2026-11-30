@@ -1,9 +1,10 @@
 import { renderDeezerMiniPlayer, loadOstLeaderboard, attachDeezerListeners, renderOstView, attachOstListeners } from './ost.js';
 import { surveillerAvatars } from './avatars.js';
+import { renderImpressionComposer, renderBulleImpression, attachImpressionListeners } from './impressions.js';
 import { initAuth, renderAuthModal, attachAuthModalListeners, loadProfilCourant, renderPushPromptBanner } from './auth.js';
 import { renderTierlistViewerModal, attachTierlistViewerListeners, loadTierlists, getTierlistLikeCount, renderTierlistsView, renderTierlistBuilder, renderTierlistFormSheet, attachTierlistListeners } from './tierlist.js';
 import { loadQuizDuJour, loadLeaderboardQuiz, renderQuizView, renderHistoriqueQuizModal, attachQuizListeners } from './quiz.js';
-import { ouvrirCadeau, fermerCadeau, ouvrirCollection, ouvrirRechercheProfil, loadCommunaute, chargerMaCollectionActeurs, chargerNotificationsSuggestions, chargerNotificationsAbonnements, chargerNotificationsInteractions, renderCommunauteView, renderAbonnementsView, renderJeuxView, renderProfilPublicView, renderComposerSheet, renderRechercheProfilModal, attachCommunauteListeners, ajouterDepuisSuggestion, envoyerSuggestion, fermerCollection, fermerNotifSuggestions, fermerRechercheProfil, fermerSuggererA, getNotificationsNonLues, lancerRechercheProfilDebounced, marquerAbonnementsVus, marquerInteractionsVues, marquerSuggestionsVues, openComposer, openProfilPublic, ouvrirNotifSuggestions, ouvrirSuggererA } from './social.js';
+import { ouvrirCadeau, fermerCadeau, ouvrirCollection, ouvrirRechercheProfil, loadCommunaute, chargerMaCollectionActeurs, chargerNotificationsSuggestions, chargerNotificationsAbonnements, chargerNotificationsInteractions, renderCommunauteView, renderAbonnementsView, renderJeuxView, renderProfilPublicView, renderComposerSheet, renderRechercheProfilModal, attachCommunauteListeners, ajouterDepuisSuggestion, envoyerSuggestion, fermerCollection, fermerNotifSuggestions, fermerRechercheProfil, fermerSuggererA, getNotificationsNonLues, lancerRechercheProfilDebounced, marquerAbonnementsVus, marquerInteractionsVues, marquerSuggestionsVues, openComposer, openProfilPublic, ouvrirNotifSuggestions, ouvrirSuggererA, ouvrirCommentairesEntry } from './social.js';
 import { openNew, openEdit, closeForm, updateDraft, attachCastingResultListeners, renderCastingSelector, handlePosterUpload, removePoster, saveDraft, searchPosterOnline, searchPersonPhotoOnline, getTmdbApiKey, setTmdbApiKey, demanderCleTmdbSiAbsente, rechercherSurTmdb, appliquerResultatTmdb, importerCatalogueTmdb, renderTmdbKeyModal, renderTmdbSearchResults, shareDrama, deleteEntry, openNewAVoir, openEditAVoir, closeAVoirForm, updateAVoirDraft, handleAVoirPosterUpload, removeAVoirPoster, saveAVoirDraft, deleteAVoirEntry, exportData, surpriseMe, markAsWatched, uploadAvatar, uploadPersonPhoto, enregistrerModificationPersonne, getFilteredEntries, getAvailableDecades, getStats, renderListView, renderListResults, renderGridContent, renderYearDramaList, renderTrendsNavDrawer, attachTrendsNavDrawerListeners, attachCarnetListeners, renderTrendsView, renderTrendsSections, renderAVoirView, renderAVoirFormSheet, renderFormSheet, renderPersonModal, ajouterPersonneAuCasting, retirerPersonneDuCasting, renderDramaModal } from './catalogue.js';
 
 // ============== CONFIG ==============
@@ -873,6 +874,7 @@ function renderNotifSuggestionsModal() {
               : n.target_kind === "cadeau" ? "un de tes cadeaux"
               : n.target_kind === "quiz" ? "une de tes parties de quiz"
               : n.target_kind === "ost" ? "une de tes parties d'OST Challenge"
+              : n.target_kind === "impression" ? "une de tes impressions"
               : "ton contenu";
             const action = n.interaction_type === "like" ? "a aimé" : "a commenté";
             return `<article class="drama-card" style="cursor:default; ${!n.vue ? "border-color:var(--seal);" : ""}">
@@ -1242,6 +1244,8 @@ export function render() {
     ${renderRechercheProfilModal()}
     ${renderListeAbonnesModal()}
     ${renderEntryCommentModal()}
+    ${renderImpressionComposer()}
+    ${renderBulleImpression()}
     ${renderCollectionModal()}
     ${renderCadeauModal()}
     ${renderHistoriqueQuizModal()}
@@ -1272,6 +1276,7 @@ export function render() {
   attachListeners();
   attachCommunauteListeners();
   attachCarnetListeners();
+  attachImpressionListeners(ouvrirCommentairesEntry);
   attachTierlistListeners();
   attachTierlistViewerListeners();
   attachQuizListeners();
