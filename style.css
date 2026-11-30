@@ -900,5 +900,19 @@
   .eventail-fete .petale { display: none; }
 }
 
+/* Bouton des notifications : une lanterne de papier, éteinte au calme, allumée et vacillante quand il y a du nouveau. */
+.btn-lanterne { padding: 0; }
+.btn-lanterne .lanterne { width: 24px; height: 34px; display: block; margin: auto; overflow: visible; transition: filter .4s; }
+.btn-lanterne .carreau { fill: #e4ddd0; transition: fill .4s; }
+.btn-lanterne.allumee { background: radial-gradient(circle at 50% 45%, #fff1d4 0%, #ffe3b0 45%, #fff 80%); }
+.btn-lanterne.allumee .carreau { fill: #ffc861; }
+.btn-lanterne.allumee .lanterne { filter: drop-shadow(0 0 3px rgba(255, 196, 100, .95)) drop-shadow(0 0 9px rgba(255, 160, 60, .55));
+  animation: lanterne-vacille 3.2s ease-in-out infinite; }
+@keyframes lanterne-vacille {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(255, 196, 100, .95)) drop-shadow(0 0 9px rgba(255, 160, 60, .55)); }
+  40% { filter: drop-shadow(0 0 2px rgba(255, 196, 100, .8)) drop-shadow(0 0 6px rgba(255, 160, 60, .4)); }
+  55% { filter: drop-shadow(0 0 4px rgba(255, 206, 120, 1)) drop-shadow(0 0 12px rgba(255, 170, 70, .65)); }
+}
+@media (prefers-reduced-motion: reduce) { .btn-lanterne.allumee .lanterne { animation: none; } }
 /* La nuit, l'écran d'ouverture montre la barque sous la lune, dans un cadre aux bords doux. */
 .chargement-scene.nuit { width: min(300px, 80vw); border-radius: 12px; box-shadow: 0 10px 24px rgba(23, 60, 76, .28); -webkit-mask-image: none; mask-image: none; }
