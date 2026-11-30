@@ -14,6 +14,7 @@ import { celebrerChefDoeuvre } from './eventail.js';
 import { BUCKET_AVATARS, cheminAvatar, valeurAvatar } from './avatars.js';
 import { idsSuivis } from './communaute.js';
 import { journalHtml, proposerImpression, rappelImpressionsHtml, estSpoiler } from './impressions.js';
+import { EVENTAIL_MINI } from './icones.js';
 
 // ============== STAMP / AVATAR HELPERS ==============
 export function stampHtml(note, mini) {
@@ -1043,7 +1044,7 @@ export function renderGridContent(filtered) {
   return `<div class="kt-grid">
     ${filtered.map((d) => `
       <div class="grid-cell ${connecte && d.chef_doeuvre ? "est-chef" : ""}" data-grid-id="${esc(d.id)}">
-        ${connecte && d.chef_doeuvre ? `<span class="couronne">👑</span>` : ""}
+        ${connecte && d.chef_doeuvre ? `<span class="couronne">${EVENTAIL_MINI}</span>` : ""}
         ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" class="grid-poster">` : `<div class="grid-poster grid-poster-empty motif-flower">${FLOWER_MOTIF_SVG}</div>`}
         <div class="grid-stamp">${stampHtml(connecte ? d.note : getNoteReference(d.id), true)}</div>
         <p class="grid-title">${esc(d.titre)}</p>
@@ -1206,7 +1207,7 @@ function resumeTendancesHtml(phrase) {
     <p class="profil-mini-titre">Ton résumé</p>
     <p class="tr-resume-ligne">✨ ${phrase ? esc(phrase) : "Note encore quelques dramas pour voir se dessiner ton profil de goûts."}</p>
     <p class="tr-resume-ligne">📅 Ce mois-ci : <b>${ceMois.length} drama${ceMois.length > 1 ? "s" : ""}</b>${notesMois.length ? `, ${fmtNote(notesMois.reduce((s, n) => s + n, 0) / notesMois.length)}/10 en moyenne` : ""}.</p>
-    ${coup ? `<p class="tr-resume-ligne" data-drama-titre="${esc(coup.titre)}" style="cursor:pointer;">💘 Dernier coup de cœur : <b>${esc(coup.titre)}</b>${coup.chef_doeuvre ? " 👑" : ` (${fmtNote(coup.note)}/10)`}</p>` : ""}
+    ${coup ? `<p class="tr-resume-ligne" data-drama-titre="${esc(coup.titre)}" style="cursor:pointer;">💘 Dernier coup de cœur : <b>${esc(coup.titre)}</b>${coup.chef_doeuvre ? " " + EVENTAIL_MINI : ` (${fmtNote(coup.note)}/10)`}</p>` : ""}
   </section>`;
 }
 
@@ -1542,7 +1543,7 @@ export function renderFormSheet() {
           <label>Note /10<input id="f-note" type="number" inputmode="decimal" step="0.5" min="0" max="10" value="${esc(d.note)}" placeholder="8 ou 8.5"></label>
         </div>
         <label>Vu le<input id="f-date_visionnage" type="date" value="${esc(d.date_visionnage)}"></label>
-        <label class="champ-chef"><input id="f-chef_doeuvre" type="checkbox" ${d.chef_doeuvre ? "checked" : ""}><span>👑 Chef-d'œuvre<small>Ta mention spéciale, visible sur ton profil</small></span></label>
+        <label class="champ-chef"><input id="f-chef_doeuvre" type="checkbox" ${d.chef_doeuvre ? "checked" : ""}><span>${EVENTAIL_MINI} Chef-d'œuvre<small>Ta mention spéciale, visible sur ton profil</small></span></label>
         ${rappelImpressionsHtml(d.titre)}
         ${renderCastingSelector("acteur", "Acteur principal")}
         ${renderCastingSelector("actrice", "Actrice principale")}
@@ -1687,7 +1688,7 @@ function ficheStatutHtml(d) {
   const envie = (state.aVoir || []).find((a) => memeTitre(a.titre, d.titre));
   let corps;
   if (vu) {
-    corps = `<p class="fiche-statut-titre">✓ Vu${vu.note !== null && vu.note !== undefined && vu.note !== "" ? ` · ${esc(fmtNote(vu.note))}/10` : ""}${vu.chef_doeuvre ? " 👑" : ""}</p>
+    corps = `<p class="fiche-statut-titre">✓ Vu${vu.note !== null && vu.note !== undefined && vu.note !== "" ? ` · ${esc(fmtNote(vu.note))}/10` : ""}${vu.chef_doeuvre ? " " + EVENTAIL_MINI : ""}</p>
       <div class="fiche-actions"><button class="ghost-btn" data-fiche-noter="${esc(vu.id)}">✎ Ma note et mon avis</button></div>`;
   } else if (envie && envie.episode_en_cours !== null && envie.episode_en_cours !== undefined) {
     corps = `<p class="fiche-statut-titre">▶ En cours · Ép. ${esc(envie.episode_en_cours)}${envie.episodes_total ? `/${esc(envie.episodes_total)}` : ""}</p>
@@ -1721,7 +1722,7 @@ function ficheAmiesHtml(d) {
   if (!notes.length && !avis.length && !impressions.length) return "";
   return `<section class="fiche-amies">
     <p class="profil-mini-titre">Tes amies</p>
-    ${notes.length ? `<div class="fiche-notes">${notes.map((n) => `<span class="fiche-note" data-open-profil="${esc(n.user_id)}">${esc(pseudo.get(n.user_id) || "Une amie")} <b>${n.note === null ? "vu" : esc(fmtNote(n.note))}</b>${n.chef_doeuvre ? " 👑" : ""}</span>`).join("")}</div>` : ""}
+    ${notes.length ? `<div class="fiche-notes">${notes.map((n) => `<span class="fiche-note" data-open-profil="${esc(n.user_id)}">${esc(pseudo.get(n.user_id) || "Une amie")} <b>${n.note === null ? "vu" : esc(fmtNote(n.note))}</b>${n.chef_doeuvre ? " " + EVENTAIL_MINI : ""}</span>`).join("")}</div>` : ""}
     ${avis.map((a) => `<p class="fiche-citation"><b>${esc(a.profils?.pseudo || "Une amie")}</b> « ${esc(a.commentaire)} »</p>`).join("")}
     ${impressions.map((i) => estSpoiler(i)
       ? `<button class="fiche-citation fiche-spoiler" data-reveler-spoiler="${esc(i.id)}"><b>${esc(i.profils?.pseudo || "Une amie")}</b>, ép. ${esc(i.episode)} — ⚠️ spoiler, toucher pour lire</button>`
@@ -1870,7 +1871,7 @@ function avisAmiesHtml(d) {
   const { vus, envies } = avisAmies(d);
   if (!vus.length && !envies.length) return "";
   const parts = [];
-  if (vus.length) parts.push(vus.map((v) => `${esc(v.pseudo)}${v.note !== null ? ` ${esc(fmtNote(v.note))}` : " l'a vu"}${v.chef ? " 👑" : ""}`).join(" · "));
+  if (vus.length) parts.push(vus.map((v) => `${esc(v.pseudo)}${v.note !== null ? ` ${esc(fmtNote(v.note))}` : " l'a vu"}${v.chef ? " " + EVENTAIL_MINI : ""}`).join(" · "));
   if (envies.length) parts.push(`${envies.map(esc).join(", ")} ${envies.length > 1 ? "veulent" : "veut"} aussi le voir`);
   return `<p class="avis-amies">👭 ${parts.join(" — ")}</p>`;
 }

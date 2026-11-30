@@ -916,3 +916,40 @@
 @media (prefers-reduced-motion: reduce) { .btn-lanterne.allumee .lanterne { animation: none; } }
 /* La nuit, l'écran d'ouverture montre la barque sous la lune, dans un cadre aux bords doux. */
 .chargement-scene.nuit { width: min(300px, 80vw); border-radius: 12px; box-shadow: 0 10px 24px rgba(23, 60, 76, .28); -webkit-mask-image: none; mask-image: none; }
+
+/* ================================================================
+   Boutons et menus dans l'esprit Joseon : icônes dessinées à l'encre,
+   éventail du chef-d'œuvre, sceau rouge, nœud maedeup, menus qui se déroulent.
+   ================================================================ */
+.ico { width: 1.25em; height: 1.25em; display: inline-block; vertical-align: -0.25em; }
+.ico .ico-acc { stroke: var(--seal); }
+.ico .ico-acc-plein { fill: var(--seal); }
+.main-nav-btn .nav-ico { display: flex; justify-content: center; }
+.main-nav-btn .nav-ico .ico { width: 27px; height: 27px; }
+.main-nav-btn.active .ico .ico-acc { stroke: #f7b6c6; }
+.subnav-grid button .ico { width: 16px; height: 16px; vertical-align: -3px; margin-right: 2px; }
+.subnav-grid button.active .ico .ico-acc { stroke: #f7b6c6; }
+.subnav-grid button.active .ico .ico-acc-plein { fill: #f7b6c6; }
+.jeu-card-icon { color: var(--ink); }
+.jeu-card-icon .ico { width: 29px; height: 29px; }
+.primary-btn .ico { stroke: currentColor; }
+.primary-btn .ico .ico-acc-plein { fill: currentColor; }
+
+/* Éventail du chef-d'œuvre, en petit */
+.eventail-mini { width: 1.55em; height: .95em; display: inline-block; vertical-align: -0.12em; overflow: visible; }
+.couronne .eventail-mini { width: 22px; height: 13px; filter: drop-shadow(0 1px 1px rgba(43, 58, 85, .25)); }
+.badge-chef .eventail-mini { width: 2em; height: 1.2em; vertical-align: -0.3em; }
+
+/* Bouton d'ajout : sceau rouge qu'on pose comme un tampon */
+.fab-add-btn.fab-add-btn { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0; width: 60px; height: 60px; border-radius: 0 !important; }
+.fab-add-btn .sceau-ajout { width: 60px; height: 60px; display: block; filter: drop-shadow(3px 3px 0 rgba(43, 58, 85, .28)); transition: transform .12s ease, filter .12s ease; }
+.fab-add-btn:active .sceau-ajout { transform: translate(2px, 2px) scale(.94); filter: drop-shadow(1px 1px 0 rgba(43, 58, 85, .28)); }
+
+/* Fenêtres du bas : nœud rouge en haut, ouverture comme un rouleau qu'on déroule */
+.modal-handle { width: 44px; height: 16px; background: url('images/maedeup.svg') center / contain no-repeat; border-radius: 0; margin: 8px auto 8px; }
+@keyframes sheet-up {
+  from { clip-path: inset(0 0 88% 0); transform: translateY(10px); opacity: .85; }
+  to { clip-path: inset(0 0 0 0); transform: none; opacity: 1; }
+}
+.modal-sheet { animation: sheet-up .42s cubic-bezier(.2, .8, .3, 1); }
+@media (prefers-reduced-motion: reduce) { .modal-sheet { animation: none; } }

@@ -9,6 +9,7 @@ import { renderTierlistViewerModal, attachTierlistViewerListeners, loadTierlists
 import { loadQuizDuJour, loadLeaderboardQuiz, renderQuizView, renderHistoriqueQuizModal, attachQuizListeners } from './quiz.js';
 import { ouvrirCadeau, fermerCadeau, ouvrirCollection, ouvrirRechercheProfil, loadCommunaute, chargerMaCollectionActeurs, chargerNotificationsSuggestions, chargerNotificationsAbonnements, chargerNotificationsInteractions, renderCommunauteView, renderAbonnementsView, renderJeuxView, renderProfilPublicView, renderComposerSheet, renderRechercheProfilModal, attachCommunauteListeners, ajouterDepuisSuggestion, envoyerSuggestion, fermerCollection, fermerNotifSuggestions, fermerRechercheProfil, fermerSuggererA, getNotificationsNonLues, lancerRechercheProfilDebounced, marquerAbonnementsVus, marquerInteractionsVues, marquerSuggestionsVues, openComposer, openProfilPublic, ouvrirNotifSuggestions, ouvrirSuggererA, ouvrirCommentairesEntry } from './social.js';
 import { openNew, openEdit, closeForm, updateDraft, attachCastingResultListeners, renderCastingSelector, handlePosterUpload, removePoster, saveDraft, searchPosterOnline, searchPersonPhotoOnline, getTmdbApiKey, setTmdbApiKey, demanderCleTmdbSiAbsente, rechercherSurTmdb, appliquerResultatTmdb, importerCatalogueTmdb, renderTmdbKeyModal, renderTmdbSearchResults, shareDrama, deleteEntry, openNewAVoir, openEditAVoir, closeAVoirForm, updateAVoirDraft, handleAVoirPosterUpload, removeAVoirPoster, saveAVoirDraft, deleteAVoirEntry, exportData, surpriseMe, markAsWatched, uploadAvatar, uploadPersonPhoto, enregistrerModificationPersonne, getFilteredEntries, getAvailableDecades, getStats, renderListView, renderListResults, renderGridContent, renderYearDramaList, renderTrendsNavDrawer, attachTrendsNavDrawerListeners, attachCarnetListeners, renderTrendsView, renderTrendsSections, renderAVoirView, renderAVoirFormSheet, renderFormSheet, renderPersonModal, ajouterPersonneAuCasting, retirerPersonneDuCasting, renderDramaModal } from './catalogue.js';
+import { ICONE_CARNET, ICONE_COMMUNAUTE, ICONE_JEUX, ICONE_QUIZ, ICONE_OST, ICONE_TIERLIST, EVENTAIL_MINI, SCEAU_AJOUT } from './icones.js';
 
 // ============== CONFIG ==============
 const SUPABASE_URL = "https://osqyczwawbbwjwaubtvc.supabase.co";
@@ -220,7 +221,7 @@ export let state = {
 };
 
 // Mention « chef-d'œuvre », choisie librement par chaque membre sur ses dramas vus.
-export const BADGE_CHEF = `<span class="badge-chef">👑 Chef-d'œuvre</span>`;
+export const BADGE_CHEF = `<span class="badge-chef">${EVENTAIL_MINI} Chef-d'œuvre</span>`;
 
 export function emptyDraft() {
   return {
@@ -970,7 +971,7 @@ export function formatDateFr(isoDate) {
 // mobile une fois qu'on a fait défiler la liste.
 function renderFabAddBtn() {
   if (state.activeTab === "liste" || state.activeTab === "avoir") {
-    return `<button class="fab-add-btn ${state.fabCache ? "fab-cache" : ""}" id="openNewBtn" aria-label="Ajouter">＋</button>`;
+    return `<button class="fab-add-btn ${state.fabCache ? "fab-cache" : ""}" id="openNewBtn" aria-label="Ajouter">${SCEAU_AJOUT}</button>`;
   }
   if (state.activeTab === "tierlists") {
     return `<button class="fab-add-btn ${state.fabCache ? "fab-cache" : ""}" id="openNewTierlistBtn" aria-label="Nouvelle tierlist">＋</button>`;
@@ -1106,9 +1107,9 @@ export function render() {
         <div class="hero-stat"><span class="num">${Math.round(stats.totalMin / 60)}</span><span class="lbl">heures</span></div>
       </div>` : ""}
       <div class="main-nav">
-        <button class="main-nav-btn ${["tendances","liste","avoir"].includes(state.activeTab) ? "active" : ""}" data-main-nav="profil"><span class="nav-ico">📖</span><span>Mon carnet</span></button>
-        <button class="main-nav-btn ${["communaute","profil","abonnements"].includes(state.activeTab) ? "active" : ""}" data-main-nav="communaute"><span class="nav-ico">🇰🇷</span><span>Communauté</span></button>
-        <button class="main-nav-btn ${["jeux","quiz","ost","tierlists","tierlist-builder"].includes(state.activeTab) ? "active" : ""}" data-main-nav="jeux"><span class="nav-ico">🎮</span><span>Jeux</span></button>
+        <button class="main-nav-btn ${["tendances","liste","avoir"].includes(state.activeTab) ? "active" : ""}" data-main-nav="profil"><span class="nav-ico">${ICONE_CARNET}</span><span>Mon carnet</span></button>
+        <button class="main-nav-btn ${["communaute","profil","abonnements"].includes(state.activeTab) ? "active" : ""}" data-main-nav="communaute"><span class="nav-ico">${ICONE_COMMUNAUTE}</span><span>Communauté</span></button>
+        <button class="main-nav-btn ${["jeux","quiz","ost","tierlists","tierlist-builder"].includes(state.activeTab) ? "active" : ""}" data-main-nav="jeux"><span class="nav-ico">${ICONE_JEUX}</span><span>Jeux</span></button>
       </div>
       ${["tendances","liste","avoir"].includes(state.activeTab) ? `
       <div class="tabbar">
@@ -1124,9 +1125,9 @@ export function render() {
       </div>` : ""}
       ${["jeux","quiz","ost","tierlists","tierlist-builder"].includes(state.activeTab) ? `
       <div class="subnav subnav-grid">
-        <button class="${state.activeTab === "quiz" ? "active" : ""}" data-tab="quiz">🧠 Quiz</button>
-        <button class="${state.activeTab === "ost" ? "active" : ""}" data-tab="ost">🎵 OST</button>
-        <button class="${["tierlists","tierlist-builder"].includes(state.activeTab) ? "active" : ""}" data-tab="tierlists">▦ Tierlists</button>
+        <button class="${state.activeTab === "quiz" ? "active" : ""}" data-tab="quiz">${ICONE_QUIZ} Quiz</button>
+        <button class="${state.activeTab === "ost" ? "active" : ""}" data-tab="ost">${ICONE_OST} OST</button>
+        <button class="${["tierlists","tierlist-builder"].includes(state.activeTab) ? "active" : ""}" data-tab="tierlists">${ICONE_TIERLIST} Tierlists</button>
       </div>` : ""}
     </header>
     ${renderPushPromptBanner()}
