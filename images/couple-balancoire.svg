@@ -88,43 +88,49 @@
  <g stroke="#b8433a" stroke-width="1.3" stroke-linecap="round" fill="none"><path d="M206 236 C205 246 206 256 205 266"/><path d="M209 236 C209 247 211 257 211 268"/></g>
  <g fill="#b8433a"><path d="M203.6 265 L206.6 265 L207 274 L203.2 274 Z"/><path d="M209.4 267 L212.4 267 L212.8 276 L209 276 Z"/></g>
  <!-- chaussures -->
- <path d="M178 298 C184 295 194 295 198 299 C194 302 182 302 178 300 Z" fill="#1a2030"/>
- <path d="M204 299 C210 296 220 296 224 300 C220 303 208 303 204 301 Z" fill="#1a2030"/>
- <!-- manche gauche sous le dos de la jeune femme -->
- <path d="M186 192 C176 200 171 212 173 226 C176 234 190 236 198 228 C200 216 197 202 192 193 Z" fill="#26324f"/>
- <path d="M174 226 C178 232 190 234 197 228" stroke="#e9e3d6" stroke-width="1.2" fill="none"/>
- <!-- jeune femme : tresse -->
- <ellipse cx="167.2" cy="197.0" rx="2.4" ry="1.9" transform="rotate(30 168.0 197.0)" fill="#1c2333"/><ellipse cx="167.3" cy="200.0" rx="2.4" ry="1.9" transform="rotate(-30 166.5 200.0)" fill="#1c2333"/><ellipse cx="164.4" cy="203.1" rx="2.4" ry="1.9" transform="rotate(30 165.2 203.1)" fill="#1c2333"/><ellipse cx="164.9" cy="206.3" rx="2.4" ry="1.9" transform="rotate(-30 164.1 206.3)" fill="#1c2333"/><ellipse cx="162.4" cy="209.5" rx="2.4" ry="1.9" transform="rotate(30 163.2 209.5)" fill="#1c2333"/><ellipse cx="163.3" cy="212.8" rx="2.4" ry="1.9" transform="rotate(-30 162.5 212.8)" fill="#1c2333"/><ellipse cx="161.2" cy="216.1" rx="2.4" ry="1.9" transform="rotate(30 162.0 216.1)" fill="#1c2333"/><ellipse cx="162.4" cy="219.5" rx="2.4" ry="1.9" transform="rotate(-30 161.6 219.5)" fill="#1c2333"/><ellipse cx="160.6" cy="222.8" rx="2.4" ry="1.9" transform="rotate(30 161.4 222.8)" fill="#1c2333"/><ellipse cx="162.2" cy="226.2" rx="2.4" ry="1.9" transform="rotate(-30 161.4 226.2)" fill="#1c2333"/><ellipse cx="160.7" cy="229.5" rx="2.4" ry="1.9" transform="rotate(30 161.5 229.5)" fill="#1c2333"/><ellipse cx="162.5" cy="232.9" rx="2.4" ry="1.9" transform="rotate(-30 161.7 232.9)" fill="#1c2333"/><ellipse cx="161.3" cy="236.2" rx="2.4" ry="1.9" transform="rotate(30 162.1 236.2)" fill="#1c2333"/><ellipse cx="163.4" cy="239.5" rx="2.4" ry="1.9" transform="rotate(-30 162.6 239.5)" fill="#1c2333"/><ellipse cx="162.5" cy="242.8" rx="2.4" ry="1.9" transform="rotate(30 163.3 242.8)" fill="#1c2333"/><ellipse cx="164.8" cy="246.0" rx="2.4" ry="1.9" transform="rotate(-30 164.0 246.0)" fill="#1c2333"/>
- <g stroke="#c8423a" stroke-width="1.6" stroke-linecap="round" fill="none"><path d="M164 246 C163 252 162 258 163 264"/><path d="M165 246 C167 252 169 257 172 262"/></g>
- <path d="M162 245 L167 245 L166.4 248 L162.6 248 Z" fill="#a8302a"/>
-
- <!-- jeogori (veste courte) -->
- <path d="M177 199 C182 197 189 198 194 201 C197 203 198 207 197 211 C192 214 184 215 178 213 C173 211 170 207 171 203 C172 200.6 174.4 199.4 177 199 Z" fill="url(#jeogori)"/>
- <path d="M174 209 C180 212.6 189 213.4 196.6 210.6" stroke="#d9d0bf" stroke-width=".7" fill="none"/>
- <path d="M180 199.6 C183.4 203 186.6 206 189.6 209" stroke="#3f7f86" stroke-width="2.2" fill="none" stroke-linecap="round"/>
- <path d="M181 199.2 C184.2 202.2 187.2 205 190 207.6" stroke="#fbfaf6" stroke-width=".8" fill="none"/>
-
- <!-- chima : posée sur ses genoux puis retombant en plis souples -->
- <path d="M193 202 C204 198 220 198 232 201 C242 203.6 250 207.4 252.4 213 C253.8 217 252.4 220.4 249.6 222 C253.4 236 256.6 251 255.4 266 C252.4 268.6 249 267.4 246 269 C242 271 238 269 234.6 270.4 C230.6 272 226.4 270 223 270.8 C219.4 271.4 216.4 269 214 265.6 C209.6 251 204.6 236 199 222.6 C197 218.6 195.4 215 195 212 Z" fill="url(#chima)"/>
- <path d="M196 203.2 C208 199.6 224 199.6 236 202.6 C244 204.8 250 208.4 251.6 213" stroke="#f39a8d" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".75"/>
- <path d="M198 216 C212 220 232 223 249.6 222 C246 225 238 227 228 227 C216 227 206 223 199.4 220 Z" fill="#8f2620" opacity=".28"/>
- <g fill="#9b2b25" opacity=".18"><path d="M222 226 C225 240 226 254 225 270.6 L231 270.8 C232 254 230 240 227 226.6 Z"/><path d="M238 225.6 C242 240 244 254 243 268.8 L248 268.4 C249 254 247 240 243 224.6 Z"/></g>
- <g stroke="#9b2b25" stroke-width=".75" fill="none" stroke-linecap="round" opacity=".85">
-  <path d="M214 225 C217 238 219 252 219 269"/><path d="M230 227 C233 240 235 254 234.6 270"/><path d="M243 225 C246 238 248 252 249 266"/><path d="M205 224 C208 236 211 248 214 262"/>
+ <path d="M178 298 C184 295 194 295 198 299 C194 302 182 302 178 300 Z" fill="#aeb8c8"/>
+ <path d="M204 299 C210 296 220 296 224 300 C220 303 208 303 204 301 Z" fill="#aeb8c8"/>
+ <g transform="translate(0 6)">
+ <!-- manche de l'homme (doublure bleu-vert) qui pend sous le dos de la jeune femme -->
+ <path d="M183 176 C176 188 173 204 175 224 C181 230 192 230 197 224 C199 206 197 190 193 178 Z" fill="#2c7a76"/>
+ <path d="M186 182 C182 196 181 210 182 224" stroke="#3f9590" stroke-width=".8" fill="none"/>
+ <path d="M175.4 223 C181 229 192 229.6 197 224" stroke="#1f5c59" stroke-width="1.2" fill="none"/>
  </g>
- <path d="M214.6 266 C218 270 222 271 226 270.4 C230 269.6 234 271.6 238 270 C242 268.4 246 269.6 250 268 C252 267.4 254 267 255.4 266" stroke="#ef8174" stroke-width=".9" fill="none" opacity=".8"/>
- <path d="M194 202.6 C196.6 205.6 198 209 198.6 213" stroke="#fbf6ec" stroke-width="2.2" fill="none" stroke-linecap="round"/>
- <!-- pieds en beoseon sous l'ourlet -->
- <path d="M236 269.4 C240 268.6 245 269.2 248.6 271 C249.6 271.4 249.8 272.4 248.8 272.8 C245 274 239.6 273.8 236.4 272.6 Z" fill="#fbf9f3"/>
- <path d="M244 268.4 C248 267.4 252.6 267.8 256 269.4 C257 269.8 257 270.8 256 271.2 C252.4 272.4 247.4 272.2 244.4 271.2 Z" fill="#efe9dd"/>
- <!-- goreum : ruban noué qui pend -->
- <circle cx="190.4" cy="208.4" r="1.5" fill="#b8352e"/>
- <g stroke="#c8423a" stroke-width="1.5" stroke-linecap="round" fill="none"><path d="M190 209 C189.6 214 188.6 219 187.4 224"/><path d="M191 209 C192.4 213.6 194 217.6 194.6 222"/></g>
- <!-- bras qui entoure le cou : la manche passe derrière sa nuque, la main réapparaît sur son épaule -->
- <path d="M178.6 204.6 C184.6 196.4 193.4 187.6 204 179.4 L208.4 183.4 C198.4 190.4 190 198.6 184.4 207.6 Z" fill="url(#jeogori)"/>
- <path d="M182 203 C188 196 195 189.6 203 184" stroke="#d9d0bf" stroke-width=".6" fill="none"/>
- <path d="M212.4 180.2 C214.6 179.4 216.8 180.2 217.2 181.8 C216.6 183.4 214.4 184 212.6 183.4 Z" fill="#f1d5bf"/>
- <path d="M211.6 179.6 L213 184.2" stroke="#3f7f86" stroke-width="2.2"/>
+ <!-- jeune femme : tresse et daenggi -->
+ <ellipse cx="160.2" cy="174.0" rx="2.4" ry="1.9" transform="rotate(30 161.0 174.0)" fill="#1c2333"/><ellipse cx="160.9" cy="176.2" rx="2.4" ry="1.9" transform="rotate(-30 160.1 176.2)" fill="#1c2333"/><ellipse cx="158.5" cy="178.5" rx="2.4" ry="1.9" transform="rotate(30 159.3 178.5)" fill="#1c2333"/><ellipse cx="159.3" cy="180.9" rx="2.4" ry="1.9" transform="rotate(-30 158.5 180.9)" fill="#1c2333"/><ellipse cx="157.1" cy="183.3" rx="2.4" ry="1.9" transform="rotate(30 157.9 183.3)" fill="#1c2333"/><ellipse cx="158.1" cy="185.8" rx="2.4" ry="1.9" transform="rotate(-30 157.3 185.8)" fill="#1c2333"/><ellipse cx="156.0" cy="188.3" rx="2.4" ry="1.9" transform="rotate(30 156.8 188.3)" fill="#1c2333"/><ellipse cx="157.2" cy="190.8" rx="2.4" ry="1.9" transform="rotate(-30 156.4 190.8)" fill="#1c2333"/><ellipse cx="155.2" cy="193.4" rx="2.4" ry="1.9" transform="rotate(30 156.0 193.4)" fill="#1c2333"/><ellipse cx="156.5" cy="195.9" rx="2.4" ry="1.9" transform="rotate(-30 155.7 195.9)" fill="#1c2333"/><ellipse cx="154.7" cy="198.6" rx="2.4" ry="1.9" transform="rotate(30 155.5 198.6)" fill="#1c2333"/><ellipse cx="156.2" cy="201.2" rx="2.4" ry="1.9" transform="rotate(-30 155.4 201.2)" fill="#1c2333"/><ellipse cx="154.6" cy="203.8" rx="2.4" ry="1.9" transform="rotate(30 155.4 203.8)" fill="#1c2333"/><ellipse cx="156.2" cy="206.4" rx="2.4" ry="1.9" transform="rotate(-30 155.4 206.4)" fill="#1c2333"/><ellipse cx="154.7" cy="209.1" rx="2.4" ry="1.9" transform="rotate(30 155.5 209.1)" fill="#1c2333"/><ellipse cx="156.4" cy="211.7" rx="2.4" ry="1.9" transform="rotate(-30 155.6 211.7)" fill="#1c2333"/><ellipse cx="155.1" cy="214.3" rx="2.4" ry="1.9" transform="rotate(30 155.9 214.3)" fill="#1c2333"/><ellipse cx="157.0" cy="216.9" rx="2.4" ry="1.9" transform="rotate(-30 156.2 216.9)" fill="#1c2333"/><ellipse cx="155.8" cy="219.5" rx="2.4" ry="1.9" transform="rotate(30 156.6 219.5)" fill="#1c2333"/><ellipse cx="157.8" cy="222.0" rx="2.4" ry="1.9" transform="rotate(-30 157.0 222.0)" fill="#1c2333"/>
+ <path d="M158.6 219 L163 219 L162.6 222.4 L158.8 222.4 Z" fill="#a8302a"/>
+ <path d="M159.4 222 C158.6 230 158.4 238 159.4 246 L163.4 246 C163.6 238 163 230 162.6 222 Z" fill="#d9574c"/>
+ <path d="M160.4 246 L161.4 250 L162.4 246" fill="#d9574c"/>
+ <!-- col blanc de l'homme -->
+ <path d="M199.6 181 L205.6 189 L211.6 181" stroke="#f3efe6" stroke-width="2.6" fill="none" stroke-linejoin="round"/>
+ <g transform="translate(0 6)">
+ <!-- jeogori : le buste de la jeune femme contre lui -->
+ <path d="M171 168 C180 163.6 192 165 200 171 C203 175 204.4 180 204 185 C195 189 182 189.4 174 185 C168.6 181 167.4 172.6 171 168 Z" fill="url(#jeogori)"/>
+ <path d="M172 182 C180 186.6 192 187.4 203.4 184" stroke="#d9d0bf" stroke-width=".7" fill="none"/>
+ </g>
+ <g transform="translate(0 10)">
+ <!-- chima : grande masse rouge drapée sur ses bras, plus basse à droite -->
+ <path d="M196 174 C210 170 230 172 246 179 C258 185 265 196 265 208 C265 223 261 236 255 246 C249 248.4 242 246.6 235.6 244 C227 240.4 219 234.4 212 229 C204 225 194 222.6 186 219 C184.6 208 186.6 195 191 183 Z" fill="url(#chima)"/>
+ <path d="M198 175 C212 171.6 230 173.6 245 180.4 C255 185.6 261.6 194 263.6 203" stroke="#f39a8d" stroke-width="1.8" fill="none" stroke-linecap="round" opacity=".7"/>
+ <g fill="#9b2b25" opacity=".2"><path d="M214 182 C226 196 238 214 248 236 L253 240 C246 216 236 196 222 180 Z"/><path d="M196 192 C206 204 214 216 222 230 L229 234 C220 218 210 202 200 188 Z"/></g>
+ <g stroke="#9b2b25" stroke-width=".8" fill="none" stroke-linecap="round" opacity=".8">
+  <path d="M206 180 C218 196 228 214 238 238"/><path d="M226 178 C238 194 248 212 254 236"/><path d="M193 196 C202 206 210 218 218 230"/><path d="M242 184 C252 196 258 210 261 226"/>
+ </g>
+ <path d="M186 219 C194 222.6 204 225 212 229 C219 234.4 227 240.4 235.6 244 C242 246.6 249 248.4 255 246" stroke="#ef8174" stroke-width=".9" fill="none" opacity=".75"/>
+ <path d="M196.4 174.6 C192.6 181 190 188 189 196" stroke="#fbf6ec" stroke-width="2" fill="none" stroke-linecap="round"/>
+ </g>
+ <g transform="translate(0 6)">
+ <!-- goreum -->
+ <circle cx="186" cy="183" r="1.5" fill="#b8352e"/>
+ <g stroke="#c8423a" stroke-width="1.5" stroke-linecap="round" fill="none"><path d="M185.6 183.6 C185 189 184 194 182.6 199"/><path d="M186.6 183.6 C188 188.6 189.4 192.6 190 197"/></g>
+ </g>
+ <g transform="translate(0 4)">
+ <!-- bras de la jeune femme autour de son cou -->
+ <path d="M180 171 C188 170 198 171.4 208 174.6 C212 176 215 177.6 216.6 179.4 L214.6 183.4 C206 180.6 196 179 186 178.6 C182 178.4 179.4 176 180 171 Z" fill="url(#jeogori)"/>
+ <path d="M184 175.6 C194 175.4 204 176.8 213 180" stroke="#d9d0bf" stroke-width=".6" fill="none"/>
+ <path d="M214.2 177.6 L217.4 179.8 L215.6 183.6 L212.6 182.6 Z" fill="#3f7f86"/>
+ <ellipse cx="218.6" cy="181" rx="2.2" ry="1.7" fill="#f1d5bf"/>
+ </g>
  <!-- tête de l'homme -->
  <g transform="translate(0 5)">
  <path d="M204 168 L211 168 L211.6 178 L203.4 178 Z" fill="#e8c3a6"/>
@@ -139,14 +145,14 @@
  <path d="M202 131 L216 131" stroke="#3a4560" stroke-width=".4" opacity=".6"/>
  <rect x="200.6" y="145.6" width="16.8" height="4.4" fill="#0e121c"/>
  <g transform="rotate(-3 209 150.8)">
-  <ellipse cx="209" cy="150.8" rx="29" ry="3.8" fill="#141a28" opacity=".72"/>
+  <ellipse cx="209" cy="150.8" rx="29" ry="3.8" fill="#1d3a4c" opacity=".78"/>
   <ellipse cx="209" cy="150.8" rx="29" ry="3.8" fill="none" stroke="#0e121c" stroke-width=".6"/>
   <path d="M184 151 C196 149.6 222 149.6 234 151" stroke="#55607a" stroke-width=".35" fill="none" opacity=".7"/>
  </g>
  <path d="M216.4 153 C216.2 160 214 166.6 209.6 170.4 C206.6 172.6 203.4 173 201 172.4" fill="none" stroke="#2a2f3c" stroke-width="1.5" stroke-dasharray=".1 2.2" stroke-linecap="round"/>
  </g>
  <!-- tête de la jeune femme, levée vers lui -->
- <g transform="rotate(-24 176 190)">
+ <g transform="translate(-9 -22) rotate(-6 176 190)">
   <path d="M177 200 L181 200 L181.6 205 L176.6 205 Z" fill="#ecc8ad"/>
   <path d="M183 181 C185 183 185.4 186 185.2 188 L187.2 191.8 C187.4 192.6 186.8 193 186 193 L185.6 194.4 C186.2 195.2 185.8 196.2 185 196.4 C185.2 197.8 184.6 199.2 183 200 C180 202 175.5 202 172 200 C169 198 167 194.6 167 190 C167 184.6 171 180.4 176.4 180.2 C179 180 181 180.4 183 181 Z" fill="#f3d9c4"/>
   <path d="M183 181 C180 178.6 175 178 171 180 C167.2 182 165.6 186 166 190.4 C166.4 194 168 197.4 171 199.6 C171.6 196 172 192 174.6 189 C176.8 186.6 180 185 183.6 184.6 C184 183.2 183.8 182 183 181 Z" fill="#1c2333"/>
@@ -156,6 +162,7 @@
   <ellipse cx="181.6" cy="193" rx="1.8" ry="1.2" fill="#e99a92" opacity=".45"/>
   <path d="M184.8 196.2 C185.2 196.4 185.6 196.2 185.8 196" stroke="#c96a62" stroke-width=".7" fill="none"/>
   <path d="M166.6 192 L169.6 193" stroke="#c8423a" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M171.6 180.6 C173 178.4 176 178 177.6 179.6" stroke="#f7f4ee" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="174.6" cy="179" r="1" fill="#3f7f86"/>
  </g>
 </g>
 <path d="M470 -10 L250 340 L280 340 L480 -10 Z" fill="url(#rayon)" opacity=".55"/>
