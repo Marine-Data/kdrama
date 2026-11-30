@@ -30,7 +30,7 @@ export async function chargerFilEnrichi() {
     lire(sb.from("mes_visionnages")
       .select("id, user_id, drama_id, note, chef_doeuvre, created_at, profils(pseudo, avatar_url), dramas(titre, titre_kr, poster_url, annee)")
       .order("created_at", { ascending: false }).limit(200), "activitesVisionnages"),
-    lire(sb.from("mes_visionnages").select("user_id, drama_id, note").limit(10000), "notesMembres"),
+    lire(sb.from("mes_visionnages").select("user_id, drama_id, note, chef_doeuvre").limit(10000), "notesMembres"),
     lire(sb.from("profils").select("id, pseudo, avatar_url").limit(1000), "membres"),
     lire(sb.from("avis_comments").select("id, avis_id"), "avisComments"),
     lire(sb.from("scores_quiz").select("user_id, score_total, date_quiz").gte("date_quiz", depuis.toISOString().slice(0, 10)), "scoresQuizSemaine"),
@@ -249,6 +249,12 @@ export function enCeMomentHtml() {
   const suivis = idsSuivis();
   const vus = new Set();
   const derniers = [];
+  // D'abord ce qu'elles regardent en ce moment (statut « En cours »), sinon leur dernier drama vu.
+  for (const m of state.activitesAVoir || []) {
+    if (!suivis.has(m.user_id) || vus.has(m.user_id) || m.episode_en_cours === null || m.episode_en_cours === undefined || !m.a_voir) continue;
+    vus.add(m.user_id);
+    derniers.push({ user_id: m.user_id, profils: m.profils, dramas: m.a_voir, enCours: `Ép. ${m.episode_en_cours}${m.episodes_total ? `/${m.episodes_total}` : ""}` });
+  }
   for (const v of state.activitesVisionnages || []) {
     if (!suivis.has(v.user_id) || vus.has(v.user_id) || !v.dramas) continue;
     vus.add(v.user_id);
@@ -262,7 +268,7 @@ export function enCeMomentHtml() {
         ${v.chef_doeuvre ? `<span class="couronne">👑</span>` : ""}
         ${v.dramas.poster_url ? `<img src="${esc(v.dramas.poster_url)}" alt="">` : `<span class="fil-mini-vide">${esc(v.dramas.titre)}</span>`}
         <span class="amies-carte-pseudo">${esc(v.profils?.pseudo || "")}</span>
-        <span class="amies-carte-titre">${esc(v.dramas.titre)}</span>
+        <span class="amies-carte-titre">${v.enCours ? `▶ ${esc(v.enCours)} · ` : ""}${esc(v.dramas.titre)}</span>
       </button>`).join("")}
     </div>
   </section>`;
