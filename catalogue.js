@@ -1067,11 +1067,6 @@ export function renderYearDramaList(year, entries) {
 }
 
 // ============== RENDER: TRENDS VIEW ==============
-const ICONES_TENDANCES = {
-  "tr-sec-extremes": "🏔️", "tr-sec-notation": "⭐", "tr-sec-valeurs-sures": "💎", "tr-sec-collab-repetee": "🤝",
-  "tr-sec-duos": "💞", "tr-sec-reguliers": "🎯", "tr-sec-annees": "📅", "tr-sec-formats": "📺",
-  "tr-sec-rendement": "⏱️", "tr-sec-habitudes": "🛋️",
-};
 const TRENDS_SECTIONS = [
   { id: "tr-sec-extremes", label: "Les extrêmes" },
   { id: "tr-sec-notation", label: "La notation" },
@@ -1170,6 +1165,7 @@ export function renderTrendsView() {
   const boite = document.createElement("div");
   boite.innerHTML = renderTrendsSections(trends, state.mesEntries);
   const phrase = boite.querySelector(".tr-hc-detail")?.textContent?.trim() || "";
+  let numero = 0;
   boite.querySelectorAll("section.tr-section").forEach((sec) => {
     const titre = sec.querySelector(":scope > h2.tr-title");
     if (!titre) { sec.remove(); return; }
@@ -1178,7 +1174,8 @@ export function renderTrendsView() {
     if (sec.id) det.id = sec.id;
     if ((state.tendancesOuvertes || []).includes(sec.id)) det.open = true;
     const resume = document.createElement("summary");
-    resume.innerHTML = `<span class="tr-repli-ico">${ICONES_TENDANCES[sec.id] || "✦"}</span><span>${esc(titre.textContent)}</span>`;
+    numero += 1;
+    resume.innerHTML = `<span class="tr-repli-ico">${String(numero).padStart(2, "0")}</span><span>${esc(titre.textContent)}</span>`;
     titre.remove();
     det.append(resume, ...sec.childNodes);
     sec.replaceWith(det);

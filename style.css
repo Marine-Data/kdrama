@@ -729,3 +729,72 @@
   #app.searching .search-box { padding: 13px 14px; }
   /* 16px : taille confortable ET seuil qui évite le zoom auto iOS */
   #app.searching .search-box input { font-size: 16px; }
+
+  /* ================================================================
+     Retour à la direction artistique : coins nets, bordures épaisses,
+     ombres décalées franches, police pixel pour les titres et les chiffres.
+     S'applique à tous les éléments ajoutés depuis novembre 2026.
+     ================================================================ */
+  .profil-vous-deux, .profil-dernier, .profil-tendances, .tr-resume, .tr-repli-liste, .en-cours-carte,
+  .fil-classement, .signalement, .notif-item, .ar-resultat, .menu-moderation-option, .rappel-impressions,
+  .profil-bloque, .impression-spoiler, .profil-header-card, .champ-chef {
+    border-radius: 3px !important; border-width: 2px !important; border-style: solid !important;
+    box-shadow: 3px 3px 0 var(--line);
+  }
+  .tr-resume { border-color: var(--seal) !important; box-shadow: 3px 3px 0 var(--seal); background: var(--paper-raised) !important; }
+  .fil-classement { border-color: var(--gold) !important; box-shadow: 3px 3px 0 var(--gold); }
+  .en-cours-carte { border-color: var(--celadon) !important; box-shadow: 3px 3px 0 var(--celadon); }
+  .notif-item.nouveau, .signalement { border-color: var(--seal) !important; box-shadow: 3px 3px 0 var(--seal); }
+  .champ-chef { border-color: var(--gold) !important; box-shadow: 3px 3px 0 var(--gold); }
+  .impression-spoiler { border-style: dashed !important; box-shadow: none; }
+
+  /* Affiches : cadre net et ombre décalée */
+  .profil-affiche img, .profil-affiche-vide, .fil-mini img, .fil-mini-vide, .amies-carte img, .amies-carte .fil-mini-vide,
+  .premier-pas-affiche img, .en-cours-affiche, .ar-choisi img, .ar-resultat img, .impression-affiche, .notif-affiche {
+    border-radius: 3px !important; border-width: 2px !important; box-shadow: 3px 3px 0 var(--line);
+  }
+  .est-chef img, .est-chef .profil-affiche-vide, .amies-carte.est-chef img, .grid-cell.est-chef .grid-poster { box-shadow: 3px 3px 0 var(--gold) !important; border-color: var(--gold) !important; }
+  .choisi .premier-pas-affiche img { box-shadow: 3px 3px 0 var(--celadon) !important; border-color: var(--celadon) !important; }
+
+  /* Titres de bloc et chiffres en police pixel */
+  .profil-mini-titre, .tr-repli-titre, .impression-entete h3, .premier-pas-haut h2, .fil-classement-pts, .profil-stat .v,
+  .en-cours-titre, .journal-ep {
+    font-family: 'Press Start 2P', cursive !important; font-weight: 400 !important; letter-spacing: 0;
+  }
+  .profil-mini-titre, .tr-repli-titre { font-size: 9px !important; line-height: 1.8; color: var(--blue-deep) !important; text-transform: uppercase; }
+  .impression-entete h3, .premier-pas-haut h2 { font-size: 12px !important; line-height: 1.7; color: var(--blue-deep); }
+  .en-cours-titre { font-size: 10px !important; line-height: 1.7; color: var(--blue-deep) !important; }
+  .journal-ep { font-size: 8px !important; line-height: 2; color: var(--pink-deep) !important; }
+  .fil-classement-pts { font-size: 10px; color: var(--pink-deep) !important; }
+
+  /* Pastilles et badges : carrés pixel */
+  .profil-pastille { border-radius: 2px !important; font-family: 'Press Start 2P', cursive; font-weight: 400; font-size: 8px !important; padding: 5px 4px !important; background: var(--paper-raised) !important; color: var(--pink-deep) !important; border: 2px solid var(--pink-deep); box-shadow: 2px 2px 0 var(--pink-deep); }
+  .badge-chef { border-radius: 2px !important; background: var(--gold-soft) !important; color: #7a5a00 !important; border: 2px solid var(--gold); box-shadow: 2px 2px 0 var(--gold); font-family: 'Press Start 2P', cursive; font-weight: 400; font-size: 7px !important; padding: 5px 6px !important; line-height: 1.4; }
+  .badge-en-cours { border-radius: 2px !important; background: var(--celadon-soft) !important; border: 2px solid var(--celadon); box-shadow: 2px 2px 0 var(--celadon); font-family: 'Press Start 2P', cursive; font-weight: 400; font-size: 7px !important; padding: 5px 6px !important; line-height: 1.4; }
+  .premier-pas-coche { border-radius: 2px !important; box-shadow: 2px 2px 0 var(--blue-deep); }
+
+  /* Segments et onglets : boutons nets comme la barre d'onglets */
+  .profil-segment button, .subnav.profil-onglets button {
+    border-radius: 3px !important; border: 2px solid var(--line) !important; background: var(--paper-raised); box-shadow: 3px 3px 0 var(--line);
+  }
+  .profil-segment button.active, .subnav.profil-onglets button.active {
+    background: var(--blue-deep) !important; border-color: var(--blue-deep) !important; color: #fff !important; box-shadow: 3px 3px 0 var(--pink-deep);
+  }
+
+  /* Tendances : liste numérotée façon menu de jeu */
+  .tr-repli-ico { border-radius: 2px !important; background: var(--blue-deep) !important; color: #fff; font-family: 'Press Start 2P', cursive; font-size: 9px !important; width: 30px; height: 30px; box-shadow: 2px 2px 0 var(--pink-deep); }
+  details.tr-repli[open] .tr-repli-ico { background: var(--pink-deep) !important; box-shadow: 2px 2px 0 var(--blue-deep); }
+  details.tr-repli > summary::after { content: "▸"; font-size: 14px; color: var(--blue-deep); }
+  details.tr-repli[open] > summary::after { transform: rotate(90deg); }
+  details.tr-repli { border-bottom-width: 2px !important; }
+
+  /* Boutons secondaires et bulles */
+  .ghost-btn, .bulle-impression, .lien-profil-public { border-radius: 3px !important; }
+  .bulle-impression { border: 2px solid var(--blue-deep); box-shadow: 3px 3px 0 var(--pink-deep); padding: 4px 4px 4px 12px; }
+  .bulle-impression-fermer { border-radius: 2px !important; }
+  .menu-moderation-option.danger { box-shadow: 3px 3px 0 var(--seal); }
+  .en-cours-barre { border-radius: 0 !important; height: 8px !important; border: 2px solid var(--celadon); background: var(--paper-raised) !important; }
+  .en-cours-barre span { border-radius: 0 !important; background: repeating-linear-gradient(90deg, var(--celadon) 0 6px, transparent 6px 8px) !important; }
+  .premier-pas-bas, .premier-pas { border-radius: 0; }
+  .premier-pas-etoiles button { color: var(--gold); text-shadow: 1px 1px 0 #b88a1c; }
+
