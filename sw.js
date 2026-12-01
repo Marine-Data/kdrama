@@ -4,7 +4,7 @@
 // de l'app shell pour un démarrage plus rapide et un minimum de
 // résilience hors-ligne.
 
-const CACHE_NAME = "dramatic-cache-v60";
+const CACHE_NAME = "dramatic-cache-v61";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -18,6 +18,11 @@ const APP_SHELL = [
   "./images/aube-mer.svg",
   "./onboarding.js",
   "./ensemble.js",
+  "./tendances-plus.js",
+  "./images/saison-prunier.svg",
+  "./images/saison-cerisier.svg",
+  "./images/saison-lotus.svg",
+  "./images/saison-erable.svg",
   "./ost.js",
   "./auth.js",
   "./tierlist.js",

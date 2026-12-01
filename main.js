@@ -1,7 +1,9 @@
 import { accueilDejaVu, renderAccueil } from "./onboarding.js";
+import { installerEcouteursTendances } from "./tendances-plus.js";
 import { lireInvitationDepuisURL, installerEcouteursEnsemble, renderRecap, maProgression, estSpoilerPourMoi, etiquetteAvancement, reactionsHtml } from "./ensemble.js";
 lireInvitationDepuisURL();
 installerEcouteursEnsemble();
+installerEcouteursTendances();
 import { renderDeezerMiniPlayer, loadOstLeaderboard, attachDeezerListeners, renderOstView, attachOstListeners, toggleDeezerMiniPlayer } from './ost.js';
 import { surveillerAvatars } from './avatars.js';
 import { renderImpressionComposer, renderBulleImpression, attachImpressionListeners } from './impressions.js';
