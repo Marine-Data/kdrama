@@ -1124,6 +1124,8 @@ export function attachCarnetListeners() {
   sur("[data-avoir-tri]", (b) => setState({ aVoirTri: b.dataset.avoirTri }));
   // Fiche drama : agir sans quitter la fiche
   sur("[data-fiche-avoir]", (b) => ajouterAVoirDepuisCatalogue(b.dataset.ficheAvoir));
+  // État vide de la liste à voir : ajout d'un drama suggéré d'un geste
+  sur("[data-avoir-start]", (b) => ajouterAVoirDepuisCatalogue(b.dataset.avoirStart));
   sur("[data-fiche-vu]", (b) => setState({ dramaModal: null, modalStack: [], ajoutRapide: { q: "", choisi: b.dataset.ficheVu, note: 8, chef: false } }));
   sur("[data-fiche-noter]", (b) => {
     const e = (state.mesEntries || []).find((x) => x.id === b.dataset.ficheNoter);
@@ -1427,6 +1429,16 @@ export function renderAVoirView() {
 
   if (liste.length === 0) {
     html += `<div class="empty-state"><p>${connecte ? "Ta liste à voir est vide. Ajoute un drama avec le sceau + en bas de l'écran, ou marque-le depuis le catalogue." : "Aucune suggestion dans le catalogue pour l'instant."}</p></div>`;
+    const suggestions = (state.entries || []).slice(0, 3);
+    if (connecte && suggestions.length) {
+      html += `<section class="empty-suggest" style="padding:0 16px 12px;">
+        <p class="tr-note" style="margin:0 0 8px;">Pour commencer, quelques dramas du catalogue :</p>
+        ${suggestions.map((d) => `<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--line, #d7e2f0);">
+          <span><strong>${esc(d.titre)}</strong>${d.annee ? `<span class="year"> · ${esc(d.annee)}</span>` : ""}</span>
+          <button class="text-btn" data-avoir-start="${esc(d.id)}" style="color:var(--seal); font-weight:700; white-space:nowrap;">+ Ajouter</button>
+        </div>`).join("")}
+      </section>`;
+    }
   }
 
   const listeTriee = connecte && state.aVoirTri === "amies"
