@@ -953,3 +953,23 @@
 }
 .modal-sheet { animation: sheet-up .42s cubic-bezier(.2, .8, .3, 1); }
 @media (prefers-reduced-motion: reduce) { .modal-sheet { animation: none; } }
+
+/* ---- Accueil en trois écrans (première visite) ---- */
+.onboarding { min-height: 100vh; min-height: 100dvh; box-sizing: border-box; padding: 56px 24px 32px; display: flex; flex-direction: column; gap: 20px; background: var(--paper, #dceaf8); color: var(--ink, #2b3a55); }
+.onb-indicateurs { display: flex; gap: 8px; justify-content: center; }
+.onb-point { width: 8px; height: 6px; border-radius: 3px; background: #2b3a55; opacity: .35; }
+.onb-point.actif { width: 22px; background: #e07a96; opacity: 1; }
+.onb-branche { width: 120px; height: auto; align-self: flex-end; margin: -12px 0 -8px; }
+.onb-separateur { width: 100%; height: 16px; object-fit: contain; }
+.onb-titre { margin: 0; font-family: 'Press Start 2P', cursive; font-size: 14px; line-height: 1.6; text-align: center; color: inherit; }
+.onb-texte { margin: 0; font-size: 15px; line-height: 1.5; text-align: center; }
+.onb-cadre { flex: 1; min-height: 220px; border: 2px dashed #3f5f96; border-radius: 3px; }
+.onb-points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.onb-points li { display: flex; flex-direction: column; gap: 2px; padding: 14px; border: 2px solid #2b3a55; border-radius: 3px; background: #fff; color: #2b3a55; }
+.onb-points strong { font-size: 14px; }
+.onb-points span { font-size: 13px; }
+.onb-actions { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.onb-btn { font-family: 'Press Start 2P', cursive; font-size: 12px; padding: 16px; border: 2px solid #2b3a55; border-radius: 3px; background: #e07a96; color: #fff; box-shadow: 3px 3px 0 #2b3a55; cursor: pointer; }
+.onb-passer { background: none; border: none; color: #3f5f96; font-size: 14px; text-decoration: underline; cursor: pointer; padding: 8px; }
+.onb-btn:focus-visible, .onb-passer:focus-visible { outline: 2px solid #3f5f96; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .onboarding * { transition: none !important; animation: none !important; } }
