@@ -12,7 +12,7 @@ import { getValeurSureCommentCount, getValeurSureLikeCount, hasLikedValeurSure, 
 import { loadProfilCourant } from './auth.js';
 import { celebrerChefDoeuvre } from './eventail.js';
 import { BUCKET_AVATARS, cheminAvatar, valeurAvatar } from './avatars.js';
-import { idsSuivis } from './communaute.js';
+import { idsSuivis, nouveauxMessagesConversation } from './communaute.js';
 import { journalHtml, proposerImpression, rappelImpressionsHtml, estSpoiler } from './impressions.js';
 import { EVENTAIL_MINI } from './icones.js';
 
@@ -1764,8 +1764,10 @@ function amiesSurCarteHtml(d) {
   const resume = amies.length === 1
     ? `${esc(amies[0].pseudo)}${amies[0].note !== null && amies[0].note !== undefined ? ` · ${esc(fmtNote(amies[0].note))}` : ""}`
     : `${amies.length} amies l'ont vu`;
-  return `<button class="amies-carte" data-stop-propagation="1" data-conversation-drama="${esc(d.id)}" data-titre="${esc(d.titre)}" aria-label="En parler avec les amies qui ont vu ${esc(d.titre)}">
-    <span class="amies-pastilles">${pastilles}</span><span class="amies-resume">${resume}</span><span class="amies-bulle">💬${nbMessagesConversation(d.id) ? ` ${nbMessagesConversation(d.id)}` : ""}</span>
+  return `<button class="amies-vu-par" data-stop-propagation="1" data-conversation-drama="${esc(d.id)}" data-titre="${esc(d.titre)}" aria-label="En parler avec les amies qui ont vu ${esc(d.titre)}">
+    <span class="amies-pastilles">${pastilles}</span><span class="amies-resume">${resume}</span>${nouveauxMessagesConversation(d.id)
+      ? `<span class="amies-nouveaux"><img src="./images/ornement.svg" alt="" class="ornement-mini"><b>${nouveauxMessagesConversation(d.id)} nouveau${nouveauxMessagesConversation(d.id) > 1 ? "x" : ""}</b></span>`
+      : `<span class="amies-bulle">💬${nbMessagesConversation(d.id) ? ` ${nbMessagesConversation(d.id)}` : ""}</span>`}
   </button>`;
 }
 

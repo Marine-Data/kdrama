@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 358 200">
+  <defs>
+    <linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e9dde3"/><stop offset=".6" stop-color="#f3e3df"/><stop offset="1" stop-color="#f6e9e2"/>
+    </linearGradient>
+    <linearGradient id="sable" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dfe3ea"/><stop offset="1" stop-color="#c9d2de"/>
+    </linearGradient>
+    <radialGradient id="aube" cx=".72" cy=".55" r=".5">
+      <stop offset="0" stop-color="#fff6ea" stop-opacity=".95"/><stop offset="1" stop-color="#fff6ea" stop-opacity="0"/>
+    </radialGradient>
+    <g id="seonbi">
+      <g transform="rotate(4)">
+        <path d="M0 -40 L1.6 -38 L1.6 0 L0 2 L-1.6 0 L-1.6 -38 Z" fill="#d9dee6" stroke="#8d97a6" stroke-width=".5"/>
+        <path d="M0 -38 V0" stroke="#ffffff" stroke-width=".5" opacity=".8"/>
+        <path d="M-5.5 -41.5 H5.5" stroke="#3a3f4a" stroke-width="2" stroke-linecap="round"/>
+        <path d="M0 -42 V-52" stroke="#5a3e2e" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="0" cy="-53.4" r="1.6" fill="#3a3f4a"/>
+        <path d="M1.2 -47 C6 -46 10 -43 14 -44 C18 -45 20 -41 24 -41" stroke="#f7f5f0" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+        <path d="M1.2 -46 C5 -43 8 -39 12 -38" stroke="#efe9df" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+      </g>
+    </g>
+  </defs>
+  <rect width="358" height="200" fill="url(#ciel)"/>
+  <rect width="358" height="200" fill="url(#aube)"/>
+  <path d="M0 112 H358 V128 H0z" fill="#cfd6e0"/>
+  <path d="M0 112 H358" stroke="#b7c1cf" stroke-width="1"/>
+  <g stroke="#eef1f5" stroke-width="1.2" stroke-linecap="round" opacity=".9">
+    <path d="M30 118 h40M110 121 h56M200 117 h36M262 122 h60"/>
+  </g>
+  <rect y="128" width="358" height="72" fill="url(#sable)"/>
+  <path d="M190 136 h130" stroke="#fff6ea" stroke-width="3" stroke-linecap="round" opacity=".6"/><path d="M220 144 h70" stroke="#fff6ea" stroke-width="2" stroke-linecap="round" opacity=".45"/>
+  <ellipse cx="151" cy="178" rx="7" ry="1.4" fill="#b9c3d1" opacity=".7"/><use xlink:href="#seonbi" transform="translate(150 178) scale(1.15)"/>
+  <use xlink:href="#seonbi" transform="translate(150 178) scale(1.15 -1.15)" opacity=".18"/>
+</svg>

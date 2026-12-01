@@ -10,7 +10,7 @@
 import { state, setState, esc, showToast, sb, isLoggedIn, currentUserId, render, avecBoutonDesactive, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesAVoir, FLOWER_MOTIF_SVG, BADGE_CHEF } from './main.js';
 import { telechargerMesDonnees, supprimerMesDonnees } from './compte.js';
 import { stampHtml } from './catalogue.js';
-import { chargerFilEnrichi, renderFilView, enCeMomentHtml, suggestionsHtml, attachFilListeners, idsSuivis, relancesNonLues } from './communaute.js';
+import { chargerFilEnrichi, renderFilView, enCeMomentHtml, suggestionsHtml, attachFilListeners, idsSuivis, relancesNonLues, marquerConversationVue } from './communaute.js';
 import { boutonModeration, boutonSignalementsAdmin, estBloque } from './moderation.js';
 import { renderJeuxAccueil } from './jeux.js';
 import { finishQuiz, loadLeaderboardQuiz } from './quiz.js';
@@ -439,6 +439,7 @@ export async function toggleLikeJeu(kind, targetId, ownerId, titre) {
 // aussi bien depuis une fiche profil que depuis le fil communauté
 // (ex. un cadeau gagné, qui n'a pas de "profilPublicData" parent).
 export function ouvrirCommentairesEntry(kind, targetId, titre, ownerId) {
+  if (kind === "drama") marquerConversationVue(targetId);
   setState({ entryCommentModal: { kind, targetId, titre, ownerId, draft: "", comments: [], loadingComments: true } });
   chargerCommentairesEntry(kind, targetId);
 }
@@ -1775,8 +1776,28 @@ function vousDeuxHtml(profil, sesVus, sesAVoir) {
   const accordHtml = v.accord !== null
     ? `<div class="profil-stat" style="background:var(--seal-soft);"><span class="v">${v.accord} %</span><span class="l">Goûts en accord</span></div>`
     : `<div class="profil-stat" style="background:var(--seal-soft);"><span class="v">–</span><span class="l">Accord : 3 notes en commun minimum</span></div>`;
+  const entete = `<div class="vd-entete">
+      <img class="vd-col" src="./images/col-croise.svg" alt="" aria-hidden="true">
+      <p class="vd-entete-titre">Vous deux</p>
+      <p class="vd-entete-sous">Là où vos goûts se croisent</p>
+    </div>`;
+  if (v.communs === 0) {
+    return `<section class="tr-section profil-vous-deux vd-vide">
+    ${entete}
+    <img class="vd-aube" src="./images/aube-mer.svg" alt="" aria-hidden="true">
+    <div class="vd-vide-texte">
+      <p class="vd-vide-titre">Pas encore de drama en commun.</p>
+      <p>Le premier que vous regarderez toutes les deux apparaîtra ici, et vous pourrez en parler.</p>
+    </div>
+    ${v.aDecouvrir.length ? `<p class="profil-mini-titre" style="margin-top:14px;">Ses coups de cœur, pour commencer</p>
+    <div class="profil-grille profil-grille-3">${v.aDecouvrir.map((e) => `<div class="profil-decouvrir">
+      ${afficheMini(e, `data-drama-titre="${esc(e.titre)}"`)}
+      <button class="text-btn profil-ajouter" data-ajouter-a-voir-drama="${esc(e.id)}">+ À voir</button>
+    </div>`).join("")}</div>` : ""}
+  </section>`;
+  }
   return `<section class="tr-section profil-vous-deux">
-    <p class="profil-mini-titre">Vous deux</p>
+    ${entete}
     <div class="profil-stats-grid profil-stats-2">
       <div class="profil-stat" style="background:var(--celadon-soft);"><span class="v">${v.communs}</span><span class="l">Dramas en commun</span></div>
       ${accordHtml}
