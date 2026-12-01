@@ -51,6 +51,12 @@
     p.style.wordBreak = 'break-word';
   }
   window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t !== window && (t.src || t.href)) {
+      // Échec de chargement d'un fichier (script, image, feuille de style) : pas de message, on donne le nom du fichier.
+      afficher('Fichier non chargé : ' + String(t.src || t.href).split('/').pop() + '. Vérifie ta connexion puis recharge la page, ou ouvre le lien dans Safari ou Chrome.');
+      return;
+    }
     afficher('Erreur JS : ' + e.message + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : ''));
   }, true);
   window.addEventListener('unhandledrejection', function (e) {
