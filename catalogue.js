@@ -8,7 +8,7 @@
 // ============================================================
 
 import { state, setState, esc, showToast, sb, isLoggedIn, currentUserId, render, BADGE_CHEF, findPersonPhoto, splitPeople, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesVisionnages, chargerMesAVoir, chargerDramaPersonnes, emptyAVoirDraft, emptyDraft, entriesPourFichesPersonnes, findCollabsFor, findPersonneId, findProfile, getNombreVus, getNoteReference, loadData, personLinkHtml, uploadImage, resizeImageFile, roleLabel, reliabilityBadge, FLOWER_MOTIF_SVG } from './main.js';
-import { getValeurSureCommentCount, getValeurSureLikeCount, hasLikedValeurSure, openProfilPublic } from './social.js';
+import { getValeurSureCommentCount, getValeurSureLikeCount, hasLikedValeurSure, openProfilPublic, ouvrirCommentairesEntry } from './social.js';
 import { loadProfilCourant } from './auth.js';
 import { celebrerChefDoeuvre } from './eventail.js';
 import { BUCKET_AVATARS, cheminAvatar, valeurAvatar } from './avatars.js';
@@ -1022,6 +1022,7 @@ export function renderListResults(filtered) {
         </dl>
         <div class="card-actions">
           ${connecte ? `
+            ${d.visionnage_id ? `<button class="text-btn" data-commenter-serie="${esc(d.visionnage_id)}" data-titre="${esc(d.titre)}" data-owner-id="${esc(currentUserId())}" style="color:var(--blue-deep); font-weight:700;">💬 Commenter la série</button>` : ""}
             <button class="text-btn" data-edit-id="${esc(d.id)}">✎ Modifier</button>
             <button class="text-btn" data-share-id="${esc(d.id)}">🔗 Partager</button>
             ${state.confirmDeleteId === d.id
@@ -1126,6 +1127,8 @@ export function attachCarnetListeners() {
   sur("[data-fiche-avoir]", (b) => ajouterAVoirDepuisCatalogue(b.dataset.ficheAvoir));
   // État vide de la liste à voir : ajout d'un drama suggéré d'un geste
   sur("[data-avoir-start]", (b) => ajouterAVoirDepuisCatalogue(b.dataset.avoirStart));
+  // Commentaire sur une série terminée (dans mon carnet)
+  sur("[data-commenter-serie]", (b) => ouvrirCommentairesEntry("visionnage", b.dataset.commenterSerie, b.dataset.titre, b.dataset.ownerId));
   sur("[data-fiche-vu]", (b) => setState({ dramaModal: null, modalStack: [], ajoutRapide: { q: "", choisi: b.dataset.ficheVu, note: 8, chef: false } }));
   sur("[data-fiche-noter]", (b) => {
     const e = (state.mesEntries || []).find((x) => x.id === b.dataset.ficheNoter);
