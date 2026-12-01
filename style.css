@@ -1001,3 +1001,36 @@
 .drama-card .amies-carte { display: inline-flex; flex-direction: row; flex-wrap: nowrap; width: auto; height: auto; white-space: nowrap; }
 .drama-card .amies-carte > span { display: inline-flex; align-items: center; flex: 0 0 auto; }
 .drama-card .amies-carte > .amies-resume { flex: 0 1 auto; min-width: 0; }
+
+/* ---- Conversation entre amies : le toit et la première neige ---- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+.conversation-sheet { position: relative; max-height: 88vh; }
+.conversation-ciel { position: relative; height: 190px; flex: 0 0 auto; overflow: hidden; }
+.conversation-ciel.compact { height: 96px; }
+.conversation-ciel > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right 30%; }
+.conversation-ciel .modal-handle { position: relative; z-index: 1; }
+.flocon { position: absolute; border-radius: 50%; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.9); opacity: .85; }
+.flocon.tombe { opacity: 0; animation: neige-tombe 9s ease-in forwards; }
+@keyframes neige-tombe { 0% { transform: translate(0,-20px); opacity: 0; } 12% { opacity: .95; } 100% { transform: translate(var(--derive, 10px), 190px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .flocon.tombe { animation: none; opacity: .8; } }
+.conversation-fermer { position: absolute; top: 34px; right: 16px; z-index: 2; width: 44px; height: 44px; background: #fff; }
+.conversation-titre { padding: 10px 20px 4px; display: flex; flex-direction: column; gap: 4px; }
+.conversation-surtitre { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--blue-deep, #3f5f96); font-weight: 700; }
+.conversation-titre h3 { margin: 0; font-family: 'Press Start 2P', cursive; font-size: 14px; line-height: 1.5; color: var(--ink, #2b3a55); }
+.conversation-vu { margin: 0; font-size: 13px; color: var(--ink-soft, #4a5a75); }
+.conversation-corps { display: flex; flex-direction: column; gap: 14px; padding: 12px 16px 16px; }
+.conversation-vide { text-align: center; padding: 28px 16px; color: var(--ink-soft, #4a5a75); font-size: 14px; line-height: 1.5; }
+.conversation-vide p { margin: 0 0 6px; }
+.conversation-vide-titre { font-size: 16px; font-weight: 600; color: var(--ink, #2b3a55); }
+.bulle-ligne { display: flex; gap: 8px; align-items: flex-end; max-width: 88%; }
+.bulle-ligne.mienne { align-self: flex-end; flex-direction: row-reverse; }
+.bulle-avatar { width: 32px; height: 32px; flex: 0 0 32px; border-radius: 50%; object-fit: cover; }
+.bulle-initiale { background: #f3c1c0; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: #2b3a55; }
+.bulle-bloc { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.mienne .bulle-bloc { align-items: flex-end; }
+.bulle-auteur { font-size: 12px; color: var(--ink-soft, #4a5a75); font-weight: 600; }
+.bulle { margin: 0; padding: 10px 12px; background: #fff; border: 1.5px solid #c4d5ea; border-radius: 3px 14px 14px 14px; font-size: 14.5px; line-height: 1.45; color: var(--ink, #2b3a55); overflow-wrap: anywhere; }
+.mienne .bulle { background: #fbe3ea; border-color: #ebb6c5; border-radius: 14px 3px 14px 14px; }
+.conversation-saisie { display: flex; gap: 10px; padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #c4d5ea; background: #e6f0fa; flex: 0 0 auto; }
+.conversation-saisie input { flex: 1; min-width: 0; height: 48px; box-sizing: border-box; border: 2px solid #b9cde6; border-radius: 3px; padding: 0 12px; font-size: 16px; font-family: inherit; background: #fff; color: var(--ink, #2b3a55); }
+.conversation-envoyer { height: 48px; flex: 0 0 auto; background: #c74b6d; }
