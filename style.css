@@ -973,3 +973,7 @@
 .onb-passer { background: none; border: none; color: #3f5f96; font-size: 14px; text-decoration: underline; cursor: pointer; padding: 8px; }
 .onb-btn:focus-visible, .onb-passer:focus-visible { outline: 2px solid #3f5f96; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .onboarding * { transition: none !important; animation: none !important; } }
+
+/* Fiche drama : en parler avec une amie */
+.fiche-note-groupe { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fiche-parler { min-height: 44px; font-size: 13px; }

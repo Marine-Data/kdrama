@@ -1704,7 +1704,7 @@ function ficheStatutHtml(d) {
   let corps;
   if (vu) {
     corps = `<p class="fiche-statut-titre">✓ Vu${vu.note !== null && vu.note !== undefined && vu.note !== "" ? ` · ${esc(fmtNote(vu.note))}/10` : ""}${vu.chef_doeuvre ? " " + EVENTAIL_MINI : ""}</p>
-      <div class="fiche-actions"><button class="ghost-btn" data-fiche-noter="${esc(vu.id)}">✎ Ma note et mon avis</button></div>`;
+      <div class="fiche-actions"><button class="ghost-btn" data-fiche-noter="${esc(vu.id)}">✎ Ma note et mon avis</button>${vu.visionnage_id ? `<button class="ghost-btn" data-commenter-serie="${esc(vu.visionnage_id)}" data-titre="${esc(vu.titre || d.titre)}" data-owner-id="${esc(currentUserId())}">💬 Commenter la série</button>` : ""}</div>`;
   } else if (envie && envie.episode_en_cours !== null && envie.episode_en_cours !== undefined) {
     corps = `<p class="fiche-statut-titre">▶ En cours · Ép. ${esc(envie.episode_en_cours)}${envie.episodes_total ? `/${esc(envie.episodes_total)}` : ""}</p>
       <div class="fiche-actions">
@@ -1737,7 +1737,7 @@ function ficheAmiesHtml(d) {
   if (!notes.length && !avis.length && !impressions.length) return "";
   return `<section class="fiche-amies">
     <p class="profil-mini-titre">Tes amies</p>
-    ${notes.length ? `<div class="fiche-notes">${notes.map((n) => `<span class="fiche-note" data-open-profil="${esc(n.user_id)}">${esc(pseudo.get(n.user_id) || "Une amie")} <b>${n.note === null ? "vu" : esc(fmtNote(n.note))}</b>${n.chef_doeuvre ? " " + EVENTAIL_MINI : ""}</span>`).join("")}</div>` : ""}
+    ${notes.length ? `<div class="fiche-notes">${notes.map((n) => `<span class="fiche-note-groupe"><span class="fiche-note" data-open-profil="${esc(n.user_id)}">${esc(pseudo.get(n.user_id) || "Une amie")} <b>${n.note === null ? "vu" : esc(fmtNote(n.note))}</b>${n.chef_doeuvre ? " " + EVENTAIL_MINI : ""}</span>${n.id ? `<button class="ghost-btn fiche-parler" data-commenter-serie="${esc(n.id)}" data-titre="${esc(d.titre)}" data-owner-id="${esc(n.user_id)}">💬 En parler avec ${esc(pseudo.get(n.user_id) || "elle")}</button>` : ""}</span>`).join("")}</div>` : ""}
     ${avis.map((a) => `<p class="fiche-citation"><b>${esc(a.profils?.pseudo || "Une amie")}</b> « ${esc(a.commentaire)} »</p>`).join("")}
     ${impressions.map((i) => estSpoiler(i)
       ? `<button class="fiche-citation fiche-spoiler" data-reveler-spoiler="${esc(i.id)}"><b>${esc(i.profils?.pseudo || "Une amie")}</b>, ép. ${esc(i.episode)} — ⚠️ spoiler, toucher pour lire</button>`
