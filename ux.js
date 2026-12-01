@@ -213,8 +213,10 @@ function itemHtml(it) {
   const s = it.s;
   return `<div class="notif-item ${it.nouveau ? "nouveau" : ""}">
     ${s.a_voir?.poster_url ? `<img src="${esc(s.a_voir.poster_url)}" class="notif-affiche" alt="">` : `<div class="stamp mini motif-flower notif-avatar">${FLOWER_MOTIF_SVG}</div>`}
-    <span class="notif-texte">🎁 <b>${esc(s.profil_expediteur?.pseudo || "Quelqu'un")}</b> te suggère <b>${esc(s.a_voir?.titre || "un titre supprimé")}</b>
-      ${s.a_voir ? `<button class="text-btn" data-ajouter-depuis-suggestion="${esc(s.id)}" style="padding:4px 0 0; display:block;">➕ Ajouter à ma liste à voir</button>` : ""}</span>
+    ${s.ensemble ? `<span class="notif-texte">👭 <b>${esc(s.profil_expediteur?.pseudo || "Quelqu'un")}</b> te propose de regarder <b>${esc(s.a_voir?.titre || "un titre supprimé")}</b> ensemble
+      ${s.a_voir ? `<button class="text-btn" data-ajouter-depuis-suggestion="${esc(s.id)}" style="padding:4px 0 0; display:block; font-weight:700;">▶ On le commence !</button>` : ""}</span>`
+    : `<span class="notif-texte">🎁 <b>${esc(s.profil_expediteur?.pseudo || "Quelqu'un")}</b> te suggère <b>${esc(s.a_voir?.titre || "un titre supprimé")}</b>
+      ${s.a_voir ? `<button class="text-btn" data-ajouter-depuis-suggestion="${esc(s.id)}" style="padding:4px 0 0; display:block;">➕ Ajouter à ma liste à voir</button>` : ""}</span>`}
   </div>`;
 }
 

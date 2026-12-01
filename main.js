@@ -1,4 +1,7 @@
 import { accueilDejaVu, renderAccueil } from "./onboarding.js";
+import { lireInvitationDepuisURL, installerEcouteursEnsemble, renderRecap, maProgression, estSpoilerPourMoi, etiquetteAvancement, reactionsHtml } from "./ensemble.js";
+lireInvitationDepuisURL();
+installerEcouteursEnsemble();
 import { renderDeezerMiniPlayer, loadOstLeaderboard, attachDeezerListeners, renderOstView, attachOstListeners, toggleDeezerMiniPlayer } from './ost.js';
 import { surveillerAvatars } from './avatars.js';
 import { renderImpressionComposer, renderBulleImpression, attachImpressionListeners } from './impressions.js';
@@ -832,11 +835,11 @@ function renderSuggererAModal() {
     <div class="modal-sheet" id="suggererASheet">
       <div class="modal-handle"></div>
       <div class="modal-header">
-        <div style="flex:1;"><h3>Suggérer "${esc(draft.drama.titre)}"</h3></div>
+        <div style="flex:1;"><h3>${draft.ensemble ? `Regarder "${esc(draft.drama.titre)}" ensemble` : `Suggérer "${esc(draft.drama.titre)}"`}</h3></div>
         <button class="icon-btn" id="suggererAClose">✕</button>
       </div>
       <div class="modal-body">
-        <p class="tr-note">Choisis à qui envoyer cette suggestion.</p>
+        <p class="tr-note">${draft.ensemble ? "Choisis avec qui le regarder. Il passe dans tes « En cours », et vous verrez où chacune en est." : "Choisis à qui envoyer cette suggestion."}</p>
         ${abonnementsProfils.length === 0 ? `<p class="tr-note">Chargement de tes abonnements…</p>` : abonnementsProfils.map((p) => `
           <div class="tr-person-row" data-envoyer-suggestion="${esc(p.id)}">
             ${p.avatar_url ? `<img src="${esc(p.avatar_url)}" class="tr-person-avatar">` : `<span class="tr-rank motif-flower" style="width:24px;height:24px;">${FLOWER_MOTIF_SVG}</span>`}
@@ -931,6 +934,7 @@ function renderConversationDrama(m, comments) {
     return date.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
   };
   const messages = comments.slice().reverse(); // les plus anciens en haut, comme une conversation
+  const moiProg = maProgression(m.targetId, m.titre);
   const flocons = FLOCONS.map(([x, y, t, delai, derive]) =>
     `<span class="flocon ${vide ? "tombe" : ""}" style="left:${x}px; top:${vide ? y : y + 30 + (x % 50)}px; width:${t}px; height:${t}px; animation-delay:${delai}s; --derive:${derive}px;"></span>`).join("");
   return `<div class="modal-overlay" id="entryCommentOverlay">
@@ -953,17 +957,23 @@ function renderConversationDrama(m, comments) {
         </div>` : messages.map((c) => {
           const mien = c.user_id === uid;
           const nom = mien ? "Toi" : esc(c.profils ? c.profils.pseudo : "Quelqu'un");
+          const avancement = etiquetteAvancement(c);
+          const cache = estSpoilerPourMoi(c, moiProg);
           return `<div class="bulle-ligne ${mien ? "mienne" : ""}">
             ${mien ? "" : c.profils && c.profils.avatar_url ? `<img src="${esc(c.profils.avatar_url)}" class="bulle-avatar" alt="">` : `<span class="bulle-avatar bulle-initiale">${esc((c.profils?.pseudo || "?").charAt(0).toUpperCase())}</span>`}
             <div class="bulle-bloc">
-              <span class="bulle-auteur">${nom}${c.created_at ? ` · ${esc(quand(c.created_at))}` : ""}</span>
-              <p class="bulle">${esc(c.contenu)}</p>
+              <span class="bulle-auteur">${nom}${avancement ? ` · ${esc(avancement)}` : ""}${c.created_at ? ` · ${esc(quand(c.created_at))}` : ""}</span>
+              ${cache
+                ? `<button type="button" class="bulle bulle-spoiler" data-reveler-message="${esc(c.id)}">🙈 ${c.fini ? "Elle a fini le drama" : `Écrit à l'épisode ${esc(c.episode)}`} et toi pas encore. Toucher pour lire quand même.</button>`
+                : `<p class="bulle">${esc(c.contenu)}</p>`}
+              ${cache ? "" : reactionsHtml("drama_comment", c.id, { compact: true, lecture: mien })}
             </div>
             ${mien ? "" : boutonModeration(`commentaire:${m.kind}`, c.id, c.user_id, c.contenu)}
           </div>`;
         }).join("")}
       </div>
-      ${isLoggedIn() ? `<div class="conversation-saisie">
+      ${isLoggedIn() ? `<p class="conversation-avancement">${moiProg.fini ? "Tu as fini ce drama : tes messages seront cachés à celles qui ne l'ont pas fini." : moiProg.episode ? `Tu en es à l'épisode ${esc(moiProg.episode)} : tes messages seront cachés à celles qui en sont avant.` : "Les messages de tes amies plus avancées restent cachés tant que tu n'en es pas là."}</p>
+      <div class="conversation-saisie">
         <label for="entry-comment-input" class="sr-only">Message</label>
         <input id="entry-comment-input" value="${esc(m.draft)}" placeholder="Écrire à tes amies…" maxlength="1000">
         <button class="primary-btn conversation-envoyer" id="entryCommentSubmitBtn">Envoyer</button>
@@ -1233,6 +1243,7 @@ export function render() {
     ${renderRechercheProfilModal()}
     ${renderListeAbonnesModal()}
     ${renderEntryCommentModal()}
+    ${renderRecap()}
     ${renderImpressionComposer()}
     ${renderAjoutRapide()}
     ${renderSignalements()}
@@ -1578,6 +1589,13 @@ function attachListeners() {
   if (dramaModalEdit) dramaModalEdit.addEventListener("click", dramaModalEditHandler);
   const dramaModalEditBtn = document.getElementById("dramaModalEditBtn");
   if (dramaModalEditBtn) dramaModalEditBtn.addEventListener("click", dramaModalEditHandler);
+  const dramaModalEnsembleBtn = document.getElementById("dramaModalEnsembleBtn");
+  if (dramaModalEnsembleBtn) {
+    dramaModalEnsembleBtn.addEventListener("click", () => {
+      const d = state.entries.find((e) => e.titre === dramaModalEnsembleBtn.dataset.suggererTitre);
+      if (d) ouvrirSuggererA(d, true);
+    });
+  }
   const dramaModalSuggererBtn = document.getElementById("dramaModalSuggererBtn");
   if (dramaModalSuggererBtn) {
     dramaModalSuggererBtn.addEventListener("click", () => {
