@@ -173,7 +173,7 @@ export async function publierTierlistComment() {
     }
   } catch (e) {
     console.error(e);
-    showToast("Publication impossible.");
+    showToast("Publication impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -185,7 +185,7 @@ export async function supprimerTierlistComment(commentId) {
     showToast("Commentaire supprimé.");
   } catch (e) {
     console.error(e);
-    showToast("Suppression impossible.");
+    showToast("Suppression impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -201,7 +201,7 @@ export async function toggleLikeTierlistComment(commentId) {
     await chargerTierlistComments(state.tierlistViewerId);
   } catch (e) {
     console.error(e);
-    showToast("Action impossible.");
+    showToast("Action impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -372,7 +372,7 @@ export async function creerTierlist() {
     }
   } catch (e) {
     console.error(e);
-    showToast("Création impossible.");
+    showToast("Création impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -496,7 +496,7 @@ export async function sauvegarderTierlistBuilder() {
     closeTierlistBuilder();
   } catch (e) {
     console.error(e);
-    showToast("Enregistrement impossible.");
+    showToast("Enregistrement impossible : vérifie ta connexion, puis réessaie.");
     return; // on ne tente pas de cadeau si l'enregistrement a échoué
   }
   // Volontairement HORS du try/catch ci-dessus, et déjà protégé par
@@ -535,7 +535,7 @@ export async function dupliquerTierlist(tierlistId) {
     openTierlistBuilder(newTierlist.id, null);
   } catch (e) {
     console.error(e);
-    showToast("Duplication impossible.");
+    showToast("Duplication impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -558,7 +558,7 @@ export async function toggleLikeTierlist(tierlistId, ownerId, titre) {
     render();
   } catch (e) {
     console.error(e);
-    showToast("Action impossible.");
+    showToast("Action impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -571,7 +571,7 @@ export async function supprimerTierlist(tierlistId) {
     render();
   } catch (e) {
     console.error(e);
-    showToast("Suppression impossible.");
+    showToast("Suppression impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 

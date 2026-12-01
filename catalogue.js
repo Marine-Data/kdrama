@@ -297,7 +297,7 @@ export async function saveDraft() {
     if (d.chef_doeuvre && !etaitChef) celebrerChefDoeuvre(metadonnees.titre);
   } catch (e) {
     console.error(e);
-    showToast("Sauvegarde impossible.");
+    showToast("Sauvegarde impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -568,7 +568,7 @@ export async function deleteEntry(id) {
     showToast("Retiré de ta liste.");
   } catch (e) {
     console.error(e);
-    showToast("Suppression impossible.");
+    showToast("Suppression impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -655,7 +655,7 @@ export async function saveAVoirDraft() {
     closeAVoirForm();
   } catch (e) {
     console.error(e);
-    showToast("Sauvegarde impossible.");
+    showToast("Sauvegarde impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -672,7 +672,7 @@ export async function deleteAVoirEntry(id) {
     showToast("Retiré de ta liste à voir.");
   } catch (e) {
     console.error(e);
-    showToast("Suppression impossible.");
+    showToast("Suppression impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -1763,7 +1763,7 @@ export async function ajouterAVoirDepuisCatalogue(dramaId) {
     render();
   } catch (e) {
     console.error(e);
-    showToast("Ajout impossible.");
+    showToast("Ajout impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -1831,7 +1831,7 @@ export async function episodeSuivant(aVoirId) {
     render();
   } catch (e) {
     console.error(e);
-    showToast("Mise à jour impossible.");
+    showToast("Mise à jour impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -1855,7 +1855,7 @@ export async function definirTotalEpisodes(aVoirId) {
     render();
   } catch (e) {
     console.error(e);
-    showToast("Mise à jour impossible.");
+    showToast("Mise à jour impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 

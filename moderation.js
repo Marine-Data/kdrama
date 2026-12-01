@@ -68,7 +68,7 @@ async function signaler(motif) {
     showToast("Merci, c'est signalé. L'administration va regarder.");
   } catch (e) {
     console.error(e);
-    showToast("Signalement impossible.");
+    showToast("Signalement impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -90,7 +90,7 @@ async function bloquer(oui) {
     showToast(oui ? `${pseudo} est bloqué·e.` : `${pseudo} est débloqué·e.`);
   } catch (e) {
     console.error(e);
-    showToast("Action impossible.");
+    showToast("Action impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -140,7 +140,7 @@ async function moderer(id, retirer) {
     showToast(retirer ? "Contenu retiré." : "Signalement classé.");
   } catch (e) {
     console.error(e);
-    showToast("Action impossible.");
+    showToast("Action impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 

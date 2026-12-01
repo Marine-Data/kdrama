@@ -161,7 +161,7 @@ async function publier() {
     showToast(c.prive ? "Impression gardée dans ton journal 🔒" : "Impression partagée avec tes amies ✍️");
   } catch (e) {
     console.error(e);
-    showToast("Publication impossible.");
+    showToast("Publication impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -173,7 +173,7 @@ async function supprimer(id) {
     render();
   } catch (e) {
     console.error(e);
-    showToast("Suppression impossible.");
+    showToast("Suppression impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -195,7 +195,7 @@ async function basculerLike(id, ownerId, titre) {
     render();
   } catch (e) {
     console.error(e);
-    showToast("Action impossible.");
+    showToast("Action impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
