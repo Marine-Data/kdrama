@@ -86,6 +86,26 @@ export function switchAuthScreen(screen) {
   setState({ authScreen: screen, authError: null, authForm: { email: "", password: "", pseudo: "" } });
 }
 
+// Renvoie le mail de confirmation à l'adresse saisie (filet de sécurité de l'inscription).
+export async function handleResendConfirmation() {
+  const email = (state.authForm.email || "").trim();
+  if (!email) {
+    setState({ authError: "Saisis ton email ci-dessus, puis clique à nouveau." });
+    return;
+  }
+  try {
+    const { error } = await sb.auth.resend({ type: "signup", email });
+    if (error) throw error;
+    showToast("Nouveau mail envoyé. Regarde aussi dans les spams.", 6000);
+  } catch (e) {
+    console.error(e);
+    const trop = e.code === "over_email_send_rate_limit" || e.code === "over_request_rate_limit";
+    setState({ authError: trop
+      ? "Un mail vient d’être envoyé il y a peu : attends quelques minutes avant de réessayer."
+      : "Impossible de renvoyer le mail pour le moment." });
+  }
+}
+
 export async function handleSignup() {
   const { email, password, pseudo } = state.authForm;
   if (!email.trim() || !password.trim() || !pseudo.trim()) {
@@ -329,6 +349,7 @@ export function renderAuthModal() {
           <label class="auth-label">Mot de passe
             <input id="auth-password" type="password" value="${esc(f.password)}" placeholder="Ton mot de passe" autocomplete="${isSignup ? "new-password" : "current-password"}">
           </label>
+          ${!isSignup ? `<button type="button" id="authResendBtn" style="background:none; border:none; padding:4px 0; color:var(--blue-deep); font-size:12.5px; text-decoration:underline; text-align:left; cursor:pointer;">Je n’ai pas reçu le mail de confirmation</button>` : ""}
           ${isSignup ? `<label style="display:flex; gap:8px; align-items:flex-start; font-size:12.5px; color:var(--ink-soft);">
             <input type="checkbox" id="auth-accord" ${f.accord ? "checked" : ""} style="margin-top:2px; flex-shrink:0;">
             <span>J’ai 15 ans ou plus et j’accepte les <a href="./conditions.html" target="_blank" rel="noopener">conditions d’utilisation</a>.
@@ -365,6 +386,9 @@ export function attachAuthModalListeners() {
   if (pseudoInput) pseudoInput.addEventListener("input", (e) => { state.authForm.pseudo = e.target.value; });
   const accordInput = document.getElementById("auth-accord");
   if (accordInput) accordInput.addEventListener("change", (e) => { state.authForm.accord = e.target.checked; });
+
+  const resendBtn = document.getElementById("authResendBtn");
+  if (resendBtn) resendBtn.addEventListener("click", handleResendConfirmation);
 
   const submitBtn = document.getElementById("authSubmitBtn");
   if (submitBtn) {
