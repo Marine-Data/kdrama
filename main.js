@@ -254,10 +254,10 @@ export function setState(patch) {
 }
 
 let toastTimer = null;
-export function showToast(msg) {
+export function showToast(msg, duree = 2600) {
   setState({ toastMsg: msg });
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => setState({ toastMsg: null }), 2600);
+  toastTimer = setTimeout(() => setState({ toastMsg: null }), duree);
 }
 
 // Désactive un bouton et change son texte pendant l'exécution d'une
