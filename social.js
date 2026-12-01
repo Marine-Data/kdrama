@@ -269,7 +269,7 @@ export async function toggleLikeVisionnage(visionnageId, ownerId, titre) {
     render();
   } catch (e) {
     console.error(e);
-    showToast("Action impossible.");
+    showToast("Action impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -295,7 +295,7 @@ export async function toggleLikeAVoir(mesAVoirId, ownerId, titre) {
     render();
   } catch (e) {
     console.error(e);
-    showToast("Action impossible.");
+    showToast("Action impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -339,7 +339,7 @@ export async function toggleLikeTendances(profilId, titre) {
     render();
   } catch (e) {
     console.error(e);
-    showToast("Action impossible.");
+    showToast("Action impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -384,7 +384,7 @@ export async function toggleLikeValeurSure(profilId, personneId, titre) {
     render();
   } catch (e) {
     console.error(e);
-    showToast("Action impossible.");
+    showToast("Action impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -428,7 +428,7 @@ export async function toggleLikeJeu(kind, targetId, ownerId, titre) {
     render();
   } catch (e) {
     console.error(e);
-    showToast("Action impossible.");
+    showToast("Action impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -522,7 +522,7 @@ export async function publierCommentaireEntry() {
     }
   } catch (e) {
     console.error(e);
-    showToast("Publication impossible.");
+    showToast("Publication impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -1036,7 +1036,7 @@ export async function publierAvis() {
     render();
   } catch (e) {
     console.error(e);
-    showToast("Publication impossible.");
+    showToast("Publication impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -1049,7 +1049,7 @@ export async function supprimerAvis(avisId) {
     render();
   } catch (e) {
     console.error(e);
-    showToast("Suppression impossible.");
+    showToast("Suppression impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -1074,7 +1074,7 @@ export async function toggleLikeAvis(avisId, ownerId, titre) {
     render();
   } catch (e) {
     console.error(e);
-    showToast("Action impossible.");
+    showToast("Action impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -1100,7 +1100,7 @@ export async function toggleLikeCadeau(cadeauId, ownerId, titre) {
     render();
   } catch (e) {
     console.error(e);
-    showToast("Action impossible.");
+    showToast("Action impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
@@ -1129,7 +1129,7 @@ export async function toggleFollow(profilId) {
     render();
   } catch (e) {
     console.error(e);
-    showToast("Action impossible.");
+    showToast("Action impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 

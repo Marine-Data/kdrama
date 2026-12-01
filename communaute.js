@@ -219,7 +219,7 @@ export function renderFilView() {
     corps = `<div class="empty-state"><p>Tu ne suis encore personne : ton fil montrera ici l'activité de tes amies.</p>
       <button class="primary-btn" data-tab="abonnements" style="margin-top:6px;">Trouver des amies</button></div>`;
   } else if (!entrees.length) {
-    corps = `<div class="empty-state"><p>Aucune activité pour l'instant.</p></div>`;
+    corps = `<div class="empty-state"><p>Aucune activité pour l'instant. Note un drama ou ajoute-en un : ton fil s'animera avec les avis de tes amies.</p></div>`;
   } else {
     corps = entrees.map(carteHtml).join("");
   }

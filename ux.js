@@ -130,7 +130,7 @@ async function ajouterRapide() {
     if (a.chef && !etaitChef) celebrerChefDoeuvre(d.titre);
   } catch (e) {
     console.error(e);
-    showToast("Ajout impossible.");
+    showToast("Ajout impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 

@@ -281,7 +281,7 @@ export async function desactiverNotificationsPush() {
     render();
   } catch (e) {
     console.error(e);
-    showToast("Action impossible.");
+    showToast("Action impossible : vérifie ta connexion, puis réessaie.");
   }
 }
 
