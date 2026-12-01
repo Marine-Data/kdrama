@@ -1141,11 +1141,12 @@ export async function toggleFollow(profilId) {
     } else {
       const { error } = await sb.from("abonnements").insert([{ follower_id: uid, followed_id: profilId }]);
       if (error) throw error;
-      // Notifie la personne suivie. En upsert sur (follower_id,
-      // followed_id) : un réabonnement après désabonnement remet la
-      // même ligne à "non vue" plutôt que d'empiler un doublon.
+      // Notifie la personne suivie, une seule fois : en cas de réabonnement
+      // après un désabonnement, la notification existe déjà et on n'y touche
+      // pas (seule la personne suivie a le droit de la modifier, et ça évite
+      // les rafales d'alertes en cas d'abonnement / désabonnement répétés).
       const { error: errNotif } = await sb.from("notifications_abonnements")
-        .upsert({ follower_id: uid, followed_id: profilId, vue: false }, { onConflict: "follower_id,followed_id" });
+        .upsert({ follower_id: uid, followed_id: profilId, vue: false }, { onConflict: "follower_id,followed_id", ignoreDuplicates: true });
       if (errNotif) console.error("Erreur création notification abonnement", errNotif);
       showToast("Abonnement ajouté.");
     }

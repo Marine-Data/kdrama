@@ -79,7 +79,13 @@ export let state = {
   // ---- Auth ----
   session: null,
   profil: null,
-  authScreen: "login",
+  // Sur un téléphone où personne ne s'est jamais connecté, on ouvre directement l'inscription.
+  authScreen: (() => {
+    try {
+      const deja = localStorage.getItem("kdrama_deja_connecte") || Object.keys(localStorage).some((k) => k.startsWith("sb-") && k.endsWith("-auth-token"));
+      return deja ? "login" : "signup";
+    } catch (e) { return "login"; }
+  })(),
   authForm: { email: "", password: "", pseudo: "" },
   authError: null,
   authLoading: false,

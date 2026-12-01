@@ -28,6 +28,7 @@ export async function initAuth() {
     const { data } = await sb.auth.getSession();
     state.session = data.session || null;
     if (state.session) {
+      try { localStorage.setItem("kdrama_deja_connecte", "1"); } catch (e) { /* ignoré */ }
       await loadProfilCourant();
     }
   } catch (e) {
@@ -83,7 +84,7 @@ export function updateAuthForm(patch) {
 }
 
 export function switchAuthScreen(screen) {
-  setState({ authScreen: screen, authError: null, authForm: { email: "", password: "", pseudo: "" } });
+  setState({ authScreen: screen, authError: null, authErrorCode: null, authForm: { email: "", password: "", pseudo: "" } });
 }
 
 // Renvoie le mail de confirmation à l'adresse saisie (filet de sécurité de l'inscription).
@@ -141,12 +142,14 @@ export async function handleSignup() {
     // Si la confirmation email est activée sur le projet Supabase,
     // `data.session` sera null ici : il faut le signaler à l'utilisateur.
     if (!data.session) {
+      try { localStorage.setItem("kdrama_deja_connecte", "1"); } catch (e) { /* ignoré */ }
       showToast("Compte créé ! Un mail de confirmation vient de partir : regarde aussi dans les spams, puis connecte-toi.", 7000);
       setState({ authLoading: false, authScreen: "login" });
       return;
     }
 
     state.session = data.session;
+    try { localStorage.setItem("kdrama_deja_connecte", "1"); } catch (e) { /* ignoré */ }
     await loadProfilCourant();
     showToast(`Bienvenue, ${pseudo} !`);
     setState({ authLoading: false, showAuthModal: false });
@@ -191,21 +194,23 @@ export async function handleLogin() {
     });
     if (error) throw error;
     state.session = data.session;
+    try { localStorage.setItem("kdrama_deja_connecte", "1"); } catch (e) { /* ignoré */ }
     await loadProfilCourant();
-    setState({ authLoading: false, showAuthModal: false });
+    setState({ authLoading: false, showAuthModal: false, authErrorCode: null });
     showToast(`Content de te revoir${state.profil ? ", " + state.profil.pseudo : ""} !`);
   } catch (e) {
     console.error(e);
     const messagesParCode = {
-      invalid_credentials: "Email ou mot de passe incorrect.",
+      invalid_credentials: "Email ou mot de passe incorrect. Pas encore de compte ? Crée-le en quelques secondes.",
       email_not_confirmed: "Confirme ton email avant de te connecter (vérifie ta boîte mail).",
       user_banned: "Ce compte est temporairement suspendu.",
       over_request_rate_limit: "Trop de tentatives — réessaie dans quelques minutes.",
     };
     let msg = (e.code && messagesParCode[e.code])
-      || (e.message && e.message.toLowerCase().includes("invalid") ? "Email ou mot de passe incorrect." : null)
+      || (e.message && e.message.toLowerCase().includes("invalid") ? "Email ou mot de passe incorrect. Pas encore de compte ? Crée-le en quelques secondes." : null)
       || "Connexion impossible pour le moment — réessaie dans un instant.";
-    setState({ authLoading: false, authError: msg });
+    const identifiants = e.code === "invalid_credentials" || (e.message && e.message.toLowerCase().includes("invalid"));
+    setState({ authLoading: false, authError: msg, authErrorCode: identifiants ? "invalid_credentials" : null });
   }
 }
 
@@ -358,6 +363,7 @@ export function renderAuthModal() {
             Mes données sont traitées selon la <a href="./confidentialite.html" target="_blank" rel="noopener">politique de confidentialité</a>.</span>
           </label>` : ""}
           ${state.authError ? `<p style="color:var(--seal); font-size:12.5px; margin:0;">${esc(state.authError)}</p>` : ""}
+          ${!isSignup && state.authErrorCode === "invalid_credentials" ? `<button type="button" class="ghost-btn" id="authVersInscription" style="min-height:44px; font-weight:700;">Créer mon compte</button>` : ""}
         </div>
       </div>
       <div class="modal-footer">
@@ -389,6 +395,10 @@ export function attachAuthModalListeners() {
   const accordInput = document.getElementById("auth-accord");
   if (accordInput) accordInput.addEventListener("change", (e) => { state.authForm.accord = e.target.checked; });
 
+  // Identifiants refusés : on propose l'inscription en gardant l'email saisi.
+  document.getElementById("authVersInscription")?.addEventListener("click", () => {
+    setState({ authScreen: "signup", authError: null, authErrorCode: null, authForm: { ...state.authForm, password: "" } });
+  });
   const resendBtn = document.getElementById("authResendBtn");
   if (resendBtn) resendBtn.addEventListener("click", handleResendConfirmation);
 
