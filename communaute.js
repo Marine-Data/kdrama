@@ -35,7 +35,8 @@ export async function chargerFilEnrichi() {
     lire(sb.from("mes_visionnages")
       .select("id, user_id, drama_id, note, chef_doeuvre, created_at, profils(pseudo, avatar_url), dramas(titre, titre_kr, poster_url, annee)")
       .order("created_at", { ascending: false }).limit(200), "activitesVisionnages"),
-    lire(sb.from("mes_visionnages").select("id, user_id, drama_id, note, chef_doeuvre").limit(10000), "notesMembres"),
+    lire(sb.from("mes_visionnages").select("id, user_id, drama_id, note, chef_doeuvre, created_at").limit(10000), "notesMembres"),
+    lire(sb.from("drama_comments").select("id, drama_id, user_id, created_at").limit(10000), "dramaComments"),
     lire(sb.from("profils").select("id, pseudo, avatar_url").limit(1000), "membres"),
     lire(sb.from("avis_comments").select("id, avis_id"), "avisComments"),
     lire(sb.from("scores_quiz").select("user_id, score_total, date_quiz").gte("date_quiz", depuis.toISOString().slice(0, 10)), "scoresQuizSemaine"),
@@ -73,6 +74,31 @@ function entreesBrutes() {
 export function idsSuivis() {
   const uid = currentUserId();
   return new Set((state.abonnements || []).filter((a) => a.follower_id === uid).map((a) => a.followed_id));
+}
+
+// ---------- relances : une amie vient de terminer un drama que j'ai vu ----------
+const CLE_RELANCES_VUES = "kdrama_relances_vues_le";
+const RELANCE_MS = 14 * 24 * 3600 * 1000;
+function relancesVuesLe() {
+  try { return Number(localStorage.getItem(CLE_RELANCES_VUES) || 0); } catch (e) { return 0; }
+}
+export function relancesAmies() {
+  if (!isLoggedIn()) return [];
+  const uid = currentUserId();
+  const suivis = idsSuivis();
+  const mes = new Map((state.mesEntries || []).map((e) => [e.id, e]));
+  const limite = Date.now() - RELANCE_MS;
+  return (state.notesMembres || [])
+    .filter((n) => n.user_id !== uid && suivis.has(n.user_id) && mes.has(n.drama_id) && !estBloque(n.user_id)
+      && n.created_at && new Date(n.created_at).getTime() > limite)
+    .map((n) => ({ id: `relance-${n.id}`, date: n.created_at, n, moi: mes.get(n.drama_id) }));
+}
+export function relancesNonLues() {
+  const vu = relancesVuesLe();
+  return relancesAmies().filter((r) => new Date(r.date).getTime() > vu);
+}
+export function marquerRelancesVues() {
+  try { localStorage.setItem(CLE_RELANCES_VUES, String(Date.now())); } catch (e) { /* ignoré */ }
 }
 
 // Regroupe les ajouts « à voir » et les dramas vus d'une même personne, à la suite, sur 12 heures.

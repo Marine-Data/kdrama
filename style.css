@@ -977,3 +977,27 @@
 /* Fiche drama : en parler avec une amie */
 .fiche-note-groupe { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .fiche-parler { min-height: 44px; font-size: 13px; }
+
+/* ---- Amies sur les cartes du carnet ---- */
+.amies-carte { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; min-height: 36px; padding: 4px 10px 4px 4px; border: 1.5px solid var(--line, #c9d8ec); border-radius: 999px; background: rgba(255,255,255,.7); color: var(--ink, #2b3a55); font-size: 12.5px; cursor: pointer; max-width: 100%; }
+.amies-pastilles { display: inline-flex; }
+.amie-pastille { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; overflow: hidden; background: #f3c1c0; display: inline-flex; align-items: center; justify-content: center; }
+.amie-pastille + .amie-pastille { margin-left: -8px; }
+.amie-pastille img { width: 100%; height: 100%; object-fit: cover; }
+.amie-initiale { font-size: 11px; font-weight: 700; color: #2b3a55; }
+.amies-resume { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.amies-bulle { color: var(--seal, #e07a96); font-weight: 700; }
+.bouton-conversation { font-weight: 700; }
+
+/* ---- Vous deux : dramas en commun ---- */
+.vd-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.vd-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 0; border-bottom: 1px solid var(--line, #d7e2f0); }
+.vd-titre { flex: 1 1 100%; font-weight: 700; color: var(--ink, #2b3a55); }
+.vd-notes { display: inline-flex; flex-wrap: wrap; gap: 10px; font-size: 13px; color: var(--ink-soft, #4a5a75); flex: 1; }
+.vd-desaccord { color: #b2325a; font-weight: 700; }
+.vd-parler { min-height: 44px; font-weight: 700; color: var(--blue-deep, #3f5f96); }
+.vd-acteurs { display: flex; flex-wrap: wrap; gap: 6px; }
+.vd-acteur { padding: 5px 10px; border-radius: 999px; background: var(--celadon-soft, #e3f2ef); font-size: 13px; color: var(--ink, #2b3a55); }
+.drama-card .amies-carte { display: inline-flex; flex-direction: row; flex-wrap: nowrap; width: auto; height: auto; white-space: nowrap; }
+.drama-card .amies-carte > span { display: inline-flex; align-items: center; flex: 0 0 auto; }
+.drama-card .amies-carte > .amies-resume { flex: 0 1 auto; min-width: 0; }
