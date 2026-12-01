@@ -121,7 +121,7 @@ export async function handleSignup() {
     // Si la confirmation email est activée sur le projet Supabase,
     // `data.session` sera null ici : il faut le signaler à l'utilisateur.
     if (!data.session) {
-      showToast("Compte créé ! Vérifie ta boîte mail pour confirmer ton inscription.");
+      showToast("Compte créé ! Un mail de confirmation vient de partir : regarde aussi dans les spams, puis connecte-toi.", 7000);
       setState({ authLoading: false, authScreen: "login" });
       return;
     }

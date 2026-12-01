@@ -1426,7 +1426,7 @@ export function renderAVoirView() {
   }
 
   if (liste.length === 0) {
-    html += `<div class="empty-state"><p>${connecte ? "Ta liste à voir est vide pour l'instant." : "Aucune suggestion dans le catalogue pour l'instant."}</p></div>`;
+    html += `<div class="empty-state"><p>${connecte ? "Ta liste à voir est vide. Ajoute un drama avec le sceau + en bas de l'écran, ou marque-le depuis le catalogue." : "Aucune suggestion dans le catalogue pour l'instant."}</p></div>`;
   }
 
   const listeTriee = connecte && state.aVoirTri === "amies"
