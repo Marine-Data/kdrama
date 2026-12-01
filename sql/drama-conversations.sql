@@ -21,3 +21,8 @@ create policy "Un membre écrit dans une conversation en son nom" on public.dram
   for insert to authenticated with check (auth.uid() = user_id);
 create policy "Un membre supprime son propre message de conversation" on public.drama_comments
   for delete to authenticated using (auth.uid() = user_id);
+
+-- Les notifications de conversation utilisent le type « drama ».
+alter table public.notifications_interactions drop constraint notifications_interactions_target_kind_check;
+alter table public.notifications_interactions add constraint notifications_interactions_target_kind_check
+  check (target_kind = any (array['visionnage','a_voir','tendances','valeurs_sures','avis','tierlist','cadeau','quiz','ost','impression','drama']));

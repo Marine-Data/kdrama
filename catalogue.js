@@ -647,7 +647,7 @@ export async function saveAVoirDraft() {
     const { error: errLien } = await sb.from("mes_a_voir").upsert({
       user_id: currentUserId(),
       a_voir_id: aVoirId,
-    }, { onConflict: "user_id,a_voir_id" });
+    }, { onConflict: "user_id,a_voir_id", ignoreDuplicates: true });
     if (errLien) throw errLien;
 
     showToast(state.editingAVoirId ? "Modifications enregistrées." : "Ajouté à ta liste à voir.");
@@ -1803,7 +1803,7 @@ export async function ajouterAVoirDepuisCatalogue(dramaId) {
       aVoir = data;
       state.aVoirCatalogue = [...(state.aVoirCatalogue || []), data];
     }
-    const { error } = await sb.from("mes_a_voir").upsert({ user_id: currentUserId(), a_voir_id: aVoir.id }, { onConflict: "user_id,a_voir_id" });
+    const { error } = await sb.from("mes_a_voir").upsert({ user_id: currentUserId(), a_voir_id: aVoir.id }, { onConflict: "user_id,a_voir_id", ignoreDuplicates: true });
     if (error) throw error;
     await chargerMesAVoir();
     showToast(`📌 ${d.titre} ajouté à ta liste à voir.`);
