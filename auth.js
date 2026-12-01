@@ -342,12 +342,14 @@ export function renderAuthModal() {
         <div style="display:flex; flex-direction:column; gap:11px;">
           ${isSignup ? `<label class="auth-label">Pseudo
             <input id="auth-pseudo" value="${esc(f.pseudo)}" placeholder="ex. dramaqueen92" autocomplete="username">
+            <small style="font-size:12px; color:var(--ink-soft); font-weight:400;">3 à 20 caractères : lettres, chiffres, _ ou -</small>
           </label>` : ""}
           <label class="auth-label">Email
             <input id="auth-email" type="email" value="${esc(f.email)}" placeholder="toi@exemple.com" autocomplete="email">
           </label>
           <label class="auth-label">Mot de passe
             <input id="auth-password" type="password" value="${esc(f.password)}" placeholder="Ton mot de passe" autocomplete="${isSignup ? "new-password" : "current-password"}">
+            ${isSignup ? `<small style="font-size:12px; color:var(--ink-soft); font-weight:400;">6 caractères minimum</small>` : ""}
           </label>
           ${!isSignup ? `<button type="button" id="authResendBtn" style="background:none; border:none; padding:4px 0; color:var(--blue-deep); font-size:12.5px; text-decoration:underline; text-align:left; cursor:pointer;">Je n’ai pas reçu le mail de confirmation</button>` : ""}
           ${isSignup ? `<label style="display:flex; gap:8px; align-items:flex-start; font-size:12.5px; color:var(--ink-soft);">
