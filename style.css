@@ -1092,3 +1092,45 @@
 .recap-vide { text-align: center; color: var(--ink-soft, #4a5a75); padding: 20px 0; }
 .recap-partager { width: 100%; min-height: 48px; background: #c74b6d; }
 .reactions.lecture .reaction { cursor: default; }
+
+/* ---- Tendances : que regarder ensuite ---- */
+.tp-premier { padding: 14px; border: 2px solid var(--ink, #2b3a55); border-radius: 3px; background: #fff; box-shadow: 3px 3px 0 var(--celadon, #6fb8b0); display: flex; flex-direction: column; gap: 6px; }
+.tp-titre { margin: 0; font-size: 17px; font-weight: 700; color: var(--ink, #2b3a55); cursor: pointer; }
+.tp-badge { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: var(--celadon-soft, #e3f2ef); font-size: 11px; font-weight: 700; color: #2f6f68; vertical-align: middle; }
+.tp-raison { margin: 0; font-size: 13px; color: var(--ink-soft, #4a5a75); line-height: 1.4; }
+.tp-action { align-self: flex-start; min-height: 44px; font-weight: 700; }
+.tp-autre { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line, #d7e2f0); }
+.tp-autre .tp-action { align-self: center; flex: 0 0 auto; }
+.tp-titre-petit { margin: 0 0 2px; font-size: 15px; font-weight: 700; color: var(--ink, #2b3a55); cursor: pointer; }
+
+/* ---- Tendances : tes goûts évoluent ---- */
+.tp-evolution-ligne { margin: 0; padding: 8px 0 8px 14px; border-left: 3px solid var(--seal, #e07a96); font-size: 14px; line-height: 1.45; color: var(--ink, #2b3a55); }
+.tp-evolution-ligne + .tp-evolution-ligne { margin-top: 6px; }
+
+/* ---- Tendances : ton année en saisons ---- */
+.saisons-entete { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.saisons-annees { display: flex; gap: 6px; }
+.saisons-annees button { min-height: 36px; padding: 0 10px; border: 1.5px solid var(--line, #c9d8ec); border-radius: 999px; background: #fff; font-family: inherit; font-size: 13px; color: var(--ink, #2b3a55); cursor: pointer; }
+.saisons-annees button.active { border-color: var(--ink, #2b3a55); font-weight: 700; }
+.saisons-grille { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.saison-case { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 76px; padding: 8px 4px 6px; border: 1.5px solid var(--line, #d7e2f0); border-radius: 10px; background: #f6f9fd; font-family: inherit; color: var(--ink-soft, #4a5a75); cursor: default; }
+.saison-case .saison-motif { width: 26px; height: 26px; opacity: .3; }
+.saison-case.pleine { cursor: pointer; background: rgba(224, 122, 150, calc(var(--intensite, 0) * .35)); border-color: rgba(224, 122, 150, calc(.25 + var(--intensite, 0) * .6)); color: var(--ink, #2b3a55); }
+.saison-case.pleine .saison-motif { opacity: 1; }
+.saison-case.ouverte { box-shadow: 0 0 0 2px var(--ink, #2b3a55); }
+.saison-mois { font-size: 12px; font-weight: 600; }
+.saison-nb { font-family: 'Press Start 2P', cursive; font-size: 11px; min-height: 12px; }
+.saison-detail { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #fff; border: 1px solid var(--line, #d7e2f0); }
+.saison-detail-titre { margin: 0 0 6px; font-weight: 700; font-size: 13px; color: var(--blue-deep, #3f5f96); text-transform: capitalize; }
+.saison-detail-ligne { display: flex; justify-content: space-between; gap: 10px; margin: 0; padding: 6px 0; font-size: 14px; cursor: pointer; border-top: 1px solid var(--line, #eef2f8); }
+
+/* ---- Tendances : face à une amie ---- */
+.tp-amies { display: flex; flex-wrap: wrap; gap: 6px; }
+.tp-amies button { min-height: 40px; padding: 0 14px; border: 1.5px solid var(--line, #c9d8ec); border-radius: 999px; background: #fff; font-family: inherit; font-size: 14px; color: var(--ink, #2b3a55); cursor: pointer; }
+.tp-amies button.active { border-color: var(--seal, #e07a96); background: var(--seal-soft, #fbe3ea); font-weight: 700; }
+.tp-duel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0 6px; }
+.tp-duel-case { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; border-radius: 12px; background: var(--celadon-soft, #e3f2ef); text-align: center; }
+.tp-duel-case:nth-child(2) { background: var(--seal-soft, #fbe3ea); }
+.tp-duel-case .v { font-family: 'Press Start 2P', cursive; font-size: 16px; color: var(--blue-deep, #3f5f96); }
+.tp-duel-case .l { font-size: 12px; color: var(--ink-soft, #4a5a75); font-weight: 600; }
+.tp-face-ligne { margin: 6px 0; font-size: 14px; line-height: 1.45; color: var(--ink, #2b3a55); }

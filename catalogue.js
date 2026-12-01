@@ -14,6 +14,7 @@ import { celebrerChefDoeuvre } from './eventail.js';
 import { BUCKET_AVATARS, cheminAvatar, valeurAvatar } from './avatars.js';
 import { idsSuivis, nouveauxMessagesConversation } from './communaute.js';
 import { progressionsAmiesHtml, reactionsHtml, boutonRecapHtml } from './ensemble.js';
+import { tendancesPlusHtml } from './tendances-plus.js';
 import { journalHtml, proposerImpression, rappelImpressionsHtml, estSpoiler } from './impressions.js';
 import { EVENTAIL_MINI } from './icones.js';
 
@@ -1206,7 +1207,7 @@ export function renderTrendsView() {
     det.append(resume, ...sec.childNodes);
     sec.replaceWith(det);
   });
-  return `<div class="trends-wrap">${recap}${resumeTendancesHtml(phrase)}<p class="profil-mini-titre tr-repli-titre">Tout explorer</p><div class="tr-repli-liste">${boite.innerHTML}</div></div>`;
+  return `<div class="trends-wrap">${recap}${resumeTendancesHtml(phrase)}${tendancesPlusHtml(trends, state.mesEntries)}<p class="profil-mini-titre tr-repli-titre">Tout explorer</p><div class="tr-repli-liste">${boite.innerHTML}</div></div>`;
 }
 
 function resumeTendancesHtml(phrase) {

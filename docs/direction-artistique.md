@@ -28,6 +28,7 @@ KDRAMAtic mêle deux univers : le carnet rétro en pixels (titres en Press Start
 | Profil d'une amie, « Vous deux » | Col de hanbok croisé, jade et liseré blanc : là où vos goûts se croisent | `images/col-croise.svg` |
 | « Vous deux » sans drama en commun | Aube sur la mer, une épée plantée seule dans le sable mouillé, ruban blanc à la garde, reflet (scène de My Dearest, sans personnage) | `images/aube-mer.svg` |
 | Nouveautés (lanterne, notifications, messages des amies) | Fleur de cerisier rose, pétales à encoche ; sur la lanterne, le chiffre dans son cœur blanc | `images/cerisier.svg`, `images/cerisier-badge.svg` |
+| Tendances, « Ton année en saisons » | Un motif par saison sur chaque mois : prunier (hiver), cerisier (printemps), lotus (été), érable (automne) ; la case se teinte de rose selon le nombre de dramas | `images/saison-*.svg` |
 
 ## Boutons et menus
 
