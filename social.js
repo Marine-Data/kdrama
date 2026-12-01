@@ -722,7 +722,7 @@ export function fermerEnviesAbonnes() {
 export async function piocherEnvieAbonne(aVoirId) {
   if (!isLoggedIn()) return;
   try {
-    const { error } = await sb.from("mes_a_voir").upsert({ user_id: currentUserId(), a_voir_id: aVoirId }, { onConflict: "user_id,a_voir_id" });
+    const { error } = await sb.from("mes_a_voir").upsert({ user_id: currentUserId(), a_voir_id: aVoirId }, { onConflict: "user_id,a_voir_id", ignoreDuplicates: true });
     if (error) throw error;
     await chargerMesAVoir();
     setState({
@@ -951,7 +951,7 @@ export async function marquerSuggestionsVues() {
 export async function ajouterDepuisSuggestion(suggestion) {
   if (!suggestion.a_voir) return;
   try {
-    const { error } = await sb.from("mes_a_voir").upsert({ user_id: currentUserId(), a_voir_id: suggestion.a_voir.id }, { onConflict: "user_id,a_voir_id" });
+    const { error } = await sb.from("mes_a_voir").upsert({ user_id: currentUserId(), a_voir_id: suggestion.a_voir.id }, { onConflict: "user_id,a_voir_id", ignoreDuplicates: true });
     if (error) throw error;
     await chargerMesAVoir();
     showToast(`"${suggestion.a_voir.titre}" ajouté à ta liste à voir !`);
@@ -1869,7 +1869,7 @@ export async function ajouterAMaListeDepuisDrama(dramaId) {
       aVoirId = data.id;
       state.aVoirCatalogue = [...(state.aVoirCatalogue || []), data];
     }
-    const { error: e2 } = await sb.from("mes_a_voir").upsert({ user_id: currentUserId(), a_voir_id: aVoirId }, { onConflict: "user_id,a_voir_id" });
+    const { error: e2 } = await sb.from("mes_a_voir").upsert({ user_id: currentUserId(), a_voir_id: aVoirId }, { onConflict: "user_id,a_voir_id", ignoreDuplicates: true });
     if (e2) throw e2;
     await chargerMesAVoir();
     showToast(`« ${dr.titre} » ajouté à ta liste à voir !`);
