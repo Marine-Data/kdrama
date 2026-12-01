@@ -24,6 +24,7 @@ KDRAMAtic mêle deux univers : le carnet rétro en pixels (titres en Press Start
 | Liste vide | Branche de prunier avec un petit oiseau | `images/branche-oiseau.svg` |
 | Un drama devient chef-d'œuvre | Grand éventail de papier qui se déplie (prunier, soleil rouge, nuages, paillettes d'or), pétales qui tombent | `images/eventail.svg`, `eventail.js` |
 | Notifications | Lanterne de papier sur son poteau : éteinte quand tout est lu, allumée et vacillante quand il y a du nouveau | `LANTERNE_SVG` dans `main.js` |
+| Conversation entre amies sur un drama | Ciel rose pâle à la lumière chaude, bord de toit de hanok ; la première neige tombe une fois quand personne n'a encore écrit (scène de My Dearest) | `images/conversation-toit.svg` |
 
 ## Boutons et menus
 

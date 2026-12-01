@@ -873,6 +873,7 @@ function renderEntryCommentModal() {
   const m = state.entryCommentModal;
   if (!m) return "";
   const comments = (m.comments || []).filter((c) => !estBloque(c.user_id));
+  if (m.kind === "drama") return renderConversationDrama(m, comments);
   return `<div class="modal-overlay" id="entryCommentOverlay">
     <div class="modal-sheet" id="entryCommentSheet">
       <div class="modal-handle"></div>
@@ -896,6 +897,71 @@ function renderEntryCommentModal() {
             ${boutonModeration(`commentaire:${m.kind}`, c.id, c.user_id, c.contenu)}
           </div>`).join("")}
       </div>
+    </div>
+  </div>`;
+}
+
+// ---- conversation partagée d'un drama : le toit et la première neige ----
+const FLOCONS = [[34,8,5,.2,14],[78,0,3,1.4,8],[112,20,6,.7,18],[150,4,4,2.3,6],[196,14,3,.1,12],[232,2,5,1.9,16],
+  [268,22,4,3.1,10],[300,6,6,1,20],[338,16,3,2.7,7],[362,0,4,.5,12],[58,30,4,3.6,9],[250,34,5,4.2,15]];
+function renderConversationDrama(m, comments) {
+  const uid = currentUserId();
+  const vide = !m.loadingComments && comments.length === 0;
+  const fmt = (v) => (v === null || v === undefined || v === "" ? null : fmtNote(v));
+  const moi = (state.mesEntries || []).find((e) => e.id === m.targetId);
+  const suivis = new Set((state.abonnements || []).filter((a) => a.follower_id === uid).map((a) => a.followed_id));
+  const pseudos = new Map((state.membres || []).map((p) => [p.id, p.pseudo]));
+  const amies = (state.notesMembres || []).filter((n) => n.drama_id === m.targetId && suivis.has(n.user_id));
+  const vuPar = [
+    ...(moi ? [`toi${fmt(moi.note) ? ` (${esc(fmt(moi.note))})` : ""}`] : []),
+    ...amies.map((n) => `${esc(pseudos.get(n.user_id) || "une amie")}${fmt(n.note) ? ` (${esc(fmt(n.note))})` : ""}`),
+  ];
+  const quand = (d) => {
+    if (!d) return "";
+    const date = new Date(d);
+    const jours = Math.floor((Date.now() - date.getTime()) / 864e5);
+    if (jours < 1 && new Date().toDateString() === date.toDateString()) return date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    if (jours < 2) return "hier";
+    return date.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  };
+  const messages = comments.slice().reverse(); // les plus anciens en haut, comme une conversation
+  const flocons = FLOCONS.map(([x, y, t, delai, derive]) =>
+    `<span class="flocon ${vide ? "tombe" : ""}" style="left:${x}px; top:${vide ? y : y + 30 + (x % 50)}px; width:${t}px; height:${t}px; animation-delay:${delai}s; --derive:${derive}px;"></span>`).join("");
+  return `<div class="modal-overlay" id="entryCommentOverlay">
+    <div class="modal-sheet conversation-sheet" id="entryCommentSheet">
+      <div class="conversation-ciel ${vide ? "" : "compact"}" aria-hidden="true">
+        <img src="./images/conversation-toit.svg" alt="">
+        ${flocons}
+        <div class="modal-handle"></div>
+      </div>
+      <button class="icon-btn conversation-fermer" id="entryCommentClose" aria-label="Fermer">✕</button>
+      <div class="conversation-titre">
+        <p class="conversation-surtitre">Entre amies</p>
+        <h3>${esc(m.titre)}</h3>
+        ${vuPar.length ? `<p class="conversation-vu">Vu par ${vuPar.join(", ").replace(/, ([^,]*)$/, " et $1")}</p>` : ""}
+      </div>
+      <div class="modal-body conversation-corps">
+        ${m.loadingComments ? `<p class="tr-note">Chargement…</p>` : vide ? `<div class="conversation-vide">
+          <p class="conversation-vide-titre">La première neige tombe.</p>
+          <p>Personne n'a encore écrit. Lance la conversation : tes amies qui l'ont vu seront prévenues.</p>
+        </div>` : messages.map((c) => {
+          const mien = c.user_id === uid;
+          const nom = mien ? "Toi" : esc(c.profils ? c.profils.pseudo : "Quelqu'un");
+          return `<div class="bulle-ligne ${mien ? "mienne" : ""}">
+            ${mien ? "" : c.profils && c.profils.avatar_url ? `<img src="${esc(c.profils.avatar_url)}" class="bulle-avatar" alt="">` : `<span class="bulle-avatar bulle-initiale">${esc((c.profils?.pseudo || "?").charAt(0).toUpperCase())}</span>`}
+            <div class="bulle-bloc">
+              <span class="bulle-auteur">${nom}${c.created_at ? ` · ${esc(quand(c.created_at))}` : ""}</span>
+              <p class="bulle">${esc(c.contenu)}</p>
+            </div>
+            ${mien ? "" : boutonModeration(`commentaire:${m.kind}`, c.id, c.user_id, c.contenu)}
+          </div>`;
+        }).join("")}
+      </div>
+      ${isLoggedIn() ? `<div class="conversation-saisie">
+        <label for="entry-comment-input" class="sr-only">Message</label>
+        <input id="entry-comment-input" value="${esc(m.draft)}" placeholder="Écrire à tes amies…" maxlength="1000">
+        <button class="primary-btn conversation-envoyer" id="entryCommentSubmitBtn">Envoyer</button>
+      </div>` : `<p class="tr-note" style="padding:0 18px 18px;">Connecte-toi pour écrire.</p>`}
     </div>
   </div>`;
 }

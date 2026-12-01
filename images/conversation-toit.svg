@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 210" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4d6cf"/>
+      <stop offset=".55" stop-color="#eadfe6"/>
+      <stop offset="1" stop-color="#dceaf8"/>
+    </linearGradient>
+    <radialGradient id="lueur" cx="0.22" cy="0.18" r="0.55">
+      <stop offset="0" stop-color="#fff4dc" stop-opacity=".95"/>
+      <stop offset=".45" stop-color="#f8dcc4" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#f8dcc4" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tuiles" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7d8ea6"/>
+      <stop offset="1" stop-color="#55657d"/>
+    </linearGradient>
+  </defs>
+  <rect width="390" height="210" fill="url(#ciel)"/>
+  <rect width="390" height="210" fill="url(#lueur)"/>
+  <path d="M0 150c40-6 80-8 120-5 30 2 60 9 90 9 60 0 120-7 180-5v61H0z" fill="#c9d3e3" opacity=".45"/>
+  <path d="M150 58c40 14 95 22 160 22 30 0 55-3 80-8v30c-34 8-70 12-108 12-60 0-110-10-148-26-9-4-12-12 4-30z" fill="url(#tuiles)"/>
+  <path d="M150 58c-8-6-14-14-15-24 6 8 13 14 22 18z" fill="#55657d"/>
+  <g stroke="#a9b6c9" stroke-width="1" opacity=".8">
+    <path d="M175 72l-6 26M200 78l-5 27M225 82l-4 27M250 85l-3 27M275 86l-2 27M300 86l-1 27M325 85v27M350 83l1 27M375 80l2 27"/>
+  </g>
+  <path d="M144 86c45 22 100 32 160 32 32 0 60-3 86-9" fill="none" stroke="#f4efe6" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 9"/>
+  <path d="M150 92c44 20 98 29 156 29 30 0 58-3 84-8v8c-26 6-54 9-84 9-60 0-114-10-160-31z" fill="#9a7552"/>
+  <path d="M170 104v14M215 113v14M260 118v14M305 121v14M350 119v14" stroke="#7a5a3e" stroke-width="5"/>
+</svg>
