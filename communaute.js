@@ -76,6 +76,22 @@ export function idsSuivis() {
   return new Set((state.abonnements || []).filter((a) => a.follower_id === uid).map((a) => a.followed_id));
 }
 
+// ---------- conversations : derniers messages vus, par drama (sur ce téléphone) ----------
+const CLE_CONVERSATIONS_VUES = "kdrama_conversations_vues";
+function conversationsVues() {
+  try { return JSON.parse(localStorage.getItem(CLE_CONVERSATIONS_VUES) || "{}") || {}; } catch (e) { return {}; }
+}
+export function marquerConversationVue(dramaId) {
+  try { const v = conversationsVues(); v[dramaId] = Date.now(); localStorage.setItem(CLE_CONVERSATIONS_VUES, JSON.stringify(v)); } catch (e) { /* ignoré */ }
+}
+// Messages des amies arrivés depuis ma dernière ouverture de la conversation.
+export function nouveauxMessagesConversation(dramaId) {
+  const uid = currentUserId(); const suivis = idsSuivis();
+  const vu = conversationsVues()[dramaId] || 0;
+  return (state.dramaComments || []).filter((c) => c.drama_id === dramaId && c.user_id !== uid && suivis.has(c.user_id)
+    && new Date(c.created_at).getTime() > vu).length;
+}
+
 // ---------- relances : une amie vient de terminer un drama que j'ai vu ----------
 const CLE_RELANCES_VUES = "kdrama_relances_vues_le";
 const RELANCE_MS = 14 * 24 * 3600 * 1000;

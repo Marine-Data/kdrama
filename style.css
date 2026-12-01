@@ -979,7 +979,7 @@
 .fiche-parler { min-height: 44px; font-size: 13px; }
 
 /* ---- Amies sur les cartes du carnet ---- */
-.amies-carte { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; min-height: 36px; padding: 4px 10px 4px 4px; border: 1.5px solid var(--line, #c9d8ec); border-radius: 999px; background: rgba(255,255,255,.7); color: var(--ink, #2b3a55); font-size: 12.5px; cursor: pointer; max-width: 100%; }
+.amies-vu-par { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; min-height: 36px; padding: 4px 10px 4px 4px; border: 1.5px solid var(--line, #c9d8ec); border-radius: 999px; background: rgba(255,255,255,.7); color: var(--ink, #2b3a55); font-size: 12.5px; cursor: pointer; max-width: 100%; }
 .amies-pastilles { display: inline-flex; }
 .amie-pastille { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; overflow: hidden; background: #f3c1c0; display: inline-flex; align-items: center; justify-content: center; }
 .amie-pastille + .amie-pastille { margin-left: -8px; }
@@ -998,9 +998,9 @@
 .vd-parler { min-height: 44px; font-weight: 700; color: var(--blue-deep, #3f5f96); }
 .vd-acteurs { display: flex; flex-wrap: wrap; gap: 6px; }
 .vd-acteur { padding: 5px 10px; border-radius: 999px; background: var(--celadon-soft, #e3f2ef); font-size: 13px; color: var(--ink, #2b3a55); }
-.drama-card .amies-carte { display: inline-flex; flex-direction: row; flex-wrap: nowrap; width: auto; height: auto; white-space: nowrap; }
-.drama-card .amies-carte > span { display: inline-flex; align-items: center; flex: 0 0 auto; }
-.drama-card .amies-carte > .amies-resume { flex: 0 1 auto; min-width: 0; }
+.drama-card .amies-vu-par { display: inline-flex; flex-direction: row; flex-wrap: nowrap; width: auto; height: auto; white-space: nowrap; }
+.drama-card .amies-vu-par > span { display: inline-flex; align-items: center; flex: 0 0 auto; }
+.drama-card .amies-vu-par > .amies-resume { flex: 0 1 auto; min-width: 0; }
 
 /* ---- Conversation entre amies : le toit et la première neige ---- */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
@@ -1034,3 +1034,21 @@
 .conversation-saisie { display: flex; gap: 10px; padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #c4d5ea; background: #e6f0fa; flex: 0 0 auto; }
 .conversation-saisie input { flex: 1; min-width: 0; height: 48px; box-sizing: border-box; border: 2px solid #b9cde6; border-radius: 3px; padding: 0 12px; font-size: 16px; font-family: inherit; background: #fff; color: var(--ink, #2b3a55); }
 .conversation-envoyer { height: 48px; flex: 0 0 auto; background: #c74b6d; }
+
+/* ---- L'ornement rouge de la coiffe : nouveautés ---- */
+.notif-badge { top: -9px; right: -12px; min-width: 30px; height: 19px; padding: 3px 0 0; border-radius: 0; background: url("images/ornement-vide.svg") center / contain no-repeat; text-shadow: 0 1px 1px rgba(120,20,20,.4); }
+.notif-item.nouveau { position: relative; background: var(--paper-raised); }
+.notif-item.nouveau::after { content: ""; position: absolute; right: 10px; top: -8px; width: 24px; height: 16px; background: url("images/ornement.svg") center / contain no-repeat; }
+.amies-nouveaux { display: inline-flex; align-items: center; gap: 5px; color: #b2325a; }
+.ornement-mini { width: 20px; height: 13px; }
+
+/* ---- Vous deux : le col croisé, l'aube sur la mer ---- */
+.vd-entete { position: relative; height: 92px; margin: -4px -4px 14px; background: #f1f7fd; border-bottom: 1px solid var(--line, #d7e2f0); border-radius: 10px 10px 0 0; overflow: hidden; }
+.vd-col { position: absolute; right: 0; top: 0; width: 200px; height: 92px; }
+.vd-entete-titre { position: absolute; left: 14px; top: 16px; margin: 0; font-family: 'Press Start 2P', cursive; font-size: 12px; color: var(--blue-deep, #3f5f96); }
+.vd-entete-sous { position: absolute; left: 14px; top: 40px; margin: 0; max-width: 150px; font-size: 12.5px; line-height: 1.35; color: var(--ink-soft, #4a5a75); }
+.vd-aube { display: block; width: calc(100% + 8px); margin: -14px -4px 0; height: auto; aspect-ratio: 358 / 200; object-fit: cover; }
+.vd-vide-texte { text-align: center; padding: 14px 8px 4px; color: var(--ink-soft, #4a5a75); font-size: 14px; line-height: 1.5; }
+.vd-vide-texte p { margin: 0 0 6px; }
+.vd-vide-titre { font-size: 16px; font-weight: 600; color: var(--ink, #2b3a55); }
+.drama-card .amies-vu-par img.ornement-mini { width: 20px; height: 13px; flex: 0 0 20px; border: 0; border-radius: 0; box-shadow: none; object-fit: contain; }
