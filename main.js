@@ -1,3 +1,4 @@
+import { accueilDejaVu, renderAccueil } from "./onboarding.js";
 import { renderDeezerMiniPlayer, loadOstLeaderboard, attachDeezerListeners, renderOstView, attachOstListeners, toggleDeezerMiniPlayer } from './ost.js';
 import { surveillerAvatars } from './avatars.js';
 import { renderImpressionComposer, renderBulleImpression, attachImpressionListeners } from './impressions.js';
@@ -1080,6 +1081,10 @@ export function render() {
       <p>Ouverture du carnet…</p>
       <div class="squelette-liste">${'<div class="squelette-carte"><span class="squelette-affiche"></span><span class="squelette-lignes"><i></i><i></i></span></div>'.repeat(4)}</div>
     </div>`;
+    return;
+  }
+  if (!accueilDejaVu()) {
+    renderAccueil(root);
     return;
   }
 
