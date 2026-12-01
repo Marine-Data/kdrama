@@ -1035,12 +1035,12 @@
 .conversation-saisie input { flex: 1; min-width: 0; height: 48px; box-sizing: border-box; border: 2px solid #b9cde6; border-radius: 3px; padding: 0 12px; font-size: 16px; font-family: inherit; background: #fff; color: var(--ink, #2b3a55); }
 .conversation-envoyer { height: 48px; flex: 0 0 auto; background: #c74b6d; }
 
-/* ---- L'ornement rouge de la coiffe : nouveautés ---- */
-.notif-badge { top: -9px; right: -12px; min-width: 30px; height: 19px; padding: 3px 0 0; border-radius: 0; background: url("images/ornement-vide.svg") center / contain no-repeat; text-shadow: 0 1px 1px rgba(120,20,20,.4); }
+/* ---- La fleur de cerisier : nouveautés ---- */
+.notif-badge { top: -12px; right: -14px; min-width: 32px; height: 32px; padding: 0; border-radius: 0; background: url("images/cerisier-badge.svg") center / contain no-repeat; color: #9b2a4c; font-size: 11px; font-weight: 800; }
 .notif-item.nouveau { position: relative; background: var(--paper-raised); }
-.notif-item.nouveau::after { content: ""; position: absolute; right: 10px; top: -8px; width: 24px; height: 16px; background: url("images/ornement.svg") center / contain no-repeat; }
+.notif-item.nouveau::after { content: ""; position: absolute; right: 8px; top: -12px; width: 26px; height: 26px; background: url("images/cerisier.svg") center / contain no-repeat; }
 .amies-nouveaux { display: inline-flex; align-items: center; gap: 5px; color: #b2325a; }
-.ornement-mini { width: 20px; height: 13px; }
+.ornement-mini { width: 18px; height: 18px; }
 
 /* ---- Vous deux : le col croisé, l'aube sur la mer ---- */
 .vd-entete { position: relative; height: 92px; margin: -4px -4px 14px; background: #f1f7fd; border-bottom: 1px solid var(--line, #d7e2f0); border-radius: 10px 10px 0 0; overflow: hidden; }
@@ -1051,4 +1051,4 @@
 .vd-vide-texte { text-align: center; padding: 14px 8px 4px; color: var(--ink-soft, #4a5a75); font-size: 14px; line-height: 1.5; }
 .vd-vide-texte p { margin: 0 0 6px; }
 .vd-vide-titre { font-size: 16px; font-weight: 600; color: var(--ink, #2b3a55); }
-.drama-card .amies-vu-par img.ornement-mini { width: 20px; height: 13px; flex: 0 0 20px; border: 0; border-radius: 0; box-shadow: none; object-fit: contain; }
+.drama-card .amies-vu-par img.ornement-mini { width: 18px; height: 18px; flex: 0 0 18px; border: 0; border-radius: 0; box-shadow: none; object-fit: contain; }

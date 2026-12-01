@@ -27,7 +27,7 @@ KDRAMAtic mêle deux univers : le carnet rétro en pixels (titres en Press Start
 | Conversation entre amies sur un drama | Ciel rose pâle à la lumière chaude, bord de toit de hanok ; la première neige tombe une fois quand personne n'a encore écrit (scène de My Dearest) | `images/conversation-toit.svg` |
 | Profil d'une amie, « Vous deux » | Col de hanbok croisé, jade et liseré blanc : là où vos goûts se croisent | `images/col-croise.svg` |
 | « Vous deux » sans drama en commun | Aube sur la mer, une épée plantée seule dans le sable mouillé, ruban blanc à la garde, reflet (scène de My Dearest, sans personnage) | `images/aube-mer.svg` |
-| Nouveautés (lanterne, notifications, messages des amies) | Ornement rouge de coiffe, petit bijou blanc, vert et or, à la place de la pastille rose | `images/ornement.svg`, `images/ornement-vide.svg` |
+| Nouveautés (lanterne, notifications, messages des amies) | Fleur de cerisier rose, pétales à encoche ; sur la lanterne, le chiffre dans son cœur blanc | `images/cerisier.svg`, `images/cerisier-badge.svg` |
 
 ## Boutons et menus
 
@@ -67,6 +67,7 @@ Tons propres aux illustrations : rouge soleil `#c8423a`, nuages en bandes rose `
 - Les décors sans rôle : rangée de tuiles sous l'en-tête, reflets de soie dans l'en-tête.
 - Les personnages dessinés en détail (couple en hanbok, silhouette à genoux dans la mer).
 - Un fond d'en-tête qui change le soir.
+- L'ornement rouge de coiffe comme marque de nouveauté : illisible en petit, remplacé par la fleur de cerisier.
 
 ## Côté technique
 
