@@ -1766,7 +1766,7 @@ function amiesSurCarteHtml(d) {
     : `${amies.length} amies l'ont vu`;
   return `<button class="amies-vu-par" data-stop-propagation="1" data-conversation-drama="${esc(d.id)}" data-titre="${esc(d.titre)}" aria-label="En parler avec les amies qui ont vu ${esc(d.titre)}">
     <span class="amies-pastilles">${pastilles}</span><span class="amies-resume">${resume}</span>${nouveauxMessagesConversation(d.id)
-      ? `<span class="amies-nouveaux"><img src="./images/ornement.svg" alt="" class="ornement-mini"><b>${nouveauxMessagesConversation(d.id)} nouveau${nouveauxMessagesConversation(d.id) > 1 ? "x" : ""}</b></span>`
+      ? `<span class="amies-nouveaux"><img src="./images/cerisier.svg" alt="" class="ornement-mini"><b>${nouveauxMessagesConversation(d.id)} nouveau${nouveauxMessagesConversation(d.id) > 1 ? "x" : ""}</b></span>`
       : `<span class="amies-bulle">💬${nbMessagesConversation(d.id) ? ` ${nbMessagesConversation(d.id)}` : ""}</span>`}
   </button>`;
 }
