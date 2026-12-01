@@ -29,7 +29,7 @@ const ECRANS = [
     <img class="onb-branche" src="./images/branche-oiseau.svg" alt="" aria-hidden="true">
     <h1 class="onb-titre">Bienvenue dans ton carnet</h1>
     <p class="onb-texte">Garde une trace de tous tes k-dramas : ce que tu as vu, ce que tu veux voir, et ce que tu adores.</p>
-    <div class="onb-cadre" aria-hidden="true"></div>
+    <img class="onb-scene" src="./images/balancoire.svg" alt="" aria-hidden="true">
     <div class="onb-actions">
       <button type="button" class="onb-btn" data-onb="suivant">Continuer</button>
       <button type="button" class="onb-passer" data-onb="passer">Passer</button>
