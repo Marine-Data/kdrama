@@ -883,10 +883,10 @@ function renderEntryCommentModal() {
       <div class="modal-body">
         ${isLoggedIn() ? `
         <div style="display:flex; gap:8px; margin-bottom:14px;">
-          <input id="entry-comment-input" value="${esc(m.draft)}" placeholder="Écrire un commentaire…" style="flex:1; border:1px solid var(--line); background:var(--paper-raised); border-radius:3px; border-width:2px; padding:10px 11px; font-size:14px; font-family:inherit;">
+          <input id="entry-comment-input" value="${esc(m.draft)}" placeholder="${m.kind === "drama" ? "Écrire à tes amies…" : "Écrire un commentaire…"}" style="flex:1; border:1px solid var(--line); background:var(--paper-raised); border-radius:3px; border-width:2px; padding:10px 11px; font-size:14px; font-family:inherit;">
           <button class="primary-btn" id="entryCommentSubmitBtn" style="flex:0 0 auto;">Publier</button>
         </div>` : `<p class="tr-note">Connecte-toi pour commenter.</p>`}
-        ${m.loadingComments ? `<p class="tr-note">Chargement…</p>` : comments.length === 0 ? `<p class="tr-note">Aucun commentaire pour l'instant.</p>` : comments.map((c) => `
+        ${m.loadingComments ? `<p class="tr-note">Chargement…</p>` : comments.length === 0 ? `<p class="tr-note">${m.kind === "drama" ? "Pas encore de message : lance la conversation, tes amies qui l'ont vu seront prévenues." : "Aucun commentaire pour l'instant."}</p>` : comments.map((c) => `
           <div class="tr-person-row" style="cursor:default;">
             ${c.profils && c.profils.avatar_url ? `<img src="${esc(c.profils.avatar_url)}" class="tr-person-avatar">` : `<span class="tr-rank">💬</span>`}
             <div class="tr-person-info">

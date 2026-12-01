@@ -10,7 +10,7 @@
 import { state, setState, esc, showToast, sb, isLoggedIn, currentUserId, render, avecBoutonDesactive, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesAVoir, FLOWER_MOTIF_SVG, BADGE_CHEF } from './main.js';
 import { telechargerMesDonnees, supprimerMesDonnees } from './compte.js';
 import { stampHtml } from './catalogue.js';
-import { chargerFilEnrichi, renderFilView, enCeMomentHtml, suggestionsHtml, attachFilListeners } from './communaute.js';
+import { chargerFilEnrichi, renderFilView, enCeMomentHtml, suggestionsHtml, attachFilListeners, idsSuivis, relancesNonLues } from './communaute.js';
 import { boutonModeration, boutonSignalementsAdmin, estBloque } from './moderation.js';
 import { renderJeuxAccueil } from './jeux.js';
 import { finishQuiz, loadLeaderboardQuiz } from './quiz.js';
@@ -443,6 +443,7 @@ export function ouvrirCommentairesEntry(kind, targetId, titre, ownerId) {
   chargerCommentairesEntry(kind, targetId);
 }
 export function commentTableEtColonne(kind) {
+  if (kind === "drama") return { table: "drama_comments", col: "drama_id" };
   if (kind === "visionnage") return { table: "mes_visionnages_comments", col: "visionnage_id" };
   if (kind === "a_voir") return { table: "mes_a_voir_comments", col: "mes_a_voir_id" };
   if (kind === "tendances") return { table: "tendances_comments", col: "profil_id" };
@@ -459,8 +460,14 @@ export async function chargerCommentairesEntry(kind, targetId) {
     if (kind === "quiz" || kind === "ost") query = query.eq("target_kind", kind);
     const { data, error } = await query;
     if (error) throw error;
+    let liste = data || [];
+    if (kind === "drama") {
+      // Conversation partagée : seulement mes messages et ceux des amies que je suis.
+      const uid = currentUserId(); const suivis = idsSuivis();
+      liste = liste.filter((c) => c.user_id === uid || suivis.has(c.user_id));
+    }
     if (state.entryCommentModal && state.entryCommentModal.kind === kind && state.entryCommentModal.targetId === targetId) {
-      setState({ entryCommentModal: { ...state.entryCommentModal, comments: data || [], loadingComments: false } });
+      setState({ entryCommentModal: { ...state.entryCommentModal, comments: liste, loadingComments: false } });
     }
   } catch (e) {
     console.error("Erreur chargement commentaires", e);
@@ -481,7 +488,8 @@ export async function publierCommentaireEntry() {
   // "valeurs_sures" a besoin de DEUX colonnes (profil_id + personne_id) ;
   // "quiz"/"ost" ont besoin de target_kind EN PLUS de target_id (même
   // table jeux_comments pour les deux, distingués par target_kind).
-  const insertObj = m.kind === "visionnage" ? { visionnage_id: m.targetId, user_id: uid, contenu: texte }
+  const insertObj = m.kind === "drama" ? { drama_id: m.targetId, user_id: uid, contenu: texte }
+    : m.kind === "visionnage" ? { visionnage_id: m.targetId, user_id: uid, contenu: texte }
     : m.kind === "a_voir" ? { mes_a_voir_id: m.targetId, user_id: uid, contenu: texte }
     : m.kind === "tendances" ? { profil_id: m.targetId, user_id: uid, contenu: texte }
     : m.kind === "valeurs_sures" ? { profil_id: m.ownerId, personne_id: m.targetId, user_id: uid, contenu: texte }
@@ -495,7 +503,9 @@ export async function publierCommentaireEntry() {
     setState({ entryCommentModal: { ...m, draft: "", comments: [data, ...(m.comments || [])] } });
     // Garde aussi à jour les compteurs affichés ailleurs (badge 💬 sur
     // la carte du fil ou sur la fiche profil), sans attendre un rechargement.
-    if (m.kind === "cadeau") {
+    if (m.kind === "drama") {
+      state.dramaComments = [...(state.dramaComments || []), data];
+    } else if (m.kind === "cadeau") {
       state.cadeauxComments = [...(state.cadeauxComments || []), data];
     } else if (m.kind === "avis") {
       state.avisComments = [...(state.avisComments || []), data];
@@ -514,7 +524,20 @@ export async function publierCommentaireEntry() {
         d[listKey] = [data, ...(d[listKey] || [])];
       }
     }
-    if (m.ownerId && m.ownerId !== uid) {
+    if (m.kind === "drama") {
+      // Prévient les amies suivies qui ont vu ce drama (ou y ont déjà écrit).
+      const suivis = idsSuivis();
+      const destinataires = new Set([
+        ...(state.notesMembres || []).filter((n) => n.drama_id === m.targetId).map((n) => n.user_id),
+        ...(m.comments || []).map((c) => c.user_id),
+      ].filter((id) => id !== uid && suivis.has(id)));
+      if (destinataires.size) {
+        const { error: errNotifs } = await sb.from("notifications_interactions").insert([...destinataires].map((to) => ({
+          to_user_id: to, from_user_id: uid, interaction_type: "comment", target_kind: "drama", target_id: m.targetId, titre: m.titre, contenu_apercu: texte.slice(0, 80),
+        })));
+        if (errNotifs) console.error("Erreur notification conversation", errNotifs);
+      }
+    } else if (m.ownerId && m.ownerId !== uid) {
       const { error: errNotif } = await sb.from("notifications_interactions").insert([{
         to_user_id: m.ownerId, from_user_id: uid, interaction_type: "comment", target_kind: m.kind, target_id: m.targetId, titre: m.titre, contenu_apercu: texte.slice(0, 80),
       }]);
@@ -874,7 +897,7 @@ export async function chargerNotificationsInteractions() {
 // abonnés + interactions (likes/commentaires sur vus/à voir) confondus
 // (cloche unique — voir le choix produit).
 export function getNotificationsNonLues() {
-  return getSuggestionsNonLues() + (state.notifAbonnementsData || []).filter((n) => !n.vue).length + (state.notifInteractionsData || []).filter((n) => !n.vue).length;
+  return getSuggestionsNonLues() + (state.notifAbonnementsData || []).filter((n) => !n.vue).length + (state.notifInteractionsData || []).filter((n) => !n.vue).length + relancesNonLues().length;
 }
 // Marque les notifications "nouvel abonné" comme vues (même logique
 // que marquerSuggestionsVues, appelée en plus à l'ouverture de la cloche).
@@ -1730,7 +1753,20 @@ export function calculerVousDeux(sesVus, sesAVoir, mesVus, mesAVoir) {
     .sort((a, b) => (b.chef_doeuvre ? 1 : 0) - (a.chef_doeuvre ? 1 : 0) || (noteNum(b.note) ?? 0) - (noteNum(a.note) ?? 0)).slice(0, 3);
   const mesEnvies = new Set(mesAVoir.map((a) => a.id));
   const enviesCommunes = sesAVoir.filter((a) => mesEnvies.has(a.id));
-  return { communs: communs.length, paires: paires.length, accord, aDecouvrir, enviesCommunes };
+  // Dramas vus toutes les deux, avec les deux notes : les plus grands écarts d'abord (c'est là qu'on a envie d'en parler).
+  const listeCommuns = communs.map((e) => {
+    const elle = noteNum(e.note), moi = mesNotes.get(e.id);
+    return { ...e, elle, moi, ecart: elle !== null && moi !== null ? Math.abs(elle - moi) : -1 };
+  }).sort((a, b) => b.ecart - a.ecart);
+  // Vu par elle, dans ma liste à voir : je peux lui demander son avis.
+  const mesEnviesTitres = new Set(mesAVoir.map((a) => normTitre(a.titre)));
+  const aDemander = sesVus.filter((e) => mesEnviesTitres.has(normTitre(e.titre)));
+  // Acteurs et actrices des dramas vus toutes les deux.
+  const compte = new Map();
+  communs.forEach((e) => [e.acteur, e.actrice].join(",").split(",").map((n) => n.trim()).filter(Boolean)
+    .forEach((n) => compte.set(n, (compte.get(n) || 0) + 1)));
+  const acteursCommuns = [...compte.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([nom, nb]) => ({ nom, nb }));
+  return { communs: communs.length, paires: paires.length, accord, aDecouvrir, enviesCommunes, listeCommuns, aDemander, acteursCommuns };
 }
 
 function vousDeuxHtml(profil, sesVus, sesAVoir) {
@@ -1750,6 +1786,19 @@ function vousDeuxHtml(profil, sesVus, sesAVoir) {
       ${afficheMini(e, `data-drama-titre="${esc(e.titre)}"`)}
       <button class="text-btn profil-ajouter" data-ajouter-a-voir-drama="${esc(e.id)}">+ À voir</button>
     </div>`).join("")}</div>` : ""}
+    ${v.listeCommuns.length ? `<p class="profil-mini-titre" style="margin-top:14px;">Vos dramas en commun</p>
+    <ul class="vd-liste">${v.listeCommuns.slice(0, 6).map((e) => `<li class="vd-ligne">
+      <span class="vd-titre">${esc(e.titre)}</span>
+      <span class="vd-notes"><span>Toi <b>${e.moi === null || e.moi === undefined ? "–" : esc(fmtNote(e.moi))}</b></span><span>${esc(profil.pseudo)} <b>${e.elle === null || e.elle === undefined ? "–" : esc(fmtNote(e.elle))}</b></span>${e.ecart >= 3 ? `<span class="vd-desaccord">Désaccord</span>` : ""}</span>
+      <button class="text-btn vd-parler" data-conversation-drama="${esc(e.id)}" data-titre="${esc(e.titre)}">💬 En parler</button>
+    </li>`).join("")}</ul>` : ""}
+    ${v.aDemander.length ? `<p class="profil-mini-titre" style="margin-top:14px;">Vu par ${esc(profil.pseudo)}, dans ta liste à voir</p>
+    <ul class="vd-liste">${v.aDemander.slice(0, 4).map((e) => `<li class="vd-ligne">
+      <span class="vd-titre">${esc(e.titre)}</span>
+      <button class="text-btn vd-parler" data-conversation-drama="${esc(e.id)}" data-titre="${esc(e.titre)}">💬 Lui demander son avis</button>
+    </li>`).join("")}</ul>` : ""}
+    ${v.acteursCommuns.length ? `<p class="profil-mini-titre" style="margin-top:14px;">Vos acteurs et actrices en commun</p>
+    <div class="vd-acteurs">${v.acteursCommuns.map((a) => `<span class="vd-acteur">${esc(a.nom)}${a.nb > 1 ? ` <b>×${a.nb}</b>` : ""}</span>`).join("")}</div>` : ""}
     ${v.enviesCommunes.length ? `<p class="tr-note" style="margin:12px 0 0;">Dans vos deux listes à voir : <b>${v.enviesCommunes.map((a) => esc(a.titre)).join(", ")}</b></p>` : ""}
   </section>`;
 }
@@ -1884,6 +1933,10 @@ export function attachCommunauteListeners() {
   });
   document.querySelectorAll("[data-open-profil]").forEach((el) => {
     el.addEventListener("click", () => openProfilPublic(el.dataset.openProfil));
+  });
+  document.querySelectorAll("[data-conversation-drama]").forEach((btn) => {
+    if (btn.dataset.lie) return; btn.dataset.lie = "1";
+    btn.addEventListener("click", (e) => { e.stopPropagation(); ouvrirCommentairesEntry("drama", btn.dataset.conversationDrama, btn.dataset.titre, null); });
   });
   document.querySelectorAll("[data-follow-id]").forEach((btn) => {
     btn.addEventListener("click", () => toggleFollow(btn.dataset.followId));

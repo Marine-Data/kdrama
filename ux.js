@@ -1,6 +1,7 @@
 // Confort d'usage : premier pas guidé, ajout rapide depuis le catalogue, notifications groupées et cliquables.
 import { state, setState, esc, sb, isLoggedIn, currentUserId, showToast, render, fmtNote, getNombreVus, loadData, FLOWER_MOTIF_SVG } from './main.js';
 import { estBloque } from './moderation.js';
+import { relancesAmies, relancesNonLues, marquerRelancesVues } from './communaute.js';
 import { celebrerChefDoeuvre } from './eventail.js';
 import { EVENTAIL_MINI } from './icones.js';
 
@@ -138,7 +139,7 @@ async function ajouterRapide() {
 const LIEUX = {
   visionnage: "ton visionnage de", a_voir: "ton envie", tendances: "tes tendances", valeurs_sures: "ta sélection « valeurs sûres »",
   avis: "ton avis sur", tierlist: "ta tierlist", cadeau: "ton cadeau", quiz: "ta partie de quiz", ost: "ta partie d'OST Challenge",
-  impression: "ton impression sur",
+  impression: "ton impression sur", drama: "la conversation sur",
 };
 
 export function notificationsGroupees() {
@@ -162,6 +163,7 @@ export function notificationsGroupees() {
   }
   for (const n of (state.notifAbonnementsData || []).filter((x) => !estBloque(x.follower_id))) items.push({ date: n.created_at, nouveau: nonLues.has(n.id), type: "abonnement", n });
   for (const s of (state.notifSuggestionsData || []).filter((x) => !estBloque(x.from_user_id))) items.push({ date: s.created_at, nouveau: nonLues.has(s.id), type: "suggestion", s });
+  for (const r of relancesAmies()) items.push({ date: r.date, nouveau: nonLues.has(r.id), type: "relance", r });
   return items.sort((a, b) => new Date(b.date) - new Date(a.date));
 }
 
@@ -178,12 +180,22 @@ const qui = (auteurs) => {
 
 function itemHtml(it) {
   if (it.type === "interaction") {
-    const verbe = it.action === "like" ? (it.auteurs.length > 1 ? "ont aimé" : "a aimé") : (it.auteurs.length > 1 ? "ont commenté" : "a commenté");
+    const verbe = it.kind === "drama" && it.action !== "like" ? (it.auteurs.length > 1 ? "ont écrit dans" : "a écrit dans") : it.action === "like" ? (it.auteurs.length > 1 ? "ont aimé" : "a aimé") : (it.auteurs.length > 1 ? "ont commenté" : "a commenté");
     const cible = it.kind === "tierlist" ? `data-view-tierlist="${esc(it.target)}"` : `data-notif-ouvrir="${esc(it.kind)}|${esc(it.target)}|${esc(it.titre || "")}"`;
     return `<button class="notif-item ${it.nouveau ? "nouveau" : ""}" ${cible}>
       ${avatar(it.auteurs[0].profil, it.auteurs[0].id)}
       <span class="notif-texte">${it.action === "like" ? "♥" : "💬"} ${qui(it.auteurs)} ${verbe} ${LIEUX[it.kind] || "ton contenu"}${it.titre ? ` <b>${esc(it.titre)}</b>` : ""}
         ${it.action === "comment" && it.apercu ? `<i>« ${esc(it.apercu)} »</i>` : ""}</span>
+    </button>`;
+  }
+  if (it.type === "relance") {
+    const { n, moi } = it.r;
+    const membre = (state.membres || []).find((m) => m.id === n.user_id);
+    const pseudo = membre?.pseudo || "Une amie";
+    const note = (v) => (v === null || v === undefined || v === "" ? null : fmtNote(v));
+    const notes = [note(n.note) ? `${esc(pseudo)} : ${esc(note(n.note))}` : "", note(moi.note) ? `toi : ${esc(note(moi.note))}` : ""].filter(Boolean).join(", ");
+    return `<button class="notif-item ${it.nouveau ? "nouveau" : ""}" data-notif-ouvrir="drama|${esc(n.drama_id)}|${esc(moi.titre || "")}">
+      ${avatar(membre, n.user_id)}<span class="notif-texte">🎬 <b>${esc(pseudo)}</b> vient de finir <b>${esc(moi.titre || "un drama")}</b>, que tu as vu aussi${notes ? ` (${notes})` : ""}. Vous en parlez ?</span>
     </button>`;
   }
   if (it.type === "creation") {
@@ -233,8 +245,10 @@ export function memoriserNonLues() {
     ...(state.notifInteractionsData || []).filter((n) => !n.vue).map((n) => n.id),
     ...(state.notifAbonnementsData || []).filter((n) => !n.vue).map((n) => n.id),
     ...(state.notifSuggestionsData || []).filter((n) => !n.vue).map((n) => n.id),
+    ...relancesNonLues().map((r) => r.id),
   ];
   state.notifNonLuesAuMoment = new Set(ids);
+  marquerRelancesVues();
 }
 
 // ================= 3. Bouton + discret au défilement =================

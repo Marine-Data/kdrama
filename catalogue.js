@@ -1006,6 +1006,7 @@ export function renderListResults(filtered) {
           ${connecte && d.chef_doeuvre ? BADGE_CHEF : ""}
           ${d.titre_kr ? `<p class="kr">${esc(d.titre_kr)}</p>` : ""}
           <p class="cast" data-stop-propagation="1">${[castingLinksHtml(d.acteur, "acteur"), castingLinksHtml(d.actrice, "actrice")].filter(Boolean).join("  ·  ") || "Casting non renseigné"}</p>
+          ${connecte ? amiesSurCarteHtml(d) : ""}
         </div>
         ${d.poster_url ? stampHtml(noteAffichee, true) : ""}
         <span class="chevron ${isOpen ? "rot" : ""}">▾</span>
@@ -1022,7 +1023,7 @@ export function renderListResults(filtered) {
         </dl>
         <div class="card-actions">
           ${connecte ? `
-            ${d.visionnage_id ? `<button class="text-btn" data-commenter-serie="${esc(d.visionnage_id)}" data-titre="${esc(d.titre)}" data-owner-id="${esc(currentUserId())}" style="color:var(--blue-deep); font-weight:700;">💬 Commenter la série</button>` : ""}
+            ${boutonConversation(d, "text-btn")}
             <button class="text-btn" data-edit-id="${esc(d.id)}">✎ Modifier</button>
             <button class="text-btn" data-share-id="${esc(d.id)}">🔗 Partager</button>
             ${state.confirmDeleteId === d.id
@@ -1129,6 +1130,11 @@ export function attachCarnetListeners() {
   sur("[data-avoir-start]", (b) => ajouterAVoirDepuisCatalogue(b.dataset.avoirStart));
   // Commentaire sur une série terminée (dans mon carnet)
   sur("[data-commenter-serie]", (b) => ouvrirCommentairesEntry("visionnage", b.dataset.commenterSerie, b.dataset.titre, b.dataset.ownerId));
+  // Conversation partagée d'un drama (fiche, carnet, avatars des amies)
+  document.querySelectorAll("[data-conversation-drama]").forEach((b) => {
+    if (b.dataset.lie) return; b.dataset.lie = "1";
+    b.addEventListener("click", (e) => { e.stopPropagation(); ouvrirCommentairesEntry("drama", b.dataset.conversationDrama, b.dataset.titre, null); });
+  });
   sur("[data-fiche-vu]", (b) => setState({ dramaModal: null, modalStack: [], ajoutRapide: { q: "", choisi: b.dataset.ficheVu, note: 8, chef: false } }));
   sur("[data-fiche-noter]", (b) => {
     const e = (state.mesEntries || []).find((x) => x.id === b.dataset.ficheNoter);
@@ -1704,7 +1710,7 @@ function ficheStatutHtml(d) {
   let corps;
   if (vu) {
     corps = `<p class="fiche-statut-titre">✓ Vu${vu.note !== null && vu.note !== undefined && vu.note !== "" ? ` · ${esc(fmtNote(vu.note))}/10` : ""}${vu.chef_doeuvre ? " " + EVENTAIL_MINI : ""}</p>
-      <div class="fiche-actions"><button class="ghost-btn" data-fiche-noter="${esc(vu.id)}">✎ Ma note et mon avis</button>${vu.visionnage_id ? `<button class="ghost-btn" data-commenter-serie="${esc(vu.visionnage_id)}" data-titre="${esc(vu.titre || d.titre)}" data-owner-id="${esc(currentUserId())}">💬 Commenter la série</button>` : ""}</div>`;
+      <div class="fiche-actions"><button class="ghost-btn" data-fiche-noter="${esc(vu.id)}">✎ Ma note et mon avis</button>${boutonConversation(d)}</div>`;
   } else if (envie && envie.episode_en_cours !== null && envie.episode_en_cours !== undefined) {
     corps = `<p class="fiche-statut-titre">▶ En cours · Ép. ${esc(envie.episode_en_cours)}${envie.episodes_total ? `/${esc(envie.episodes_total)}` : ""}</p>
       <div class="fiche-actions">
@@ -1728,6 +1734,41 @@ function ficheStatutHtml(d) {
   return `<section class="fiche-statut"><p class="profil-mini-titre">Pour toi</p>${corps}</section>`;
 }
 
+// ============== AMIES : qui a vu ce drama, conversation partagée ==============
+// Amies suivies qui ont vu ce drama, avec leur note.
+export function amiesQuiOntVu(dramaId) {
+  if (!isLoggedIn()) return [];
+  const suivis = idsSuivis();
+  const membres = new Map((state.membres || []).map((m) => [m.id, m]));
+  return (state.notesMembres || [])
+    .filter((n) => n.drama_id === dramaId && suivis.has(n.user_id))
+    .map((n) => ({ ...n, pseudo: membres.get(n.user_id)?.pseudo || "Une amie", avatar_url: membres.get(n.user_id)?.avatar_url || null }));
+}
+// Nombre de messages visibles (les miens et ceux de mes amies) dans la conversation d'un drama.
+export function nbMessagesConversation(dramaId) {
+  const uid = currentUserId(); const suivis = idsSuivis();
+  return (state.dramaComments || []).filter((c) => c.drama_id === dramaId && (c.user_id === uid || suivis.has(c.user_id))).length;
+}
+function boutonConversation(d, classe = "ghost-btn") {
+  const n = nbMessagesConversation(d.id);
+  return `<button class="${classe} bouton-conversation" data-conversation-drama="${esc(d.id)}" data-titre="${esc(d.titre)}">💬 En parler entre amies${n ? ` · ${n}` : ""}</button>`;
+}
+// Petits avatars des amies qui ont vu le drama, sur la carte du carnet ; un toucher ouvre la conversation.
+function amiesSurCarteHtml(d) {
+  const amies = amiesQuiOntVu(d.id);
+  if (!amies.length) return "";
+  const visibles = amies.slice(0, 3);
+  const pastilles = visibles.map((a) => `<span class="amie-pastille" title="${esc(a.pseudo)}">${a.avatar_url
+    ? `<img src="${esc(a.avatar_url)}" alt="">`
+    : `<span class="amie-initiale">${esc(a.pseudo.charAt(0).toUpperCase())}</span>`}</span>`).join("");
+  const resume = amies.length === 1
+    ? `${esc(amies[0].pseudo)}${amies[0].note !== null && amies[0].note !== undefined ? ` · ${esc(fmtNote(amies[0].note))}` : ""}`
+    : `${amies.length} amies l'ont vu`;
+  return `<button class="amies-carte" data-stop-propagation="1" data-conversation-drama="${esc(d.id)}" data-titre="${esc(d.titre)}" aria-label="En parler avec les amies qui ont vu ${esc(d.titre)}">
+    <span class="amies-pastilles">${pastilles}</span><span class="amies-resume">${resume}</span><span class="amies-bulle">💬${nbMessagesConversation(d.id) ? ` ${nbMessagesConversation(d.id)}` : ""}</span>
+  </button>`;
+}
+
 function ficheAmiesHtml(d) {
   const suivis = idsSuivis();
   const pseudo = new Map((state.membres || []).map((m) => [m.id, m.pseudo]));
@@ -1737,7 +1778,8 @@ function ficheAmiesHtml(d) {
   if (!notes.length && !avis.length && !impressions.length) return "";
   return `<section class="fiche-amies">
     <p class="profil-mini-titre">Tes amies</p>
-    ${notes.length ? `<div class="fiche-notes">${notes.map((n) => `<span class="fiche-note-groupe"><span class="fiche-note" data-open-profil="${esc(n.user_id)}">${esc(pseudo.get(n.user_id) || "Une amie")} <b>${n.note === null ? "vu" : esc(fmtNote(n.note))}</b>${n.chef_doeuvre ? " " + EVENTAIL_MINI : ""}</span>${n.id ? `<button class="ghost-btn fiche-parler" data-commenter-serie="${esc(n.id)}" data-titre="${esc(d.titre)}" data-owner-id="${esc(n.user_id)}">💬 En parler avec ${esc(pseudo.get(n.user_id) || "elle")}</button>` : ""}</span>`).join("")}</div>` : ""}
+    ${notes.length ? `<div class="fiche-notes">${notes.map((n) => `<span class="fiche-note-groupe"><span class="fiche-note" data-open-profil="${esc(n.user_id)}">${esc(pseudo.get(n.user_id) || "Une amie")} <b>${n.note === null ? "vu" : esc(fmtNote(n.note))}</b>${n.chef_doeuvre ? " " + EVENTAIL_MINI : ""}</span></span>`).join("")}</div>` : ""}
+    ${notes.length && !(state.mesEntries || []).some((e) => e.id === d.id) ? `<div class="fiche-actions">${boutonConversation(d)}</div>` : ""}
     ${avis.map((a) => `<p class="fiche-citation"><b>${esc(a.profils?.pseudo || "Une amie")}</b> « ${esc(a.commentaire)} »</p>`).join("")}
     ${impressions.map((i) => estSpoiler(i)
       ? `<button class="fiche-citation fiche-spoiler" data-reveler-spoiler="${esc(i.id)}"><b>${esc(i.profils?.pseudo || "Une amie")}</b>, ép. ${esc(i.episode)} — ⚠️ spoiler, toucher pour lire</button>`
