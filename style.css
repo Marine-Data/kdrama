@@ -1052,3 +1052,43 @@
 .vd-vide-texte p { margin: 0 0 6px; }
 .vd-vide-titre { font-size: 16px; font-weight: 600; color: var(--ink, #2b3a55); }
 .drama-card .amies-vu-par img.ornement-mini { width: 18px; height: 18px; flex: 0 0 18px; border: 0; border-radius: 0; box-shadow: none; object-fit: contain; }
+
+/* ---- Réactions rapides ---- */
+.reactions { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.reaction { display: inline-flex; align-items: center; gap: 3px; min-height: 32px; min-width: 40px; padding: 2px 9px; border: 1.5px solid var(--line, #c9d8ec); border-radius: 999px; background: #fff; font-size: 15px; line-height: 1; cursor: pointer; font-family: inherit; color: var(--ink, #2b3a55); }
+.reaction b { font-size: 12px; }
+.reaction.mienne { border-color: #e07a96; background: #fbe3ea; }
+.reactions.compact .reaction { min-height: 30px; padding: 1px 8px; font-size: 14px; }
+.mienne .reactions { justify-content: flex-end; }
+.fiche-note-groupe .reactions { margin-top: 0; }
+
+/* ---- Zéro spoiler ---- */
+.bulle.bulle-spoiler { display: block; width: 100%; text-align: left; cursor: pointer; font-family: inherit; color: var(--ink-soft, #4a5a75); background: repeating-linear-gradient(135deg, #f1f5fb 0 8px, #e8eef7 8px 16px); border-style: dashed; font-size: 13.5px; }
+.conversation-avancement { margin: 0; padding: 8px 16px 0; font-size: 12px; color: var(--ink-soft, #4a5a75); background: #e6f0fa; border-top: 1px solid #c4d5ea; }
+.conversation-avancement + .conversation-saisie { border-top: 0; }
+
+/* ---- Regarder ensemble ---- */
+.ensemble-progressions { display: flex; flex-direction: column; gap: 3px; margin: 8px 0 2px; padding: 8px 10px; border-radius: 10px; background: var(--celadon-soft, #e3f2ef); font-size: 12.5px; color: var(--ink, #2b3a55); }
+.ensemble-titre { font-weight: 700; color: var(--blue-deep, #3f5f96); }
+
+/* ---- Récap du mois ---- */
+.recap-ouvrir { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin: 0 0 12px; border: 2px solid var(--ink, #2b3a55); border-radius: 3px; background: #fff; box-shadow: 3px 3px 0 var(--seal, #e07a96); font-family: 'Press Start 2P', cursive; font-size: 11px; color: var(--ink, #2b3a55); cursor: pointer; }
+.recap-sheet { position: relative; }
+.recap-haut { position: relative; padding: 22px 20px 10px; background: linear-gradient(180deg, #fbe9ee, #dceaf8); }
+.recap-branche { position: absolute; right: 8px; top: 6px; width: 120px; opacity: .9; }
+.recap-surtitre { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--blue-deep, #3f5f96); font-weight: 700; }
+.recap-haut h3 { margin: 6px 0 0; font-family: 'Press Start 2P', cursive; font-size: 15px; color: var(--ink, #2b3a55); }
+.recap-fermer { position: absolute; right: 14px; bottom: -22px; width: 44px; height: 44px; background: #fff; z-index: 1; }
+.recap-corps { display: flex; flex-direction: column; gap: 12px; padding-top: 18px; }
+.recap-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.recap-case { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px; border-radius: 12px; background: var(--celadon-soft, #e3f2ef); text-align: center; }
+.recap-case:nth-child(2) { background: var(--seal-soft, #fbe3ea); }
+.recap-case .v { font-family: 'Press Start 2P', cursive; font-size: 18px; color: var(--blue-deep, #3f5f96); }
+.recap-case .l { font-size: 12.5px; color: var(--ink-soft, #4a5a75); font-weight: 600; }
+.recap-ligne { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 10px 0; border-bottom: 1px solid var(--line, #d7e2f0); }
+.recap-ligne span { font-size: 12.5px; color: var(--ink-soft, #4a5a75); }
+.recap-ligne b { font-size: 15px; color: var(--ink, #2b3a55); }
+.recap-liste { margin: 0; font-size: 13px; color: var(--ink-soft, #4a5a75); line-height: 1.5; }
+.recap-vide { text-align: center; color: var(--ink-soft, #4a5a75); padding: 20px 0; }
+.recap-partager { width: 100%; min-height: 48px; background: #c74b6d; }
+.reactions.lecture .reaction { cursor: default; }

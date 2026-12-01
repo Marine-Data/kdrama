@@ -6,6 +6,7 @@
 // ============================================================
 
 import { state, setState, esc, showToast, sb, isLoggedIn, currentUserId, render, chargerMesVisionnages, chargerMesAVoir } from './main.js';
+import { appliquerInvitation } from './ensemble.js';
 
 /* ============================================================
    MODULE AUTH
@@ -72,6 +73,7 @@ export async function loadProfilCourant() {
       .single();
     if (error) throw error;
     state.profil = data;
+    appliquerInvitation();
   } catch (e) {
     console.error("Erreur chargement profil", e);
     state.profil = null;

@@ -13,6 +13,7 @@ import { loadProfilCourant } from './auth.js';
 import { celebrerChefDoeuvre } from './eventail.js';
 import { BUCKET_AVATARS, cheminAvatar, valeurAvatar } from './avatars.js';
 import { idsSuivis, nouveauxMessagesConversation } from './communaute.js';
+import { progressionsAmiesHtml, reactionsHtml, boutonRecapHtml } from './ensemble.js';
 import { journalHtml, proposerImpression, rappelImpressionsHtml, estSpoiler } from './impressions.js';
 import { EVENTAIL_MINI } from './icones.js';
 
@@ -1186,6 +1187,7 @@ export function renderTrendsView() {
     return `<div class="trends-wrap"><div class="empty-state"><p>Note au moins un drama pour voir apparaître tes tendances.</p></div></div>`;
   }
   // Résumé en tête, puis chaque section repliée (on garde les id pour le menu des tendances).
+  const recap = boutonRecapHtml();
   const boite = document.createElement("div");
   boite.innerHTML = renderTrendsSections(trends, state.mesEntries);
   const phrase = boite.querySelector(".tr-hc-detail")?.textContent?.trim() || "";
@@ -1204,7 +1206,7 @@ export function renderTrendsView() {
     det.append(resume, ...sec.childNodes);
     sec.replaceWith(det);
   });
-  return `<div class="trends-wrap">${resumeTendancesHtml(phrase)}<p class="profil-mini-titre tr-repli-titre">Tout explorer</p><div class="tr-repli-liste">${boite.innerHTML}</div></div>`;
+  return `<div class="trends-wrap">${recap}${resumeTendancesHtml(phrase)}<p class="profil-mini-titre tr-repli-titre">Tout explorer</p><div class="tr-repli-liste">${boite.innerHTML}</div></div>`;
 }
 
 function resumeTendancesHtml(phrase) {
@@ -1693,6 +1695,7 @@ export function renderDramaModal() {
         <div class="modal-title-row"><span>Scénariste</span><span class="modal-note" style="color:var(--ink); font-family:'Inter',sans-serif; font-weight:600;">${castingLinksHtml(d.scenariste, "scenariste") || "—"}</span></div>
         <div class="modal-title-row"><span>Réalisateur</span><span class="modal-note" style="color:var(--ink); font-family:'Inter',sans-serif; font-weight:600;">${castingLinksHtml(d.realisateur, "realisateur") || "—"}</span></div>
         ${d.episodes && d.duree ? `<div class="modal-title-row"><span>Format</span><span class="modal-note" style="color:var(--ink); font-family:'Inter',sans-serif; font-weight:600;">${esc(d.episodes)} × ${esc(d.duree)} min</span></div>` : ""}
+        ${isLoggedIn() ? `<button class="ghost-btn" id="dramaModalEnsembleBtn" style="width:100%; margin-top:14px; font-weight:700;" data-suggerer-titre="${esc(d.titre)}">👭 Le regarder ensemble</button>` : ""}
         ${isLoggedIn() ? `<button class="ghost-btn" id="dramaModalSuggererBtn" style="width:100%; margin-top:14px;" data-suggerer-titre="${esc(d.titre)}">🎁 Suggérer à...</button>` : ""}
         ${peutModifier ? `<button class="ghost-btn" id="dramaModalEditBtn" style="width:100%; margin-top:8px;">✎ Modifier ce drama</button>` : ""}
       </div>
@@ -1780,7 +1783,7 @@ function ficheAmiesHtml(d) {
   if (!notes.length && !avis.length && !impressions.length) return "";
   return `<section class="fiche-amies">
     <p class="profil-mini-titre">Tes amies</p>
-    ${notes.length ? `<div class="fiche-notes">${notes.map((n) => `<span class="fiche-note-groupe"><span class="fiche-note" data-open-profil="${esc(n.user_id)}">${esc(pseudo.get(n.user_id) || "Une amie")} <b>${n.note === null ? "vu" : esc(fmtNote(n.note))}</b>${n.chef_doeuvre ? " " + EVENTAIL_MINI : ""}</span></span>`).join("")}</div>` : ""}
+    ${notes.length ? `<div class="fiche-notes">${notes.map((n) => `<span class="fiche-note-groupe"><span class="fiche-note" data-open-profil="${esc(n.user_id)}">${esc(pseudo.get(n.user_id) || "Une amie")} <b>${n.note === null ? "vu" : esc(fmtNote(n.note))}</b>${n.chef_doeuvre ? " " + EVENTAIL_MINI : ""}</span>${reactionsHtml("visionnage", n.id, { compact: true })}</span>`).join("")}</div>` : ""}
     ${notes.length && !(state.mesEntries || []).some((e) => e.id === d.id) ? `<div class="fiche-actions">${boutonConversation(d)}</div>` : ""}
     ${avis.map((a) => `<p class="fiche-citation"><b>${esc(a.profils?.pseudo || "Une amie")}</b> « ${esc(a.commentaire)} »</p>`).join("")}
     ${impressions.map((i) => estSpoiler(i)
@@ -1833,6 +1836,7 @@ export function enCoursHtml() {
             <button class="ghost-btn" data-episode-suivant="${esc(a.id)}">+1 épisode</button>
             <button class="text-btn" data-terminer-id="${esc(a.id)}" style="color:var(--celadon); font-weight:700;">✓ Terminé</button>
           </div>
+          ${progressionsAmiesHtml(a)}
           ${journalHtml(a)}
         </div>
       </div>`;

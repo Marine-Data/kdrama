@@ -18,6 +18,8 @@ import { loadOstLeaderboard } from './ost.js';
 import { getTierlistLikeCount } from './tierlist.js';
 import { markAsWatched, uploadAvatar, renderTrendsSections } from './catalogue.js';
 import { activerNotificationsPush, desactiverNotificationsPush, dismissPushPrompt, handleLogout } from './auth.js';
+import { maProgression, lienInvitation } from './ensemble.js';
+import { commencerDrama } from './catalogue.js';
 import { EVENTAIL_MINI } from './icones.js';
 
 export function renderRechercheProfilResultats() {
@@ -489,7 +491,8 @@ export async function publierCommentaireEntry() {
   // "valeurs_sures" a besoin de DEUX colonnes (profil_id + personne_id) ;
   // "quiz"/"ost" ont besoin de target_kind EN PLUS de target_id (même
   // table jeux_comments pour les deux, distingués par target_kind).
-  const insertObj = m.kind === "drama" ? { drama_id: m.targetId, user_id: uid, contenu: texte }
+  const prog = m.kind === "drama" ? maProgression(m.targetId, m.titre) : null;
+  const insertObj = m.kind === "drama" ? { drama_id: m.targetId, user_id: uid, contenu: texte, episode: prog.episode, fini: prog.fini }
     : m.kind === "visionnage" ? { visionnage_id: m.targetId, user_id: uid, contenu: texte }
     : m.kind === "a_voir" ? { mes_a_voir_id: m.targetId, user_id: uid, contenu: texte }
     : m.kind === "tendances" ? { profil_id: m.targetId, user_id: uid, contenu: texte }
@@ -755,7 +758,7 @@ export async function trouverOuCreerAVoir(d) {
 
 // Ouvre le petit sélecteur "à qui suggérer ce drama ?" depuis une
 // fiche drama. `d` est l'objet drama affiché dans dramaModal/avoir.
-export async function ouvrirSuggererA(d) {
+export async function ouvrirSuggererA(d, ensemble = false) {
   if (!isLoggedIn()) { showToast("Connecte-toi pour suggérer un drama."); return; }
   const uid = currentUserId();
   const mesAbonnements = state.abonnements.filter((a) => a.follower_id === uid).map((a) => a.followed_id);
@@ -763,7 +766,7 @@ export async function ouvrirSuggererA(d) {
     showToast("Tu ne suis encore personne — abonne-toi à des profils pour pouvoir leur suggérer des dramas.");
     return;
   }
-  setState({ suggererADraft: { drama: d, abonnementsIds: mesAbonnements, abonnementsProfils: [] } });
+  setState({ suggererADraft: { drama: d, ensemble, abonnementsIds: mesAbonnements, abonnementsProfils: [] } });
   try {
     const { data: profils, error } = await sb.from("profils").select("id, pseudo, avatar_url").in("id", mesAbonnements);
     if (error) throw error;
@@ -789,9 +792,21 @@ export async function envoyerSuggestion(toUserId) {
       from_user_id: currentUserId(),
       to_user_id: toUserId,
       a_voir_id: aVoirId,
+      ensemble: !!draft.ensemble,
     }]);
     if (error) throw error;
-    showToast(`"${draft.drama.titre}" suggéré !`);
+    if (draft.ensemble) {
+      // Je le commence aussi : il passe dans mes « En cours ».
+      const { error: e2 } = await sb.from("mes_a_voir").upsert({ user_id: currentUserId(), a_voir_id: aVoirId }, { onConflict: "user_id,a_voir_id", ignoreDuplicates: true });
+      if (e2) throw e2;
+      await chargerMesAVoir();
+      const envie = (state.aVoir || []).find((a) => String(a.id) === String(aVoirId));
+      if (envie && (envie.episode_en_cours === null || envie.episode_en_cours === undefined)) await commencerDrama(envie.id);
+      const amie = (draft.abonnementsProfils || []).find((p) => p.id === toUserId);
+      showToast(`Proposé à ${amie?.pseudo || "ton amie"} ! Il est dans tes « En cours ».`, 4500);
+    } else {
+      showToast(`"${draft.drama.titre}" suggéré !`);
+    }
     setState({ suggererADraft: null });
   } catch (e) {
     console.error("Erreur envoi suggestion", e);
@@ -954,7 +969,13 @@ export async function ajouterDepuisSuggestion(suggestion) {
     const { error } = await sb.from("mes_a_voir").upsert({ user_id: currentUserId(), a_voir_id: suggestion.a_voir.id }, { onConflict: "user_id,a_voir_id", ignoreDuplicates: true });
     if (error) throw error;
     await chargerMesAVoir();
-    showToast(`"${suggestion.a_voir.titre}" ajouté à ta liste à voir !`);
+    if (suggestion.ensemble) {
+      const envie = (state.aVoir || []).find((a) => String(a.id) === String(suggestion.a_voir.id));
+      if (envie && (envie.episode_en_cours === null || envie.episode_en_cours === undefined)) await commencerDrama(envie.id);
+      showToast(`C'est parti : "${suggestion.a_voir.titre}" est dans tes « En cours ».`, 4500);
+    } else {
+      showToast(`"${suggestion.a_voir.titre}" ajouté à ta liste à voir !`);
+    }
     render();
   } catch (e) {
     console.error("Erreur ajout depuis suggestion", e);
@@ -1656,7 +1677,7 @@ export function renderProfilPublicView() {
           <div class="profil-stat" style="background:var(--celadon-soft); cursor:pointer;" data-voir-liste-abonnes="${esc(profil.id)}:abonnements"><span class="v">${getFollowingCount(profil.id)}</span><span class="l">Abonnements</span></div>
         </div>
         ${coupsDeCoeurHtml(entriesDuProfil, isMe)}
-        <button class="text-btn" id="partagerAppliBtn" style="margin-top:10px; font-weight:600; color:var(--blue-deep);">📤 Partager KDRAMAtic</button>
+        <button class="text-btn" id="partagerAppliBtn" style="margin-top:10px; font-weight:600; color:var(--blue-deep);">💌 Inviter une amie</button>
         ${isMe ? `
         <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--line);">
           ${state.pushPermissionStatus === "granted" ? `
@@ -1883,8 +1904,9 @@ export async function ajouterAMaListeDepuisDrama(dramaId) {
 
 // Partage l'adresse de l'appli (et seulement elle : aucune donnée du profil affiché n'est envoyée).
 async function partagerAppli() {
-  const url = location.origin + location.pathname.replace(/index\.html$/, "");
-  const texte = "Viens noter tes k-dramas avec moi sur KDRAMAtic 📺";
+  // Lien personnel : en s'inscrivant avec, on se suit automatiquement l'une l'autre.
+  const url = lienInvitation();
+  const texte = "Viens noter tes k-dramas avec moi sur KDRAMAtic 📺 Avec ce lien, on se suivra automatiquement.";
   if (navigator.share) {
     try { await navigator.share({ title: "KDRAMAtic", text: texte, url }); } catch (e) { /* partage annulé */ }
     return;
