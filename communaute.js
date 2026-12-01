@@ -35,7 +35,7 @@ export async function chargerFilEnrichi() {
     lire(sb.from("mes_visionnages")
       .select("id, user_id, drama_id, note, chef_doeuvre, created_at, profils(pseudo, avatar_url), dramas(titre, titre_kr, poster_url, annee)")
       .order("created_at", { ascending: false }).limit(200), "activitesVisionnages"),
-    lire(sb.from("mes_visionnages").select("user_id, drama_id, note, chef_doeuvre").limit(10000), "notesMembres"),
+    lire(sb.from("mes_visionnages").select("id, user_id, drama_id, note, chef_doeuvre").limit(10000), "notesMembres"),
     lire(sb.from("profils").select("id, pseudo, avatar_url").limit(1000), "membres"),
     lire(sb.from("avis_comments").select("id, avis_id"), "avisComments"),
     lire(sb.from("scores_quiz").select("user_id, score_total, date_quiz").gte("date_quiz", depuis.toISOString().slice(0, 10)), "scoresQuizSemaine"),
