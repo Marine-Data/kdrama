@@ -10,7 +10,7 @@ const norm = (t) => String(t || "").trim().toLowerCase();
 export async function chargerImpressions() {
   if (!isLoggedIn()) return;
   const [imp, likes, comments] = await Promise.all([
-    sb.from("impressions").select("*, profils(pseudo, avatar_url), a_voir(id, titre, poster_url)").order("created_at", { ascending: false }).limit(300),
+    sb.from("impressions").select("*, profils!impressions_user_id_fkey(pseudo, avatar_url), a_voir!impressions_a_voir_id_fkey(id, titre, poster_url)").order("created_at", { ascending: false }).limit(300),
     sb.from("impression_likes").select("impression_id, user_id"),
     sb.from("impression_comments").select("id, impression_id"),
   ]);
@@ -154,7 +154,7 @@ async function publier() {
   try {
     const { data, error } = await sb.from("impressions")
       .insert([{ user_id: currentUserId(), a_voir_id: c.aVoirId, episode, contenu: texte.slice(0, MAX), prive: !!c.prive }])
-      .select("*, profils(pseudo, avatar_url), a_voir(id, titre, poster_url)").single();
+      .select("*, profils!impressions_user_id_fkey(pseudo, avatar_url), a_voir!impressions_a_voir_id_fkey(id, titre, poster_url)").single();
     if (error) throw error;
     state.impressions = [data, ...(state.impressions || [])];
     setState({ impressionComposer: null });
