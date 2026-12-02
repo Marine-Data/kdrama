@@ -1134,6 +1134,10 @@ export function attachCarnetListeners() {
   const sur = (sel, fn) => document.querySelectorAll(sel).forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); fn(b); }));
   sur("[data-commencer-id]", (b) => commencerDrama(b.dataset.commencerId));
   sur("[data-episode-suivant]", (b) => episodeSuivant(b.dataset.episodeSuivant));
+  sur("[data-pas-ce-drama]", (b) => {
+    const a = (state.aVoir || []).find((x) => String(x.id) === String(b.dataset.pasCeDrama));
+    if (a) ouvrirAjoutRapide({ mode: "remplacer", remplace: a.id, episode: a.episode_en_cours || 1 });
+  });
   sur("[data-terminer-id]", (b) => terminerDrama(b.dataset.terminerId));
   sur("[data-en-cours-total]", (b) => definirTotalEpisodes(b.dataset.enCoursTotal));
   sur("[data-avoir-tri]", (b) => setState({ aVoirTri: b.dataset.avoirTri }));
@@ -1886,6 +1890,7 @@ export function enCoursHtml() {
             <button class="ghost-btn en-cours-plus" data-episode-suivant="${esc(a.id)}">+1 épisode</button>
             <button class="text-btn" data-terminer-id="${esc(a.id)}" style="color:var(--celadon); font-weight:700;">✓ Terminé</button>
           </div>
+          <button class="text-btn en-cours-erreur" data-pas-ce-drama="${esc(a.id)}">↺ Ce n'est pas ce drama ?</button>
           ${progressionsAmiesHtml(a)}
           ${journalHtml(a)}
         </div>
@@ -1944,6 +1949,38 @@ export async function episodeSuivant(aVoirId) {
   } catch (e) {
     console.error(e);
     showToast("Mise à jour impossible : vérifie ta connexion, puis réessaie.");
+  }
+}
+
+// « Ce n'est pas ce drama » : je me suis trompée de série en l'ajoutant.
+// La bonne série prend sa place dans « En cours », au même épisode, et récupère tous mes mots.
+// L'autre retourne dans « À voir » (avec un bouton pour la retirer de ma liste).
+export async function remplacerDrama(ancienAVoirId, dramaId, episode) {
+  const ancien = (state.aVoir || []).find((x) => String(x.id) === String(ancienAVoirId));
+  const d = (state.entries || []).find((e) => e.id === dramaId);
+  if (!ancien || !d) return false;
+  if (memeTitre(ancien.titre, d.titre)) { showToast("C'est déjà ce drama-là."); return false; }
+  const ok = await ajouterAVoirDepuisCatalogue(dramaId, { silencieux: true });
+  if (!ok) return false;
+  const bon = (state.aVoir || []).find((a) => memeTitre(a.titre, d.titre));
+  if (!bon) return false;
+  try {
+    const n = Math.max(1, Number(episode) || ancien.episode_en_cours || 1);
+    await majProgression(bon.id, { episode_en_cours: n, episodes_total: bon.episodes_total || d.episodes || null });
+    const { error } = await sb.from("impressions").update({ a_voir_id: bon.id })
+      .eq("user_id", currentUserId()).eq("a_voir_id", ancien.id);
+    if (error) throw error;
+    state.impressions = (state.impressions || []).map((i) => (i.user_id === currentUserId() && i.a_voir_id === ancien.id
+      ? { ...i, a_voir_id: bon.id, a_voir: { id: bon.id, titre: bon.titre, poster_url: bon.poster_url } } : i));
+    await majProgression(ancien.id, { episode_en_cours: null });
+    noterActivite(bon.id);
+    render();
+    showToastAction(`▶ ${d.titre} à l'épisode ${n}, avec tes mots. ${ancien.titre} est revenu dans « À voir ».`, `Retirer ${ancien.titre}`, () => deleteAVoirEntry(ancien.id), 9000);
+    return true;
+  } catch (e) {
+    console.error(e);
+    showToast("Remplacement impossible : vérifie ta connexion, puis réessaie.");
+    return false;
   }
 }
 
