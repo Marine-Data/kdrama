@@ -1,10 +1,26 @@
 // Impressions : quelques mots écrits pendant qu'on regarde un drama, rattachés à l'épisode.
 // Partagées avec les membres (fil, ♡, 💬) ou gardées pour soi ; floutées pour qui n'en est pas encore là.
-import { state, setState, esc, sb, isLoggedIn, currentUserId, showToast, render, FLOWER_MOTIF_SVG } from './main.js';
+import { state, setState, esc, sb, isLoggedIn, currentUserId, showToast, showToastAction, render, FLOWER_MOTIF_SVG } from './main.js';
 import { boutonModeration } from './moderation.js';
 
 const MAX = 280;
 const norm = (t) => String(t || "").trim().toLowerCase();
+
+// ---------- brouillons ----------
+// Le texte en cours d'écriture est gardé sur le téléphone, par drama, jusqu'à ce qu'il soit publié.
+// Si la connexion lâche, rien n'est perdu : on le retrouve en rouvrant « Un mot ? ».
+const CLE_BROUILLONS = "kdrama_brouillons_impressions";
+function lireBrouillons() { try { return JSON.parse(localStorage.getItem(CLE_BROUILLONS) || "{}") || {}; } catch (e) { return {}; } }
+function ecrireBrouillons(b) { try { localStorage.setItem(CLE_BROUILLONS, JSON.stringify(b)); } catch (e) { /* stockage indisponible */ } }
+export function brouillon(aVoirId) { return lireBrouillons()[aVoirId] || null; }
+function garderBrouillon(c) {
+  if (!c || c.editId) return;
+  const b = lireBrouillons();
+  if ((c.texte || "").trim()) b[c.aVoirId] = { episode: c.episode ?? null, texte: c.texte, prive: !!c.prive };
+  else delete b[c.aVoirId];
+  ecrireBrouillons(b);
+}
+function effacerBrouillon(aVoirId) { const b = lireBrouillons(); delete b[aVoirId]; ecrireBrouillons(b); }
 
 // ---------- données ----------
 export async function chargerImpressions() {
@@ -78,18 +94,36 @@ export function impressionCardHtml(i) {
   </article>`;
 }
 
-// Boutons et journal sur la carte d'un drama en cours.
+// Frise des épisodes, boutons et journal sur la carte d'un drama en cours.
+// Chaque case = un épisode : pleine s'il a un commentaire, entourée pour l'épisode en cours.
+// Toucher une case vide pour écrire un souvenir, une case pleine pour le relire ou le corriger.
 export function journalHtml(a) {
   const liste = mesImpressions(a.id);
   const ouvert = (state.journauxOuverts || []).includes(a.id);
-  return `<div class="impression-outils">
-      <button class="text-btn" data-ecrire-impression="${esc(a.id)}" style="font-weight:700; color:var(--blue-deep);">✍️ Un mot ?</button>
+  const actuel = Number(a.episode_en_cours) || 0;
+  const parEp = new Map();
+  liste.forEach((i) => { if (i.episode) parEp.set(Number(i.episode), [...(parEp.get(Number(i.episode)) || []), i]); });
+  const n = Math.max(actuel, ...[...parEp.keys(), 0]);
+  const brouillonEnCours = brouillon(a.id);
+  const actuelVide = actuel > 0 && !parEp.has(actuel);
+  const libelle = brouillonEnCours ? "📝 Reprendre ton brouillon" : actuelVide ? `✍️ Un mot sur l'ép. ${esc(actuel)} ?` : "✍️ Un mot ?";
+  return `${n ? `<div class="frise" role="group" aria-label="Mon journal, épisode par épisode">
+      ${Array.from({ length: n }, (_, k) => {
+        const ep = k + 1;
+        const plein = parEp.has(ep);
+        const apercu = plein ? parEp.get(ep).map((i) => i.contenu).join(" · ") : "";
+        return `<button type="button" class="frise-ep ${plein ? "plein" : ""} ${ep === actuel ? "actuel" : ""}" data-frise="${esc(a.id)}:${ep}"
+          aria-label="Épisode ${ep}${plein ? ` : ${esc(apercu)}` : ", pas encore de commentaire"}" title="${plein ? esc(apercu) : `Épisode ${ep}`}">${ep}</button>`;
+      }).join("")}
+    </div>` : ""}
+    <div class="impression-outils">
+      <button class="text-btn" data-ecrire-impression="${esc(a.id)}" style="font-weight:700; color:var(--blue-deep);">${libelle}</button>
       ${liste.length ? `<button class="text-btn" data-journal="${esc(a.id)}">📓 Mon journal (${liste.length}) ${ouvert ? "▴" : "▾"}</button>` : ""}
     </div>
     ${ouvert ? `<ul class="journal">${liste.map((i) => `<li>
       <span class="journal-ep">${i.episode ? `Ép. ${esc(i.episode)}` : "—"}</span>
       <span class="journal-texte">${esc(i.contenu)}${i.prive ? " 🔒" : ""}</span>
-      <button class="text-btn danger" data-supprimer-impression="${esc(i.id)}" aria-label="Supprimer">🗑</button>
+      <button class="text-btn" data-modifier-impression="${esc(i.id)}" aria-label="Modifier">✏️</button>
     </li>`).join("")}</ul>` : ""}`;
 }
 
@@ -108,14 +142,16 @@ export function renderImpressionComposer() {
   if (!c) return "";
   return `<div class="modal-overlay" id="impressionOverlay">
     <div class="modal-sheet impression-sheet">
-      <div class="impression-entete"><h3>Un mot sur ${esc(c.titre)}</h3><button class="icon-btn" id="impressionFermer">✕</button></div>
+      <div class="impression-entete"><h3>${c.editId ? "Modifier ton mot sur" : "Un mot sur"} ${esc(c.titre)}</h3><button class="icon-btn" id="impressionFermer">✕</button></div>
+      ${c.echec ? `<p class="impression-echec">⚠️ Pas publié : ta connexion a coupé. Ton texte est gardé sur ce téléphone, tu peux réessayer.</p>` : ""}
       <label class="impression-ep">Épisode <input id="impression-episode" type="number" inputmode="numeric" min="0" value="${esc(c.episode ?? "")}"></label>
       <textarea id="impression-texte" maxlength="${MAX}" rows="4" placeholder="Ce que tu ressens, sans trop en dire…">${esc(c.texte || "")}</textarea>
       <div class="impression-bas">
         <label class="impression-prive"><input type="checkbox" id="impression-prive" ${c.prive ? "checked" : ""}> 🔒 Rien que pour moi</label>
         <span id="impression-compteur">${(c.texte || "").length}/${MAX}</span>
       </div>
-      <button class="primary-btn" id="impressionPublier" style="width:100%;">Publier</button>
+      <button class="primary-btn" id="impressionPublier" style="width:100%;">${c.editId ? "Enregistrer" : c.echec ? "Réessayer" : "Publier"}</button>
+      ${c.editId ? `<button class="text-btn danger" id="impressionSupprimer" style="align-self:center;">🗑 Supprimer ce mot</button>` : ""}
     </div>
   </div>`;
 }
@@ -134,34 +170,68 @@ let minuteurBulle = null;
 export function proposerImpression(a) {
   clearTimeout(minuteurBulle);
   state.bulleImpression = { aVoirId: a.id, episode: a.episode_en_cours, titre: a.titre };
-  minuteurBulle = setTimeout(() => { if (state.bulleImpression?.aVoirId === a.id) setState({ bulleImpression: null }); }, 7000);
+  minuteurBulle = setTimeout(() => { if (state.bulleImpression?.aVoirId === a.id) setState({ bulleImpression: null }); }, 10000);
 }
 
 // ---------- actions ----------
-export function ouvrirComposer(aVoirId) {
+// Ouvre la fenêtre d'écriture. Avec `episode`, pour cet épisode précis ; avec `editId`, pour corriger un mot déjà publié.
+export function ouvrirComposer(aVoirId, { episode, editId } = {}) {
   const a = (state.aVoir || []).find((x) => String(x.id) === String(aVoirId));
   if (!a) return;
   clearTimeout(minuteurBulle);
-  setState({ bulleImpression: null, impressionComposer: { aVoirId: a.id, titre: a.titre, episode: a.episode_en_cours ?? null, texte: "", prive: false } });
+  let c;
+  const existant = editId ? (state.impressions || []).find((i) => i.id === editId && i.user_id === currentUserId()) : null;
+  if (existant) {
+    c = { aVoirId: a.id, titre: a.titre, editId: existant.id, episode: existant.episode, texte: existant.contenu, prive: !!existant.prive };
+  } else {
+    const b = brouillon(a.id);
+    const ep = episode ?? (b ? b.episode : a.episode_en_cours ?? null);
+    c = { aVoirId: a.id, titre: a.titre, episode: ep, texte: b ? b.texte : "", prive: b ? !!b.prive : false };
+  }
+  setState({ bulleImpression: null, impressionComposer: c });
   setTimeout(() => document.getElementById("impression-texte")?.focus(), 50);
 }
 
+// Case de la frise : dernier mot de l'épisode s'il y en a un, sinon un nouveau mot pour cet épisode.
+function ouvrirEpisode(aVoirId, ep) {
+  const mots = mesImpressions(aVoirId).filter((i) => Number(i.episode) === ep);
+  if (mots.length) ouvrirComposer(aVoirId, { editId: mots[mots.length - 1].id });
+  else ouvrirComposer(aVoirId, { episode: ep });
+}
+
+const SELECT_IMPRESSION = "*, profils!impressions_user_id_fkey(pseudo, avatar_url), a_voir!impressions_a_voir_id_fkey(id, titre, poster_url)";
+
+let publicationEnCours = false;
 async function publier() {
   const c = state.impressionComposer;
   const texte = (c?.texte || "").trim();
   if (!texte) { showToast("Écris quelques mots avant de publier."); return; }
+  if (publicationEnCours) return;
+  publicationEnCours = true;
+  garderBrouillon(c);
   const episode = c.episode === "" || c.episode === null || c.episode === undefined ? null : Number(c.episode);
+  const bouton = document.getElementById("impressionPublier");
+  if (bouton) { bouton.disabled = true; bouton.textContent = "Envoi…"; }
   try {
-    const { data, error } = await sb.from("impressions")
-      .insert([{ user_id: currentUserId(), a_voir_id: c.aVoirId, episode, contenu: texte.slice(0, MAX), prive: !!c.prive }])
-      .select("*, profils!impressions_user_id_fkey(pseudo, avatar_url), a_voir!impressions_a_voir_id_fkey(id, titre, poster_url)").single();
+    const champs = { episode, contenu: texte.slice(0, MAX), prive: !!c.prive };
+    const requete = c.editId
+      ? sb.from("impressions").update(champs).eq("id", c.editId).eq("user_id", currentUserId())
+      : sb.from("impressions").insert([{ user_id: currentUserId(), a_voir_id: c.aVoirId, ...champs }]);
+    const { data, error } = await requete.select(SELECT_IMPRESSION).single();
     if (error) throw error;
-    state.impressions = [data, ...(state.impressions || [])];
+    state.impressions = c.editId
+      ? (state.impressions || []).map((i) => (i.id === c.editId ? data : i))
+      : [data, ...(state.impressions || [])];
+    if (!c.editId) effacerBrouillon(c.aVoirId);
     setState({ impressionComposer: null });
-    showToast(c.prive ? "Impression gardée dans ton journal 🔒" : "Impression partagée avec tes amies ✍️");
+    showToast(c.editId ? "Mot corrigé ✓" : c.prive ? "Impression gardée dans ton journal 🔒" : "Impression partagée avec tes amies ✍️");
   } catch (e) {
     console.error(e);
-    showToast("Publication impossible : vérifie ta connexion, puis réessaie.");
+    // Fenêtre ouverte : le message et le bouton « Réessayer » y sont déjà, pas de toast qui les cacherait.
+    if (state.impressionComposer) setState({ impressionComposer: { ...state.impressionComposer, echec: true } });
+    else showToastAction("Pas publié : ton texte est gardé.", "Réessayer", publier, 10000);
+  } finally {
+    publicationEnCours = false;
   }
 }
 
@@ -170,7 +240,9 @@ async function supprimer(id) {
     const { error } = await sb.from("impressions").delete().eq("id", id).eq("user_id", currentUserId());
     if (error) throw error;
     state.impressions = (state.impressions || []).filter((i) => i.id !== id);
+    state.impressionComposer = null;
     render();
+    showToast("Mot supprimé.");
   } catch (e) {
     console.error(e);
     showToast("Suppression impossible : vérifie ta connexion, puis réessaie.");
@@ -208,6 +280,14 @@ export function attachImpressionListeners(ouvrirCommentaires) {
     setState({ journauxOuverts: o.includes(id) ? o.filter((x) => x !== id) : [...o, id] });
   });
   sur("[data-supprimer-impression]", (b) => supprimer(b.dataset.supprimerImpression));
+  sur("[data-modifier-impression]", (b) => {
+    const i = (state.impressions || []).find((x) => x.id === b.dataset.modifierImpression);
+    if (i) ouvrirComposer(i.a_voir_id, { editId: i.id });
+  });
+  sur("[data-frise]", (b) => {
+    const [id, ep] = b.dataset.frise.split(":");
+    ouvrirEpisode(id, Number(ep));
+  });
   sur("[data-reveler-spoiler]", (b) => setState({ spoilersReveles: [...(state.spoilersReveles || []), b.dataset.revelerSpoiler] }));
   sur("[data-toggle-like-impression]", (b) => basculerLike(b.dataset.toggleLikeImpression, b.dataset.ownerId, b.dataset.titre));
   sur("[data-open-comments-impression]", (b) => ouvrirCommentaires("impression", b.dataset.openCommentsImpression, b.dataset.titre, b.dataset.ownerId));
@@ -215,16 +295,23 @@ export function attachImpressionListeners(ouvrirCommentaires) {
 
   const overlay = document.getElementById("impressionOverlay");
   if (!overlay) return;
-  const fermer = () => setState({ impressionComposer: null });
+  const fermer = () => {
+    const c = state.impressionComposer;
+    garderBrouillon(c);
+    setState({ impressionComposer: null });
+    if (c && !c.editId && (c.texte || "").trim()) showToast("Brouillon gardé : tu le retrouveras dans « Un mot ? ».");
+  };
   overlay.addEventListener("click", (e) => { if (e.target === overlay) fermer(); });
   document.getElementById("impressionFermer")?.addEventListener("click", fermer);
   const texte = document.getElementById("impression-texte");
   texte?.addEventListener("input", () => {
     state.impressionComposer.texte = texte.value;
+    garderBrouillon(state.impressionComposer);
     const compteur = document.getElementById("impression-compteur");
     if (compteur) compteur.textContent = `${texte.value.length}/${MAX}`;
   });
-  document.getElementById("impression-episode")?.addEventListener("input", (e) => { state.impressionComposer.episode = e.target.value; });
-  document.getElementById("impression-prive")?.addEventListener("change", (e) => { state.impressionComposer.prive = e.target.checked; });
+  document.getElementById("impression-episode")?.addEventListener("input", (e) => { state.impressionComposer.episode = e.target.value; garderBrouillon(state.impressionComposer); });
+  document.getElementById("impression-prive")?.addEventListener("change", (e) => { state.impressionComposer.prive = e.target.checked; garderBrouillon(state.impressionComposer); });
   document.getElementById("impressionPublier")?.addEventListener("click", publier);
+  document.getElementById("impressionSupprimer")?.addEventListener("click", () => supprimer(state.impressionComposer.editId));
 }

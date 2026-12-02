@@ -4,7 +4,7 @@ import { estBloque } from './moderation.js';
 import { relancesAmies, relancesNonLues, marquerRelancesVues } from './communaute.js';
 import { celebrerChefDoeuvre } from './eventail.js';
 import { EVENTAIL_MINI } from './icones.js';
-import { regarderAEpisode, ajouterAVoirDepuisCatalogue } from './catalogue.js';
+import { regarderAEpisode, ajouterAVoirDepuisCatalogue, remplacerDrama } from './catalogue.js';
 
 const CLE_ONBOARDING = "kdrama_premier_pas_fait";
 const norm = (t) => String(t || "").trim().toLowerCase();
@@ -73,35 +73,87 @@ async function validerPremierPas() {
 }
 
 // ================= 2. Ajout rapide =================
-export function ouvrirAjoutRapide({ choisi = null, mode = "vu" } = {}) {
-  setState({ ajoutRapide: { q: "", choisi, note: 8, chef: false, mode, episode: 1 } });
+export function ouvrirAjoutRapide({ choisi = null, mode = "vu", remplace = null, episode = 1 } = {}) {
+  setState({ ajoutRapide: { q: "", choisi, note: 8, chef: false, mode, episode, remplace } });
   setTimeout(() => document.getElementById("ar-recherche")?.focus(), 50);
+}
+
+// Pour reconnaître le bon drama du premier coup : année, épisodes, deux noms du casting.
+function detailsDrama(e) {
+  const casting = [e.actrice, e.acteur].filter(Boolean).join(", ").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 2);
+  return [e.annee, e.episodes ? `${e.episodes} ép.` : null, casting.join(", ") || null].filter(Boolean).map((x) => esc(x)).join(" · ");
+}
+
+// Titres qui se ressemblent assez pour se tromper (même mot marquant, ou l'un contient l'autre).
+const MOTS_COURANTS = new Set(["the", "my", "your", "our", "and", "with", "from", "love", "lovely", "story", "dear", "king", "queen", "mister", "miss", "de", "du", "des", "le", "la", "les", "mon", "ma", "mes"]);
+const motsMarquants = (t) => norm(t).split(/[^a-z0-9à-ÿ가-힣]+/).filter((m) => m.length >= 4 && !MOTS_COURANTS.has(m));
+export function titresProches(d, liste = state.entries || []) {
+  const t = norm(d.titre);
+  const mots = new Set(motsMarquants(d.titre));
+  return liste.filter((e) => e.id !== d.id && norm(e.titre) !== t && (
+    (t.length >= 4 && (norm(e.titre).includes(t) || t.includes(norm(e.titre)))) ||
+    motsMarquants(e.titre).some((m) => mots.has(m))
+  ));
 }
 
 function resultatsHtml(q) {
   const t = norm(q);
   if (t.length < 2) return `<p class="tr-note">Tape au moins deux lettres du titre.</p>`;
+  const remplacer = state.ajoutRapide?.mode === "remplacer";
   const vus = new Set((state.mesEntries || []).map((e) => e.id));
   const trouves = (state.entries || []).filter((e) => norm(e.titre).includes(t) || norm(e.titre_kr).includes(t)).slice(0, 8);
   if (!trouves.length) return `<p class="tr-note">Pas dans le catalogue commun.</p>`;
-  return trouves.map((e) => `<button class="ar-resultat" data-ar-choisir="${esc(e.id)}" ${vus.has(e.id) ? "disabled" : ""}>
+  return trouves.map((e) => {
+    const proches = titresProches(e, trouves);
+    const bloque = vus.has(e.id) && !remplacer;
+    return `<button class="ar-resultat" data-ar-choisir="${esc(e.id)}" ${bloque ? "disabled" : ""}>
     ${e.poster_url ? `<img src="${esc(e.poster_url)}" alt="">` : `<span class="ar-vide motif-flower">${FLOWER_MOTIF_SVG}</span>`}
-    <span class="ar-infos"><b>${esc(e.titre)}</b>${e.annee ? ` · ${esc(e.annee)}` : ""}${vus.has(e.id) ? `<small>Déjà dans ta liste</small>` : ""}</span>
-  </button>`).join("");
+    <span class="ar-infos"><b>${esc(e.titre)}</b><small>${detailsDrama(e)}</small>${proches.length ? `<small class="ar-proche">⚠️ Titre proche d'un autre</small>` : ""}${bloque ? `<small>Déjà dans ta liste</small>` : ""}</span>
+  </button>`;
+  }).join("");
+}
+
+// Avant d'ajouter : si un autre drama a un titre qui ressemble, on le montre pour éviter la confusion.
+function confusionHtml(d) {
+  const proches = titresProches(d).slice(0, 3);
+  if (!proches.length) return "";
+  return `<div class="ar-confusion">
+    <p>⚠️ À ne pas confondre avec :</p>
+    ${proches.map((e) => `<button type="button" class="ar-resultat" data-ar-choisir="${esc(e.id)}">
+      ${e.poster_url ? `<img src="${esc(e.poster_url)}" alt="">` : `<span class="ar-vide motif-flower">${FLOWER_MOTIF_SVG}</span>`}
+      <span class="ar-infos"><b>${esc(e.titre)}</b><small>${detailsDrama(e)}</small><small class="ar-proche">C'est plutôt celui-ci ? Toucher pour le choisir</small></span>
+    </button>`).join("")}
+  </div>`;
 }
 
 export function renderAjoutRapide() {
   const a = state.ajoutRapide;
   if (!a) return "";
   const d = a.choisi ? (state.entries || []).find((e) => e.id === a.choisi) : null;
+  const remplace = a.mode === "remplacer" ? (state.aVoir || []).find((x) => String(x.id) === String(a.remplace)) : null;
+  const titre = remplace ? `Quel est le bon drama ?` : "Ajouter un drama";
   return `<div class="modal-overlay" id="arOverlay">
     <div class="modal-sheet ar-sheet">
-      <div class="impression-entete"><h3>Ajouter un drama</h3><button class="icon-btn" id="arFermer">✕</button></div>
+      <div class="impression-entete"><h3>${titre}</h3><button class="icon-btn" id="arFermer">✕</button></div>
+      ${remplace && !d ? `<p class="tr-note">Cherche la série que tu regardes vraiment. Elle prendra la place de <b>${esc(remplace.titre)}</b>, avec ton épisode et tous tes mots.</p>` : ""}
       ${d ? `
         <div class="ar-choisi">
           ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="">` : ""}
-          <div><b>${esc(d.titre)}</b>${d.annee ? `<span class="year"> · ${esc(d.annee)}</span>` : ""}<br><button class="text-btn" id="arChanger" style="padding:0;">Changer</button></div>
+          <div><b>${esc(d.titre)}</b><br><span class="ar-details">${detailsDrama(d)}</span><br><button class="text-btn" id="arChanger" style="padding:0;">Changer</button></div>
         </div>
+        ${confusionHtml(d)}
+        ${remplace ? `
+        <div class="ar-episode">
+          <span>Je suis à l'épisode</span>
+          <div class="ar-compteur">
+            <button type="button" class="ar-pas" id="arMoins" aria-label="Épisode précédent" ${a.episode <= 1 ? "disabled" : ""}>–</button>
+            <b id="ar-episode-valeur">${esc(a.episode)}</b>
+            <button type="button" class="ar-pas" id="arPlus" aria-label="Épisode suivant" ${d.episodes && a.episode >= d.episodes ? "disabled" : ""}>+</button>
+          </div>
+          ${d.episodes ? `<span class="ar-total">sur ${esc(d.episodes)}</span>` : ""}
+        </div>
+        <button class="primary-btn" id="arRemplacer" style="width:100%;">Remplacer ${esc(remplace.titre)} par ${esc(d.titre)}</button>
+        ` : `
         <div class="ar-modes" role="radiogroup" aria-label="Où en es-tu ?">
           ${[["regarde", "▶ Je le regarde"], ["vu", "✓ Je l'ai vu"], ["avoir", "📌 À voir"]].map(([m, l]) =>
             `<button type="button" class="ar-mode ${(a.mode || "vu") === m ? "actif" : ""}" role="radio" aria-checked="${(a.mode || "vu") === m}" data-ar-mode="${m}">${l}</button>`).join("")}
@@ -125,10 +177,11 @@ export function renderAjoutRapide() {
         </div>
         <label class="impression-prive"><input type="checkbox" id="ar-chef" ${a.chef ? "checked" : ""}> ${EVENTAIL_MINI} Chef-d'œuvre</label>
         <button class="primary-btn" id="arAjouter" style="width:100%;">Ajouter à ma liste</button>`}
+        `}
       ` : `
         <div class="search-box"><span>🔍</span><input id="ar-recherche" placeholder="Titre du drama…" value="${esc(a.q)}" autocomplete="off"></div>
         <div id="ar-resultats" class="ar-resultats">${resultatsHtml(a.q)}</div>
-        <button class="text-btn" id="arComplet" style="font-weight:600;">Pas dans le catalogue ? Formulaire complet →</button>
+        ${remplace ? "" : `<button class="text-btn" id="arComplet" style="font-weight:600;">Pas dans le catalogue ? Formulaire complet →</button>`}
       `}
     </div>
   </div>`;
@@ -333,6 +386,13 @@ export function attachUxListeners(ouvrirCommentaires, ouvrirFormulaireComplet) {
   };
   document.getElementById("arMoins")?.addEventListener("click", () => pas(-1));
   document.getElementById("arPlus")?.addEventListener("click", () => pas(1));
+  document.getElementById("arRemplacer")?.addEventListener("click", async (ev) => {
+    const ar = state.ajoutRapide;
+    const bouton = ev.currentTarget;
+    bouton.disabled = true;
+    if (await remplacerDrama(ar.remplace, ar.choisi, ar.episode)) setState({ ajoutRapide: null, activeTab: "liste" });
+    else bouton.disabled = false;
+  });
   document.getElementById("arRegarder")?.addEventListener("click", async () => {
     const ar = state.ajoutRapide;
     if (await regarderAEpisode(ar.choisi, ar.episode)) setState({ ajoutRapide: null, activeTab: "liste" });
