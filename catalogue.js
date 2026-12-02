@@ -18,6 +18,7 @@ import { tendancesPlusHtml } from './tendances-plus.js';
 import { journalHtml, proposerImpression, rappelImpressionsHtml, estSpoiler } from './impressions.js';
 import { EVENTAIL_MINI } from './icones.js';
 import { ouvrirAjoutRapide } from './ux.js';
+import { nomLatinTmdb, nomAffiche, castingFicheHtml } from './casting.js';
 
 // ============== STAMP / AVATAR HELPERS ==============
 export function stampHtml(note, mini) {
@@ -36,7 +37,7 @@ export function openNew() {
 // enrichirDramasAvecPersonnes en étape 1), trié par ordre de saisie.
 export function castingSelectionDepuisDrama(d) {
   const liens = (d.personnes_liees || []).slice().sort((a, b) => a.ordre - b.ordre);
-  const parRole = (role) => liens.filter((l) => l.role === role).map((l) => ({ id: l.id, nom: l.nom }));
+  const parRole = (role) => liens.filter((l) => l.role === role).map((l) => ({ id: l.id, nom: l.nom, principal: l.principal !== false }));
   return {
     acteur: parRole("acteur"),
     actrice: parRole("actrice"),
@@ -150,7 +151,7 @@ export function renderCastingSelector(role, label) {
   return `<div class="field-label-wrap casting-selector" data-casting-role="${role}" data-casting-label="${esc(label)}">
     <span class="field-label">${esc(label)}</span>
     ${selection.length > 0 ? `<div class="casting-chips">
-      ${selection.map((p, i) => `<span class="casting-chip">${esc(p.nom)}${!p.id ? ` <em>(nouveau)</em>` : ""}<button type="button" data-casting-remove="${role}:${i}" aria-label="Retirer">✕</button></span>`).join("")}
+      ${selection.map((p, i) => `<span class="casting-chip">${esc(nomAffiche(p.nom))}${p.principal === false ? " <em>(second rôle)</em>" : ""}${!p.id ? ` <em>(nouveau)</em>` : ""}<button type="button" data-casting-remove="${role}:${i}" aria-label="Retirer">✕</button></span>`).join("")}
     </div>` : ""}
     <input class="casting-search-input" data-casting-search="${role}" value="${esc(state.castingSearchQuery[role] || "")}" placeholder="Chercher ou ajouter ${esc(label.toLowerCase())}...">
     ${q.length > 0 ? `<div class="casting-results">
@@ -207,11 +208,11 @@ export async function synchroniserCastingDrama(dramaId, castingSelection) {
   const lignes = [];
   roles.forEach((role) => {
     (castingSelection[role] || []).forEach((p, ordre) => {
-      if (p.id) lignes.push({ drama_id: dramaId, personne_id: p.id, role, ordre });
+      if (p.id) lignes.push({ drama_id: dramaId, personne_id: p.id, role, ordre, principal: p.principal !== false });
     });
   });
   const { data: existants, error: errLecture } = await sb
-    .from("drama_personnes").select("id, personne_id, role").eq("drama_id", dramaId);
+    .from("drama_personnes").select("id, personne_id, role, ordre, principal").eq("drama_id", dramaId);
   if (errLecture) throw errLecture;
   const cle = (l) => `${l.personne_id}|${l.role}`;
   const voulus = new Set(lignes.map(cle));
@@ -221,6 +222,14 @@ export async function synchroniserCastingDrama(dramaId, castingSelection) {
   if (nouveaux.length > 0) {
     const { error: errInsert } = await sb.from("drama_personnes").insert(nouveaux);
     if (errInsert) throw errInsert;
+  }
+
+  // Rôle principal / second rôle et ordre changés sur une personne déjà présente (réservé à l'administration).
+  for (const l of lignes) {
+    const e = (existants || []).find((x) => cle(x) === cle(l));
+    if (e && (e.principal !== l.principal || e.ordre !== l.ordre)) {
+      await sb.from("drama_personnes").update({ principal: l.principal, ordre: l.ordre }).eq("id", e.id);
+    }
   }
 
   const aRetirer = (existants || []).filter((e) => !voulus.has(cle(e))).map((e) => e.id);
@@ -405,7 +414,7 @@ export async function chargerDetailsTmdb(tvId) {
     // mieux crédités ; si le genre est inconnu pour l'un des deux rôles
     // principaux, on complète avec l'ordre de billing (ancien
     // comportement) plutôt que de laisser un champ vide.
-    const cast = credits.cast || [];
+    const cast = (credits.cast || []).slice().sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
     let acteurPick = cast.find((c) => c.gender === 2);
     let actricePick = cast.find((c) => c.gender === 1 && c !== acteurPick);
     if (!acteurPick) acteurPick = cast.find((c) => c !== actricePick);
@@ -413,14 +422,18 @@ export async function chargerDetailsTmdb(tvId) {
     const realisateurs = (credits.crew || []).filter((c) => (c.jobs || []).some((j) => j.job === "Director" || j.job === "Series Directing"));
     const scenaristes = (credits.crew || []).filter((c) => (c.jobs || []).some((j) => j.job === "Writer" || j.job === "Screenplay" || j.job === "Story"));
 
+    // Noms en alphabet latin (TMDB garde parfois le nom coréen d'origine).
+    const latin = (p) => (p ? nomLatinTmdb(p.id, p.name) : "");
+    const latins = async (liste) => (await Promise.all(liste.slice(0, 3).map(latin))).join(", ");
     return {
+      tmdbId: tvId,
       titre: data.name,
       titre_kr: data.original_name !== data.name ? data.original_name : "",
       annee: data.first_air_date ? Number(data.first_air_date.slice(0, 4)) : "",
-      acteur: acteurPick ? acteurPick.name : "",
-      actrice: actricePick ? actricePick.name : "",
-      realisateur: realisateurs.map((r) => r.name).join(", "),
-      scenariste: scenaristes.map((s) => s.name).join(", "),
+      acteur: await latin(acteurPick),
+      actrice: await latin(actricePick),
+      realisateur: await latins(realisateurs),
+      scenariste: await latins(scenaristes),
       episodes: data.number_of_episodes || "",
       poster_url: data.poster_path ? `https://image.tmdb.org/t/p/w500${data.poster_path}` : "",
     };
@@ -442,10 +455,12 @@ export async function appliquerResultatTmdb(tvId, cible) {
     // castingSelection, voir l'étape 3 de la refonte personnes) — on
     // alimente donc castingSelection, en plus des autres champs
     // (titre, année, poster...) qui restent du texte simple.
-    const { acteur, actrice, scenariste, realisateur, ...autresChamps } = details;
+    const { acteur, actrice, scenariste, realisateur, tmdbId, ...autresChamps } = details;
+    state.tmdbIdBrouillon = tmdbId;
     updateDraft({ ...autresChamps, castingSelection: castingSelectionDepuisTexteTmdb(details) });
   } else if (cible === "avoir") {
-    updateAVoirDraft({ ...details, resume: state.aVoirDraft.resume });
+    const { tmdbId, ...champs } = details;
+    updateAVoirDraft({ ...champs, resume: state.aVoirDraft.resume });
   }
   setState({ tmdbSearchResults: [] });
   showToast("Casting récupéré depuis TMDB — vérifie et corrige si besoin.");
@@ -1585,8 +1600,9 @@ export function renderFormSheet() {
         <label>Vu le<input id="f-date_visionnage" type="date" value="${esc(d.date_visionnage)}"></label>
         <label class="champ-chef"><input id="f-chef_doeuvre" type="checkbox" ${d.chef_doeuvre ? "checked" : ""}><span>${EVENTAIL_MINI} Chef-d'œuvre<small>Ta mention spéciale, visible sur ton profil</small></span></label>
         ${rappelImpressionsHtml(d.titre)}
-        ${renderCastingSelector("acteur", "Acteur principal")}
-        ${renderCastingSelector("actrice", "Actrice principale")}
+        <button type="button" class="ghost-btn cc-ouvrir" id="ccOuvrirBrouillon">🎭 Choisir le casting avec les photos</button>
+        ${renderCastingSelector("acteur", "Acteurs")}
+        ${renderCastingSelector("actrice", "Actrices")}
         ${renderCastingSelector("scenariste", "Scénariste")}
         ${renderCastingSelector("realisateur", "Réalisateur")}
         <div class="field-pair">
@@ -1623,7 +1639,7 @@ export function renderPersonModal() {
         ${state.modalStack.length > 0 ? `<button class="icon-btn" id="personModalBack" aria-label="Retour">←</button>` : ""}
         ${photo ? `<img src="${esc(photo)}" class="modal-avatar">` : ""}
         <div style="flex:1;">
-          <h3>${esc(profile.name)}</h3>
+          <h3>${esc(nomAffiche(profile.name))}</h3>
           <p class="modal-role">${roleLabel(profile.role)}</p>
         </div>
         ${peutModifier ? `<button class="icon-btn" id="personModalEdit" aria-label="Modifier">✎</button>` : ""}
@@ -1707,8 +1723,10 @@ export function renderDramaModal() {
           <div class="modal-stat"><span class="v">${d.episodes ? esc(d.episodes) : "—"}</span><span class="l">Épisodes</span></div>
         </div>
         <p class="modal-section-h">Casting & équipe</p>
+        ${castingFicheHtml(d) || `
         <div class="modal-title-row"><span>Acteur principal</span><span class="modal-note" style="color:var(--ink); font-family:'Inter',sans-serif; font-weight:600;">${castingLinksHtml(d.acteur, "acteur") || "—"}</span></div>
-        <div class="modal-title-row"><span>Actrice principale</span><span class="modal-note" style="color:var(--ink); font-family:'Inter',sans-serif; font-weight:600;">${castingLinksHtml(d.actrice, "actrice") || "—"}</span></div>
+        <div class="modal-title-row"><span>Actrice principale</span><span class="modal-note" style="color:var(--ink); font-family:'Inter',sans-serif; font-weight:600;">${castingLinksHtml(d.actrice, "actrice") || "—"}</span></div>`}
+        ${peutModifier ? `<button type="button" class="text-btn cc-ouvrir-fiche" id="ccOuvrirFiche" data-cc-drama="${esc(d.id)}">🎭 Choisir qui apparaît dans le casting</button>` : ""}
         <div class="modal-title-row"><span>Scénariste</span><span class="modal-note" style="color:var(--ink); font-family:'Inter',sans-serif; font-weight:600;">${castingLinksHtml(d.scenariste, "scenariste") || "—"}</span></div>
         <div class="modal-title-row"><span>Réalisateur</span><span class="modal-note" style="color:var(--ink); font-family:'Inter',sans-serif; font-weight:600;">${castingLinksHtml(d.realisateur, "realisateur") || "—"}</span></div>
         ${d.episodes && d.duree ? `<div class="modal-title-row"><span>Format</span><span class="modal-note" style="color:var(--ink); font-family:'Inter',sans-serif; font-weight:600;">${esc(d.episodes)} × ${esc(d.duree)} min</span></div>` : ""}
