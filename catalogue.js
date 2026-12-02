@@ -268,19 +268,29 @@ export async function saveDraft() {
 
   try {
     let dramaId = state.editingId;
+    let ficheReutilisee = null;
 
     if (dramaId) {
       // Le drama existe déjà dans le catalogue : on met à jour ses métadonnées.
       const { error } = await sb.from("dramas").update(metadonnees).eq("id", dramaId);
       if (error) throw error;
     } else {
-      // Nouveau titre : on l'ajoute au catalogue commun.
-      const { data: inserted, error } = await sb.from("dramas").insert([metadonnees]).select().single();
-      if (error) throw error;
-      dramaId = inserted.id;
+      // Le titre existe peut-être déjà dans le catalogue commun (ajouté par une amie) :
+      // on réutilise sa fiche, sinon nos deux notes ne se retrouveraient jamais.
+      const memeFiche = (state.entries || []).find((e) => memeTitre(e.titre, metadonnees.titre));
+      if (memeFiche) {
+        dramaId = memeFiche.id;
+        ficheReutilisee = memeFiche;
+      } else {
+        const { data: inserted, error } = await sb.from("dramas").insert([metadonnees]).select().single();
+        if (error) throw error;
+        dramaId = inserted.id;
+      }
     }
 
-    await synchroniserCastingDrama(dramaId, d.castingSelection);
+    // Fiche d'une amie réutilisée : on ne remplace pas son casting, sauf s'il est vide.
+    const castingExistant = ficheReutilisee && [ficheReutilisee.acteur, ficheReutilisee.actrice, ficheReutilisee.scenariste, ficheReutilisee.realisateur].some((x) => x && String(x).trim());
+    if (!castingExistant) await synchroniserCastingDrama(dramaId, d.castingSelection);
 
     // Mon visionnage personnel : upsert sur (user_id, drama_id).
     const { error: errVisionnage } = await sb.from("mes_visionnages").upsert({
