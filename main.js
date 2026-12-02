@@ -7,6 +7,7 @@ installerEcouteursTendances();
 import { renderDeezerMiniPlayer, loadOstLeaderboard, attachDeezerListeners, renderOstView, attachOstListeners, toggleDeezerMiniPlayer } from './ost.js';
 import { surveillerAvatars } from './avatars.js';
 import { renderImpressionComposer, renderBulleImpression, attachImpressionListeners } from './impressions.js';
+import { renderChoixCasting, attachChoixCastingListeners, ouvrirChoixCasting, nomAffiche } from './casting.js';
 import { renderMenuModeration, renderSignalements, attachModerationListeners, boutonModeration, estBloque } from './moderation.js';
 import { chargerMesJoursQuiz } from './jeux.js';
 import { renderPremierPas, renderAjoutRapide, ouvrirAjoutRapide, renderNotifications, memoriserNonLues, suivreDefilement, attachUxListeners } from './ux.js';
@@ -335,11 +336,13 @@ export function enrichirDramasAvecPersonnes(dramasList) {
     }
     const parRole = (role) => liens.filter((l) => l.role === role);
     const texteParRole = (role) => parRole(role).map((l) => l.nom).join(", ") || null;
-    const acteurs = parRole("acteur");
+    // Cartes et listes : les rôles principaux seulement (les seconds rôles sont sur la fiche).
+    const principaux = (role) => { const l = parRole(role); const p = l.filter((x) => x.principal !== false); return p.length ? p : l; };
+    const acteurs = principaux("acteur");
     return {
       ...d,
       acteur: acteurs.length > 0 ? acteurs[0].nom : null, // historiquement un seul nom dans ce champ
-      actrice: texteParRole("actrice"),
+      actrice: principaux("actrice").map((l) => l.nom).join(", ") || null,
       scenariste: texteParRole("scenariste"),
       realisateur: texteParRole("realisateur"),
       personnes_liees: liens,
@@ -354,7 +357,7 @@ export async function chargerDramaPersonnes() {
   try {
     const { data, error } = await sb
       .from("drama_personnes")
-      .select("drama_id, role, ordre, personnes(id, nom, role, photo_url)");
+      .select("drama_id, role, ordre, principal, personnes(id, nom, role, photo_url)");
     if (error) throw error;
     const map = {};
     (data || []).forEach((row) => {
@@ -365,6 +368,7 @@ export async function chargerDramaPersonnes() {
         nom: row.personnes.nom,
         role: row.role,
         ordre: row.ordre,
+        principal: row.principal !== false,
         photo_url: row.personnes.photo_url,
       });
     });
@@ -787,7 +791,7 @@ export function esc(s) {
 // déjà utilisé pour `.card-detail`.
 export function personLinkHtml(nom, role) {
   if (!nom) return "";
-  return `<span data-stop-propagation="1" data-person-name="${esc(nom)}" data-person-role="${esc(role)}" style="cursor:pointer; color:var(--blue-deep); font-weight:600;">${esc(nom)}</span>`;
+  return `<span data-stop-propagation="1" data-person-name="${esc(nom)}" data-person-role="${esc(role)}" style="cursor:pointer; color:var(--blue-deep); font-weight:600;">${esc(nomAffiche(nom))}</span>`;
 }
 export function castingLinksHtml(champ, role, separateur) {
   if (!champ) return "";
@@ -1263,6 +1267,7 @@ export function render() {
     ${renderEntryCommentModal()}
     ${renderRecap()}
     ${renderImpressionComposer()}
+    ${renderChoixCasting()}
     ${renderAjoutRapide()}
     ${renderSignalements()}
     ${renderMenuModeration()}
@@ -1299,6 +1304,16 @@ export function render() {
   attachCommunauteListeners();
   attachCarnetListeners();
   attachImpressionListeners(ouvrirCommentairesEntry);
+  attachChoixCastingListeners();
+  document.getElementById("ccOuvrirFiche")?.addEventListener("click", (e) => {
+    const d = (state.entries || []).find((x) => String(x.id) === e.currentTarget.dataset.ccDrama);
+    if (d) ouvrirChoixCasting(d, "fiche");
+  });
+  document.getElementById("ccOuvrirBrouillon")?.addEventListener("click", () => {
+    const titre = (document.getElementById("f-titre")?.value || state.draft?.titre || "").trim();
+    if (!titre) { showToast("Indique d'abord le titre du drama."); return; }
+    ouvrirChoixCasting({ titre, annee: state.draft?.annee, tmdbId: state.tmdbIdBrouillon }, "brouillon");
+  });
   attachModerationListeners();
   attachUxListeners(ouvrirCommentairesEntry, (titre) => { openNew(); if (titre) { state.draft = { ...state.draft, titre }; render(); } });
   attachTierlistListeners();
