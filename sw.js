@@ -4,7 +4,7 @@
 // de l'app shell pour un démarrage plus rapide et un minimum de
 // résilience hors-ligne.
 
-const CACHE_NAME = "dramatic-cache-v62";
+const CACHE_NAME = "dramatic-cache-v63";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -100,7 +100,7 @@ self.addEventListener("fetch", (event) => {
 // notifications_abonnements et suggestions_a_voir) et l'affiche comme
 // notification système, même si l'app n'est pas ouverte.
 self.addEventListener("push", (event) => {
-  let data = { title: "Dramatic", body: "Nouvelle activité sur ton carnet" };
+  let data = { title: "KDRAMAtic", body: "Nouvelle activité sur ton carnet" };
   try {
     if (event.data) data = event.data.json();
   } catch (e) {
@@ -108,11 +108,14 @@ self.addEventListener("push", (event) => {
     // plutôt que de planter le gestionnaire d'évènement.
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "Dramatic", {
+    self.registration.showNotification(data.title || "KDRAMAtic", {
       body: data.body || "",
       icon: "./icons/icon-192-v4.png",
       badge: "./icons/icon-192-v4.png",
-      data: { url: "./" },
+      // Une seule notification par conversation ou par drama : la nouvelle remplace l'ancienne.
+      tag: data.tag || undefined,
+      renotify: !!data.tag,
+      data: { url: data.url || "./" },
     })
   );
 });
