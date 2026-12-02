@@ -4,6 +4,7 @@ import { estBloque } from './moderation.js';
 import { relancesAmies, relancesNonLues, marquerRelancesVues } from './communaute.js';
 import { celebrerChefDoeuvre } from './eventail.js';
 import { EVENTAIL_MINI } from './icones.js';
+import { regarderAEpisode, ajouterAVoirDepuisCatalogue } from './catalogue.js';
 
 const CLE_ONBOARDING = "kdrama_premier_pas_fait";
 const norm = (t) => String(t || "").trim().toLowerCase();
@@ -72,8 +73,8 @@ async function validerPremierPas() {
 }
 
 // ================= 2. Ajout rapide =================
-export function ouvrirAjoutRapide() {
-  setState({ ajoutRapide: { q: "", choisi: null, note: 8, chef: false } });
+export function ouvrirAjoutRapide({ choisi = null, mode = "vu" } = {}) {
+  setState({ ajoutRapide: { q: "", choisi, note: 8, chef: false, mode, episode: 1 } });
   setTimeout(() => document.getElementById("ar-recherche")?.focus(), 50);
 }
 
@@ -95,17 +96,35 @@ export function renderAjoutRapide() {
   const d = a.choisi ? (state.entries || []).find((e) => e.id === a.choisi) : null;
   return `<div class="modal-overlay" id="arOverlay">
     <div class="modal-sheet ar-sheet">
-      <div class="impression-entete"><h3>Ajouter un drama vu</h3><button class="icon-btn" id="arFermer">✕</button></div>
+      <div class="impression-entete"><h3>Ajouter un drama</h3><button class="icon-btn" id="arFermer">✕</button></div>
       ${d ? `
         <div class="ar-choisi">
           ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="">` : ""}
           <div><b>${esc(d.titre)}</b>${d.annee ? `<span class="year"> · ${esc(d.annee)}</span>` : ""}<br><button class="text-btn" id="arChanger" style="padding:0;">Changer</button></div>
         </div>
+        <div class="ar-modes" role="radiogroup" aria-label="Où en es-tu ?">
+          ${[["regarde", "▶ Je le regarde"], ["vu", "✓ Je l'ai vu"], ["avoir", "📌 À voir"]].map(([m, l]) =>
+            `<button type="button" class="ar-mode ${(a.mode || "vu") === m ? "actif" : ""}" role="radio" aria-checked="${(a.mode || "vu") === m}" data-ar-mode="${m}">${l}</button>`).join("")}
+        </div>
+        ${(a.mode || "vu") === "regarde" ? `
+        <div class="ar-episode">
+          <span>Je suis à l'épisode</span>
+          <div class="ar-compteur">
+            <button type="button" class="ar-pas" id="arMoins" aria-label="Épisode précédent" ${a.episode <= 1 ? "disabled" : ""}>–</button>
+            <b id="ar-episode-valeur">${esc(a.episode)}</b>
+            <button type="button" class="ar-pas" id="arPlus" aria-label="Épisode suivant" ${d.episodes && a.episode >= d.episodes ? "disabled" : ""}>+</button>
+          </div>
+          ${d.episodes ? `<span class="ar-total">sur ${esc(d.episodes)}</span>` : ""}
+        </div>
+        <button class="primary-btn" id="arRegarder" style="width:100%;">Ajouter à « En cours »</button>`
+        : (a.mode || "vu") === "avoir" ? `
+        <button class="primary-btn" id="arAVoir" style="width:100%;">Ajouter à ma liste à voir</button>`
+        : `
         <div class="ar-note"><span>Ta note : <b id="ar-note-valeur">${esc(fmtNote(a.note))}</b>/10</span>
           <input id="ar-note" type="range" min="0" max="10" step="0.5" value="${esc(a.note)}" aria-label="Ta note sur 10">
         </div>
         <label class="impression-prive"><input type="checkbox" id="ar-chef" ${a.chef ? "checked" : ""}> ${EVENTAIL_MINI} Chef-d'œuvre</label>
-        <button class="primary-btn" id="arAjouter" style="width:100%;">Ajouter à ma liste</button>
+        <button class="primary-btn" id="arAjouter" style="width:100%;">Ajouter à ma liste</button>`}
       ` : `
         <div class="search-box"><span>🔍</span><input id="ar-recherche" placeholder="Titre du drama…" value="${esc(a.q)}" autocomplete="off"></div>
         <div id="ar-resultats" class="ar-resultats">${resultatsHtml(a.q)}</div>
@@ -306,6 +325,26 @@ export function attachUxListeners(ouvrirCommentaires, ouvrirFormulaireComplet) {
   });
   document.getElementById("ar-chef")?.addEventListener("change", (e) => { state.ajoutRapide.chef = e.target.checked; });
   document.getElementById("arAjouter")?.addEventListener("click", ajouterRapide);
+  document.querySelectorAll("[data-ar-mode]").forEach((b) => b.addEventListener("click", () => setState({ ajoutRapide: { ...state.ajoutRapide, mode: b.dataset.arMode } })));
+  const pas = (delta) => {
+    const ar = state.ajoutRapide; const d = (state.entries || []).find((e) => e.id === ar.choisi);
+    const max = d?.episodes || 999;
+    setState({ ajoutRapide: { ...ar, episode: Math.min(max, Math.max(1, (ar.episode || 1) + delta)) } });
+  };
+  document.getElementById("arMoins")?.addEventListener("click", () => pas(-1));
+  document.getElementById("arPlus")?.addEventListener("click", () => pas(1));
+  document.getElementById("arRegarder")?.addEventListener("click", async () => {
+    const ar = state.ajoutRapide;
+    if (await regarderAEpisode(ar.choisi, ar.episode)) setState({ ajoutRapide: null, activeTab: "liste" });
+  });
+  document.getElementById("arAVoir")?.addEventListener("click", async () => {
+    const ar = state.ajoutRapide;
+    if (await ajouterAVoirDepuisCatalogue(ar.choisi, { silencieux: true })) {
+      const d = (state.entries || []).find((e) => e.id === ar.choisi);
+      setState({ ajoutRapide: null });
+      showToast(`📌 ${d?.titre || "Drama"} ajouté à ta liste à voir.`);
+    }
+  });
   document.getElementById("arComplet")?.addEventListener("click", () => {
     const titre = state.ajoutRapide?.q || "";
     state.ajoutRapide = null;

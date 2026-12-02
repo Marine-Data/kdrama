@@ -7,7 +7,7 @@
 // et de social.js/auth.js pour quelques actions croisées.
 // ============================================================
 
-import { state, setState, esc, showToast, sb, isLoggedIn, currentUserId, render, BADGE_CHEF, findPersonPhoto, splitPeople, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesVisionnages, chargerMesAVoir, chargerDramaPersonnes, emptyAVoirDraft, emptyDraft, entriesPourFichesPersonnes, findCollabsFor, findPersonneId, findProfile, getNombreVus, getNoteReference, loadData, personLinkHtml, uploadImage, resizeImageFile, roleLabel, reliabilityBadge, FLOWER_MOTIF_SVG } from './main.js';
+import { state, setState, esc, showToast, showToastAction, sb, isLoggedIn, currentUserId, render, BADGE_CHEF, findPersonPhoto, splitPeople, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesVisionnages, chargerMesAVoir, chargerDramaPersonnes, emptyAVoirDraft, emptyDraft, entriesPourFichesPersonnes, findCollabsFor, findPersonneId, findProfile, getNombreVus, getNoteReference, loadData, personLinkHtml, uploadImage, resizeImageFile, roleLabel, reliabilityBadge, FLOWER_MOTIF_SVG } from './main.js';
 import { getValeurSureCommentCount, getValeurSureLikeCount, hasLikedValeurSure, openProfilPublic, ouvrirCommentairesEntry } from './social.js';
 import { loadProfilCourant } from './auth.js';
 import { celebrerChefDoeuvre } from './eventail.js';
@@ -17,6 +17,7 @@ import { progressionsAmiesHtml, reactionsHtml, boutonRecapHtml } from './ensembl
 import { tendancesPlusHtml } from './tendances-plus.js';
 import { journalHtml, proposerImpression, rappelImpressionsHtml, estSpoiler } from './impressions.js';
 import { EVENTAIL_MINI } from './icones.js';
+import { ouvrirAjoutRapide } from './ux.js';
 
 // ============== STAMP / AVATAR HELPERS ==============
 export function stampHtml(note, mini) {
@@ -933,6 +934,7 @@ export function renderListView() {
   let html = `${!connecte ? `<div class="kt-controls" style="padding:14px 16px 0;">
     <div class="tr-insight" style="margin:0; flex:1;">📖 Tu consultes le catalogue commun en lecture seule (notes = moyenne de la communauté). <button class="text-btn" id="goToAuthFromListBtn" style="display:inline; color:var(--seal); font-weight:700; padding:0;">Connecte-toi</button> pour avoir ta propre liste et tes propres notes.</div>
   </div>` : ""}
+  ${connecte ? enCoursHtml() : ""}
   <div class="kt-controls">
     <div class="search-box">
       <span>🔍</span>
@@ -979,7 +981,6 @@ export function renderListView() {
       </button>
     </div>` : ""}
   </div>` : ""}
-  ${connecte ? enCoursHtml() : ""}
   <div id="listResults">${renderListResults(filtered)}</div>`;
   return html;
 }
@@ -1831,20 +1832,45 @@ export async function ajouterAVoirDepuisCatalogue(dramaId, { silencieux = false 
   }
 }
 
-// Depuis la fiche : « Je le regarde » = ajouté à ma liste et passé directement dans « En cours ».
-export async function commencerDepuisCatalogue(dramaId) {
+// Depuis la fiche : « Je le regarde » ouvre le choix de l'épisode où l'on en est.
+export function commencerDepuisCatalogue(dramaId) {
+  setState({ dramaModal: null, modalStack: [] });
+  ouvrirAjoutRapide({ choisi: dramaId, mode: "regarde" });
+}
+// Ajoute à ma liste et place directement à l'épisode indiqué, dans « En cours ».
+export async function regarderAEpisode(dramaId, episode) {
   const d = (state.entries || []).find((e) => e.id === dramaId);
-  if (!d) return;
+  if (!d) return false;
   const ok = await ajouterAVoirDepuisCatalogue(dramaId, { silencieux: true });
-  if (!ok) return;
+  if (!ok) return false;
   const envie = (state.aVoir || []).find((a) => memeTitre(a.titre, d.titre));
-  if (envie) await commencerDrama(envie.id);
+  if (!envie) return false;
+  try {
+    const n = Math.max(1, Number(episode) || 1);
+    await majProgression(envie.id, { episode_en_cours: n, episodes_total: envie.episodes_total || d.episodes || null });
+    noterActivite(envie.id);
+    showToast(`▶ ${d.titre} : épisode ${n}, dans « En cours ».`, 3500);
+    render();
+    return true;
+  } catch (e) {
+    console.error(e);
+    showToast("Ajout impossible : vérifie ta connexion, puis réessaie.");
+    return false;
+  }
 }
 
 // ============== EN COURS ==============
 // « En cours » = un drama de ma liste à voir dont j'ai commencé les épisodes (mes_a_voir.episode_en_cours).
+// Dernière activité sur une série en cours (sur ce téléphone) : la plus récente passe en tête.
+const CLE_ACTIVITE = "kdrama_en_cours_activite";
+function activites() { try { return JSON.parse(localStorage.getItem(CLE_ACTIVITE) || "{}") || {}; } catch (e) { return {}; } }
+function noterActivite(aVoirId) {
+  try { const a = activites(); a[aVoirId] = Date.now(); localStorage.setItem(CLE_ACTIVITE, JSON.stringify(a)); } catch (e) { /* ignoré */ }
+}
 export function enCoursHtml() {
-  const enCours = (state.aVoir || []).filter((a) => a.episode_en_cours !== null && a.episode_en_cours !== undefined);
+  const act = activites();
+  const enCours = (state.aVoir || []).filter((a) => a.episode_en_cours !== null && a.episode_en_cours !== undefined)
+    .sort((x, y) => (act[y.id] || 0) - (act[x.id] || 0));
   if (!enCours.length) return "";
   return `<section class="en-cours">
     <p class="profil-mini-titre">▶ En cours</p>
@@ -1857,7 +1883,7 @@ export function enCoursHtml() {
           <button class="text-btn en-cours-ep" data-en-cours-total="${esc(a.id)}">Épisode ${esc(a.episode_en_cours)}${a.episodes_total ? ` / ${esc(a.episodes_total)}` : " / ?"}</button>
           ${pct !== null ? `<div class="en-cours-barre"><span style="width:${pct}%"></span></div>` : ""}
           <div class="en-cours-actions">
-            <button class="ghost-btn" data-episode-suivant="${esc(a.id)}">+1 épisode</button>
+            <button class="ghost-btn en-cours-plus" data-episode-suivant="${esc(a.id)}">+1 épisode</button>
             <button class="text-btn" data-terminer-id="${esc(a.id)}" style="color:var(--celadon); font-weight:700;">✓ Terminé</button>
           </div>
           ${progressionsAmiesHtml(a)}
@@ -1883,6 +1909,7 @@ export async function commencerDrama(aVoirId) {
     if (!a) return;
     const catalogue = (state.entries || []).find((e) => e.titre.trim().toLowerCase() === a.titre.trim().toLowerCase());
     await majProgression(aVoirId, { episode_en_cours: 1, episodes_total: a.episodes_total || catalogue?.episodes || null });
+    noterActivite(aVoirId);
     showToast(`▶ ${a.titre} ajouté à « En cours » dans Ma liste.`);
     render();
   } catch (e) {
@@ -1902,8 +1929,18 @@ export async function episodeSuivant(aVoirId) {
       return;
     }
     await majProgression(aVoirId, { episode_en_cours: suivant });
+    noterActivite(aVoirId);
     proposerImpression(a);
-    render();
+    showToastAction(`${a.titre} : épisode ${suivant} ✓`, "Annuler", async () => {
+      try {
+        await majProgression(aVoirId, { episode_en_cours: suivant - 1 });
+        state.bulleImpression = null;
+        showToast(`Retour à l'épisode ${suivant - 1}.`);
+      } catch (e) {
+        console.error(e);
+        showToast("Annulation impossible : vérifie ta connexion, puis réessaie.");
+      }
+    });
   } catch (e) {
     console.error(e);
     showToast("Mise à jour impossible : vérifie ta connexion, puis réessaie.");

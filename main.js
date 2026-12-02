@@ -266,10 +266,26 @@ export function setState(patch) {
 }
 
 let toastTimer = null;
+let actionToast = null;
 export function showToast(msg, duree = 2600) {
-  setState({ toastMsg: msg });
+  actionToast = null;
+  setState({ toastMsg: msg, toastAction: null });
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => setState({ toastMsg: null }), duree);
+  toastTimer = setTimeout(() => setState({ toastMsg: null, toastAction: null }), duree);
+}
+// Message avec un bouton (ex. « Annuler ») qui reste quelques secondes.
+export function showToastAction(msg, libelle, action, duree = 6000) {
+  actionToast = action;
+  setState({ toastMsg: msg, toastAction: libelle });
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { actionToast = null; setState({ toastMsg: null, toastAction: null }); }, duree);
+}
+export async function declencherActionToast() {
+  const f = actionToast;
+  actionToast = null;
+  if (toastTimer) clearTimeout(toastTimer);
+  setState({ toastMsg: null, toastAction: null });
+  if (f) await f();
 }
 
 // Désactive un bouton et change son texte pendant l'exécution d'une
@@ -1258,7 +1274,7 @@ export function render() {
     ${(state.showAuthModal && !isLoggedIn()) ? renderAuthModal() : ""}
     ${renderTmdbKeyModal()}
     ${renderFabAddBtn()}
-    ${state.toastMsg ? `<div class="toast">${esc(state.toastMsg)}</div>` : ""}
+    ${state.toastMsg ? `<div class="toast ${state.toastAction ? "avec-action" : ""}" role="status">${esc(state.toastMsg)}${state.toastAction ? ` <button type="button" class="toast-action" id="toastActionBtn">${esc(state.toastAction)}</button>` : ""}</div>` : ""}
   `;
   } catch (e) {
     // Sécurité : si une fonction render*() lève une erreur pendant la
@@ -1340,6 +1356,7 @@ function attachListeners() {
     });
   });
 
+  document.getElementById("toastActionBtn")?.addEventListener("click", declencherActionToast);
   const addBtn = document.getElementById("openNewBtn");
   if (addBtn) addBtn.addEventListener("click", () => { state.activeTab === "avoir" ? openNewAVoir() : ouvrirAjoutRapide(); });
   const voirMonProfilBtn = document.getElementById("voirMonProfilBtn");
