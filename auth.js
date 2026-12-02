@@ -298,8 +298,21 @@ export async function desactiverNotificationsPush() {
 // sinon le bouton d'activation, enterré dans la fiche profil, ne
 // serait jamais découvert. "Plus tard" la masque pendant 7 jours
 // (localStorage, pas de compte nécessaire côté serveur pour ça).
+// Sur iPhone, les notifications n'existent que si l'appli est ajoutée à l'écran d'accueil.
+function iPhoneHorsEcranAccueil() {
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const installee = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  return ios && !installee;
+}
+function promptMasque() {
+  try {
+    const dismissedAt = localStorage.getItem("push_prompt_dismissed_at");
+    return !!(dismissedAt && Date.now() - Number(dismissedAt) < 7 * 24 * 60 * 60 * 1000);
+  } catch (e) { return false; }
+}
 export function shouldShowPushPrompt() {
   if (!isLoggedIn()) return false;
+  if (iPhoneHorsEcranAccueil()) return !promptMasque();
   if (!("Notification" in window) || !("serviceWorker" in navigator)) return false;
   if (state.pushPermissionStatus !== "default") return false;
   try {
@@ -313,9 +326,18 @@ export function shouldShowPushPrompt() {
 }
 export function renderPushPromptBanner() {
   if (!shouldShowPushPrompt()) return "";
+  if (iPhoneHorsEcranAccueil()) {
+    return `<div class="push-prompt-banner">
+    <span class="push-prompt-icon">🔔</span>
+    <p class="push-prompt-text">Pour recevoir les notifications sur iPhone, ajoute KDRAMAtic à ton écran d'accueil : dans Safari, touche <b>Partager</b> puis <b>Sur l'écran d'accueil</b>, et ouvre l'appli depuis sa nouvelle icône.</p>
+    <div class="push-prompt-actions">
+      <button class="text-btn" id="pushPromptPlusTardBtn">Plus tard</button>
+    </div>
+  </div>`;
+  }
   return `<div class="push-prompt-banner">
     <span class="push-prompt-icon">🔔</span>
-    <p class="push-prompt-text">Active les notifications pour savoir quand quelqu'un aime ou commente tes activités — même quand l'app est fermée.</p>
+    <p class="push-prompt-text">Active les notifications pour savoir quand une amie t'écrit, te propose un drama ou finit un drama que tu as vu, même quand l'appli est fermée.</p>
     <div class="push-prompt-actions">
       <button class="primary-btn" id="pushPromptActiverBtn" style="padding:8px 14px; font-size:12.5px;">Activer</button>
       <button class="text-btn" id="pushPromptPlusTardBtn">Plus tard</button>
