@@ -459,7 +459,7 @@ export function commentTableEtColonne(kind) {
 export async function chargerCommentairesEntry(kind, targetId) {
   const { table, col } = commentTableEtColonne(kind);
   try {
-    let query = sb.from(table).select("*, profils(pseudo, avatar_url)").eq(col, targetId).order("created_at", { ascending: false });
+    let query = sb.from(table).select("*, profils!user_id(pseudo, avatar_url)").eq(col, targetId).order("created_at", { ascending: false });
     if (kind === "quiz" || kind === "ost") query = query.eq("target_kind", kind);
     const { data, error } = await query;
     if (error) throw error;
@@ -502,7 +502,7 @@ export async function publierCommentaireEntry() {
     : m.kind === "impression" ? { impression_id: m.targetId, user_id: uid, contenu: texte }
     : { target_kind: m.kind, target_id: m.targetId, user_id: uid, contenu: texte }; // quiz/ost
   try {
-    const { data, error } = await sb.from(table).insert([insertObj]).select("*, profils(pseudo, avatar_url)").single();
+    const { data, error } = await sb.from(table).insert([insertObj]).select("*, profils!user_id(pseudo, avatar_url)").single();
     if (error) throw error;
     setState({ entryCommentModal: { ...m, draft: "", comments: [data, ...(m.comments || [])] } });
     // Garde aussi à jour les compteurs affichés ailleurs (badge 💬 sur
@@ -1236,13 +1236,13 @@ export async function openProfilPublic(profilId) {
     if (visionnageIds.length > 0) {
       const { data: lv } = await sb.from("mes_visionnages_likes").select("*").in("visionnage_id", visionnageIds);
       likesVisionnageDuProfil = lv || [];
-      const { data: cv } = await sb.from("mes_visionnages_comments").select("*, profils(pseudo, avatar_url)").in("visionnage_id", visionnageIds).order("created_at", { ascending: false });
+      const { data: cv } = await sb.from("mes_visionnages_comments").select("*, profils!user_id(pseudo, avatar_url)").in("visionnage_id", visionnageIds).order("created_at", { ascending: false });
       commentsVisionnageDuProfil = cv || [];
     }
     if (mesAVoirIds.length > 0) {
       const { data: lav } = await sb.from("mes_a_voir_likes").select("*").in("mes_a_voir_id", mesAVoirIds);
       likesAVoirDuProfil = lav || [];
-      const { data: cav } = await sb.from("mes_a_voir_comments").select("*, profils(pseudo, avatar_url)").in("mes_a_voir_id", mesAVoirIds).order("created_at", { ascending: false });
+      const { data: cav } = await sb.from("mes_a_voir_comments").select("*, profils!user_id(pseudo, avatar_url)").in("mes_a_voir_id", mesAVoirIds).order("created_at", { ascending: false });
       commentsAVoirDuProfil = cav || [];
     }
 
@@ -1250,7 +1250,7 @@ export async function openProfilPublic(profilId) {
     // (pas une ligne précise, donc identifiés par profilId lui-même).
     const { data: ltd } = await sb.from("tendances_likes").select("*").eq("profil_id", profilId);
     const likesTendancesDuProfil = ltd || [];
-    const { data: ctd } = await sb.from("tendances_comments").select("*, profils(pseudo, avatar_url)").eq("profil_id", profilId).order("created_at", { ascending: false });
+    const { data: ctd } = await sb.from("tendances_comments").select("*, profils!user_id(pseudo, avatar_url)").eq("profil_id", profilId).order("created_at", { ascending: false });
     const commentsTendancesDuProfil = ctd || [];
 
     // Likes + commentaires sur les personnes de SES "valeurs sûres"
@@ -1259,7 +1259,7 @@ export async function openProfilPublic(profilId) {
     // différente — voir renderTrendsSections()).
     const { data: lvs } = await sb.from("valeurs_sures_likes").select("*").eq("profil_id", profilId);
     const likesValeursSuresDuProfil = lvs || [];
-    const { data: cvs } = await sb.from("valeurs_sures_comments").select("*, profils(pseudo, avatar_url)").eq("profil_id", profilId).order("created_at", { ascending: false });
+    const { data: cvs } = await sb.from("valeurs_sures_comments").select("*, profils!user_id(pseudo, avatar_url)").eq("profil_id", profilId).order("created_at", { ascending: false });
     const commentsValeursSuresDuProfil = cvs || [];
 
     // Sa collection de cadeaux (acteurs gagnés en terminant une
@@ -1305,7 +1305,7 @@ export async function openProfilPublic(profilId) {
     if (idsJeux.length > 0) {
       const { data: lj } = await sb.from("jeux_likes").select("*").in("target_id", idsJeux);
       likesJeuxDuProfil = lj || [];
-      const { data: cj } = await sb.from("jeux_comments").select("*, profils(pseudo, avatar_url)").in("target_id", idsJeux).order("created_at", { ascending: false });
+      const { data: cj } = await sb.from("jeux_comments").select("*, profils!user_id(pseudo, avatar_url)").in("target_id", idsJeux).order("created_at", { ascending: false });
       commentsJeuxDuProfil = cj || [];
     }
 
