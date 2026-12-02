@@ -1138,6 +1138,7 @@ export function attachCarnetListeners() {
   sur("[data-avoir-tri]", (b) => setState({ aVoirTri: b.dataset.avoirTri }));
   // Fiche drama : agir sans quitter la fiche
   sur("[data-fiche-avoir]", (b) => ajouterAVoirDepuisCatalogue(b.dataset.ficheAvoir));
+  sur("[data-fiche-commencer]", (b) => commencerDepuisCatalogue(b.dataset.ficheCommencer));
   // État vide de la liste à voir : ajout d'un drama suggéré d'un geste
   sur("[data-avoir-start]", (b) => ajouterAVoirDepuisCatalogue(b.dataset.avoirStart));
   // Commentaire sur une série terminée (dans mon carnet)
@@ -1741,6 +1742,7 @@ function ficheStatutHtml(d) {
   } else {
     corps = `<p class="fiche-statut-titre">Pas encore dans ton carnet</p>
       <div class="fiche-actions">
+        <button class="ghost-btn" data-fiche-commencer="${esc(d.id)}">▶ Je le regarde</button>
         <button class="ghost-btn" data-fiche-avoir="${esc(d.id)}">📌 À voir</button>
         <button class="ghost-btn" data-fiche-vu="${esc(d.id)}">✓ Je l'ai vu</button>
       </div>`;
@@ -1803,7 +1805,7 @@ function ficheAmiesHtml(d) {
   </section>`;
 }
 
-export async function ajouterAVoirDepuisCatalogue(dramaId) {
+export async function ajouterAVoirDepuisCatalogue(dramaId, { silencieux = false } = {}) {
   const d = (state.entries || []).find((e) => e.id === dramaId);
   if (!d) return;
   try {
@@ -1820,12 +1822,23 @@ export async function ajouterAVoirDepuisCatalogue(dramaId) {
     const { error } = await sb.from("mes_a_voir").upsert({ user_id: currentUserId(), a_voir_id: aVoir.id }, { onConflict: "user_id,a_voir_id", ignoreDuplicates: true });
     if (error) throw error;
     await chargerMesAVoir();
-    showToast(`📌 ${d.titre} ajouté à ta liste à voir.`);
-    render();
+    if (!silencieux) { showToast(`📌 ${d.titre} ajouté à ta liste à voir.`); render(); }
+    return true;
   } catch (e) {
     console.error(e);
     showToast("Ajout impossible : vérifie ta connexion, puis réessaie.");
+    return false;
   }
+}
+
+// Depuis la fiche : « Je le regarde » = ajouté à ma liste et passé directement dans « En cours ».
+export async function commencerDepuisCatalogue(dramaId) {
+  const d = (state.entries || []).find((e) => e.id === dramaId);
+  if (!d) return;
+  const ok = await ajouterAVoirDepuisCatalogue(dramaId, { silencieux: true });
+  if (!ok) return;
+  const envie = (state.aVoir || []).find((a) => memeTitre(a.titre, d.titre));
+  if (envie) await commencerDrama(envie.id);
 }
 
 // ============== EN COURS ==============
