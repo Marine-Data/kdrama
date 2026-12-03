@@ -18,6 +18,7 @@ import { tendancesPlusHtml } from './tendances-plus.js';
 import { journalHtml, proposerImpression, rappelImpressionsHtml, estSpoiler } from './impressions.js';
 import { EVENTAIL_MINI } from './icones.js';
 import { ouvrirAjoutRapide } from './ux.js';
+import { lienDrama } from './navigation.js';
 import { nomLatinTmdb, nomAffiche, castingFicheHtml, visagesCarteHtml, PRUNIER_SVG, LUMIERE_SOIR_SVG, filmographie, chiffresPersonneHtml, filmographieHtml, collegues, colleguesHtml } from './casting.js';
 
 // ============== STAMP / AVATAR HELPERS ==============
@@ -572,10 +573,16 @@ export function shareDrama(d) {
     [d.acteur, d.actrice].filter(Boolean).length ? `Avec ${[d.acteur, d.actrice].filter(Boolean).join(" et ")}` : null,
     d.episodes ? `${d.episodes} épisodes${d.duree ? ` · ${d.duree} min` : ""}` : null,
   ].filter(Boolean);
-  const text = lines.join("\n");
+  // Le lien ouvre directement la fiche du drama dans l'appli.
+  const url = lienDrama(d);
+  const text = `${lines.join("\n")}\n${url}`;
+  if (navigator.share) {
+    navigator.share({ title: d.titre, text: lines.join("\n"), url }).catch(() => {});
+    return;
+  }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(
-      () => showToast("Copié dans le presse-papier !"),
+      () => showToast("Lien copié : il ouvre la fiche du drama."),
       () => showToast(text)
     );
   } else {

@@ -94,3 +94,9 @@ export const SCEAU_AJOUT = `<svg class="sceau-ajout" viewBox="0 0 56 56" aria-hi
     <g fill="#a8302a" opacity=".5"><circle cx="17" cy="40" r=".9"/><circle cx="40.6" cy="16.4" r=".7"/><circle cx="38" cy="41.4" r=".6"/></g>
   </g>
 </svg>`;
+
+// Barre du bas : loupe ronde au manche de bois, verre cerclé de rose.
+export const ICONE_LOUPE = ico(`
+  <circle cx="10.5" cy="10.5" r="6"/>
+  <circle class="ico-acc" cx="10.5" cy="10.5" r="3.6" stroke-width="1"/>
+  <path d="M15 15l5 5"/>`);
