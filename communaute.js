@@ -1,3 +1,4 @@
+import { avatarMedaillonHtml, miniRouleauHtml } from './casting.js';
 // Communauté : fil d'activité (abonnements ou tout le monde, dramas vus, regroupements,
 // classement de la semaine) et onglet « Amies » (en ce moment, suggestions par accord des goûts).
 import { state, setState, esc, sb, isLoggedIn, currentUserId, fmtNote, FLOWER_MOTIF_SVG, BADGE_CHEF } from './main.js';
@@ -150,9 +151,7 @@ export function entreesDuFil() {
 }
 
 function avatarHtml(profil, userId) {
-  return profil && profil.avatar_url
-    ? `<img src="${esc(profil.avatar_url)}" class="tr-person-avatar fil-avatar" data-open-profil="${esc(userId)}">`
-    : `<div class="stamp mini motif-flower fil-avatar" data-open-profil="${esc(userId)}">${FLOWER_MOTIF_SVG}</div>`;
+  return avatarMedaillonHtml(profil, userId);
 }
 
 export function visionnageCardHtml(v) {
@@ -169,7 +168,7 @@ export function visionnageCardHtml(v) {
         <p class="cast" style="margin-top:1px;">a vu <b data-drama-titre="${esc(drama.titre)}" style="cursor:pointer; color:var(--blue-deep);">${esc(drama.titre || "un drama")}</b>${drama.annee ? ` (${esc(drama.annee)})` : ""}</p>
         ${v.chef_doeuvre ? BADGE_CHEF : ""}
       </div>
-      ${v.note !== null && v.note !== undefined ? stampHtml(v.note, true) : ""}
+      ${miniRouleauHtml(drama, { note: v.note })}
     </div>
     <div class="card-actions" style="margin-top:8px;">
       <button class="text-btn" data-toggle-like-visionnage="${esc(v.id)}" data-owner-id="${esc(v.user_id)}" data-titre="${esc(drama.titre || "un drama")}" style="${liked ? "color:var(--seal); font-weight:600;" : ""}">${liked ? "♥" : "♡"} ${likeCount > 0 ? likeCount : ""}</button>
@@ -197,11 +196,10 @@ function groupeCardHtml(g) {
       ${g.items.map((e) => {
         const d = titreDe(e);
         const chef = e.type === "visionnage" && e.data.chef_doeuvre;
-        return `<button class="fil-mini ${chef ? "est-chef" : ""}" data-drama-titre="${esc(d.titre)}" title="${esc(d.titre)}">
+        return `<span class="fil-mini ${chef ? "est-chef" : ""}">
           ${chef ? `<span class="couronne">${EVENTAIL_MINI}</span>` : ""}
-          ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="">` : `<span class="fil-mini-vide">${esc((d.titre || "?").slice(0, 14))}</span>`}
-          ${e.type === "visionnage" && e.data.note !== null && e.data.note !== undefined ? `<span class="profil-pastille">${esc(fmtNote(e.data.note))}</span>` : ""}
-        </button>`;
+          ${miniRouleauHtml(d, e.type === "visionnage" ? { note: e.data.note } : { aVoir: true })}
+        </span>`;
       }).join("")}
     </div>
     <button class="text-btn fil-deplier" data-fil-groupe="${esc(cle)}">${ouvert ? "Masquer le détail ▴" : "Voir le détail et réagir ▾"}</button>

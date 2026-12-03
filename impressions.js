@@ -1,3 +1,4 @@
+import { avatarMedaillonHtml, miniRouleauHtml } from './casting.js';
 // Impressions : quelques mots écrits pendant qu'on regarde un drama, rattachés à l'épisode.
 // Partagées avec les membres (fil, ♡, 💬) ou gardées pour soi ; floutées pour qui n'en est pas encore là.
 import { state, setState, esc, sb, isLoggedIn, currentUserId, showToast, showToastAction, render, FLOWER_MOTIF_SVG } from './main.js';
@@ -76,14 +77,12 @@ export function impressionCardHtml(i) {
   const liked = aLike(i.id);
   return `<article class="drama-card fil-carte" style="cursor:default;">
     <div class="card-row" style="align-items:flex-start;">
-      ${i.profils && i.profils.avatar_url
-        ? `<img src="${esc(i.profils.avatar_url)}" class="tr-person-avatar fil-avatar" data-open-profil="${esc(i.user_id)}">`
-        : `<div class="stamp mini motif-flower fil-avatar" data-open-profil="${esc(i.user_id)}">${FLOWER_MOTIF_SVG}</div>`}
+      ${avatarMedaillonHtml(i.profils, i.user_id)}
       <div class="card-main">
         <p class="tr-person-name" style="cursor:pointer;" data-open-profil="${esc(i.user_id)}">${esc(pseudo)}</p>
         <p class="cast" style="margin-top:1px;">${i.episode ? `en est à l'ép. ${esc(i.episode)} de` : "regarde"} <b style="color:var(--blue-deep);">${esc(d.titre || "un drama")}</b></p>
       </div>
-      ${d.poster_url ? `<img src="${esc(d.poster_url)}" class="impression-affiche" alt="">` : ""}
+      ${miniRouleauHtml(d, { episode: i.episode })}
     </div>
     ${texteHtml(i)}
     <div class="card-actions" style="margin-top:8px;">
