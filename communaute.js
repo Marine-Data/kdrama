@@ -10,6 +10,7 @@ import { stampHtml } from './catalogue.js';
 import { chargerImpressions, impressionCardHtml } from './impressions.js';
 import { chargerModeration, estBloque } from './moderation.js';
 import { EVENTAIL_MINI } from './icones.js';
+import { podiumNuitHtml } from './ambiances.js';
 
 const SEMAINE_MS = 7 * 24 * 3600 * 1000;
 const GROUPE_MS = 12 * 3600 * 1000;
@@ -235,6 +236,7 @@ function classementHtml(mode) {
   const medailles = ["🥇", "🥈", "🥉"];
   return `<article class="drama-card fil-classement" style="cursor:default;">
     <p class="profil-mini-titre">🏆 Classement de la semaine ${mode === "tous" ? "" : "entre amies"}</p>
+    ${podiumNuitHtml(classement.slice(0, 3), membres, avatarMedaillonHtml, currentUserId())}
     ${classement.slice(0, 3).map((c) => `<div class="fil-classement-ligne ${c.uid === currentUserId() ? "est-moi" : ""}" data-open-profil="${esc(c.uid)}">
       <span>${medailles[c.rang - 1]}</span><span class="fil-classement-nom">${esc(membres.get(c.uid)?.pseudo || "Membre")}</span><span class="fil-classement-pts">${c.pts} pts</span>
     </div>`).join("")}

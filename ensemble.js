@@ -1,6 +1,7 @@
 // Entre amies : zéro spoiler, réactions rapides, regarder ensemble, invitations, récap du mois.
 import { state, setState, esc, sb, isLoggedIn, currentUserId, showToast, render, fmtNote } from './main.js';
 import { idsSuivis } from './communaute.js';
+import { cachetHtml } from './ambiances.js';
 
 const normTitre = (t) => String(t || "").trim().toLowerCase();
 const pseudoDe = (id) => (state.membres || []).find((m) => m.id === id)?.pseudo || "Une amie";
@@ -183,8 +184,9 @@ export function renderRecap() {
         <h3>${m.nom.charAt(0).toUpperCase() + m.nom.slice(1)} ${m.annee}</h3>
         <button class="icon-btn recap-fermer" data-recap-fermer="1" aria-label="Fermer">✕</button>
       </div>
-      <div class="modal-body recap-corps">
+      <div class="modal-body recap-corps recap-lettre">
         ${vide ? `<p class="recap-vide">Aucun drama terminé en ${m.nom}. Le prochain récap t'attend !</p>` : `
+        <p class="recap-salut">Chères amies,</p>
         <div class="recap-grille">
           <div class="recap-case"><span class="v">${r.finis.length}</span><span class="l">drama${r.finis.length > 1 ? "s" : ""} terminé${r.finis.length > 1 ? "s" : ""}</span></div>
           <div class="recap-case"><span class="v">${r.heures}</span><span class="l">heure${r.heures > 1 ? "s" : ""} de visionnage</span></div>
@@ -194,6 +196,7 @@ export function renderRecap() {
         ${r.discute ? `<p class="recap-ligne"><span>Le drama dont tu as le plus parlé</span><b>${esc(r.discute.titre)} · ${r.discute.nb} message${r.discute.nb > 1 ? "s" : ""}</b></p>` : ""}
         ${r.moyenne !== null ? `<p class="recap-ligne"><span>Ta note moyenne</span><b>${esc(fmtNote(Math.round(r.moyenne * 10) / 10))}</b></p>` : ""}
         <p class="recap-liste">${r.finis.map((e) => esc(e.titre)).join(" · ")}</p>
+        <div class="recap-signature"><span>${esc((state.profil && state.profil.pseudo) || "")}</span>${cachetHtml(state.profil && state.profil.pseudo)}</div>
         <button type="button" class="primary-btn recap-partager" data-recap-partager="1">Partager mon récap</button>`}
       </div>
     </div>

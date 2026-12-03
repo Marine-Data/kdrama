@@ -2,6 +2,7 @@
 // la place dans le classement de la semaine entre amies, et l'accès au lecteur de musique.
 import { state, esc, sb, isLoggedIn, currentUserId } from './main.js';
 import { classementSemaine, idsSuivis } from './communaute.js';
+import { montagnesHtml } from './ambiances.js';
 import { ICONE_QUIZ, ICONE_OST, ICONE_TIERLIST, ICONE_COLLECTION, ICONE_MUSIQUE } from './icones.js';
 
 const jour = (d) => d.toISOString().slice(0, 10);
@@ -61,7 +62,9 @@ const carte = (attrs, icone, fond, titre, sous) => `<button class="jeu-card" ${a
 export function renderJeuxAccueil() {
   const score = state.quizScoreDuJour;
   const nbCadeaux = (state.maCollectionActeurs || []).length;
+  const pseudo = isLoggedIn() && state.profil && state.profil.pseudo;
   return `<div class="trends-wrap">
+    ${montagnesHtml(pseudo ? `Bonjour ${pseudo}` : "")}
     ${carteDuJour()}
     <section class="tr-section" style="display:flex; flex-direction:column; gap:9px;">
       ${carte('data-tab="quiz"', ICONE_QUIZ, "var(--celadon-soft)", "Quiz du jour", score ? `Fait aujourd'hui · ${esc(score.score_total)} pts` : "Pas encore joué aujourd'hui")}

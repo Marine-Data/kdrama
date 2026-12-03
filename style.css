@@ -1428,3 +1428,47 @@
 .profil-header-card.avec-lumiere { padding-top: 34px; }
 .profil-lumiere, .profil-lumiere .lumiere-soir { height: 40px; }
 .profil-affiche .pf-rouleau img, .profil-affiche .pf-rouleau .profil-affiche-vide { border: 0 !important; border-left: 1.5px solid #e9dcc3 !important; border-right: 1.5px solid #e9dcc3 !important; box-shadow: none !important; border-radius: 0 !important; }
+
+/* ---------- Ambiances My Dearest (sur le fond et la typo de l'appli) ---------- */
+.amb-montagnes { position: relative; height: 150px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: linear-gradient(180deg, #f4f6f6 0%, #e6ebee 100%); margin-bottom: 12px; }
+.amb-montagnes svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.amb-montagnes-salut { position: absolute; left: 16px; top: 12px; margin: 0; font-size: 17px; font-weight: 700; color: var(--ink); }
+@keyframes amb-brume { 0%,100% { transform: translateX(0) } 50% { transform: translateX(-18px) } }
+.amb-brume { animation: amb-brume 14s ease-in-out infinite; }
+
+.amb-saisons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 4px 0 14px; }
+.amb-saison { position: relative; overflow: hidden; min-height: 118px; padding: 12px; border-radius: 14px; background: var(--paper-raised); border: 1px solid var(--line); }
+.amb-saison svg { position: absolute; right: -14px; top: -6px; width: 96px; height: 90px; opacity: .75; }
+.amb-saison.vide svg { opacity: .4; }
+.amb-saison-nom { position: relative; margin: 0; font-size: 15px; font-weight: 700; }
+.amb-saison-sous { position: relative; margin: 1px 0 0; font-size: 11.5px; color: var(--ink-soft); }
+.amb-saison-detail { position: relative; margin: 26px 0 0; font-size: 12.5px; line-height: 1.4; }
+.amb-printemps .amb-saison-nom { color: var(--pink-deep); }
+.amb-ete .amb-saison-nom { color: #3f8c84; }
+.amb-automne .amb-saison-nom { color: #b04a22; }
+.amb-hiver .amb-saison-nom { color: var(--blue-deep); }
+@keyframes amb-tombe { 0% { transform: translate(0,-10px) rotate(0) } 100% { transform: translate(-14px,60px) rotate(120deg) } }
+.amb-feuille { animation: amb-tombe 6s linear infinite; }
+
+.amb-nuit { position: relative; height: 230px; border-radius: 16px; overflow: hidden; margin: 8px 0 10px; background: linear-gradient(180deg, #14213d 0%, #1d2f57 60%, #101a30 100%); }
+.amb-nuit-fond { position: absolute; inset: 0; width: 100%; height: 100%; }
+.amb-podium { position: absolute; left: 0; right: 0; bottom: 52px; display: flex; align-items: flex-end; justify-content: center; gap: 10px; }
+.amb-marche { width: 88px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; }
+.amb-podium-medaillon .fil-medaillon { width: 48px; height: 48px; flex-basis: auto; margin: 0; border: 3px solid #fff; }
+.amb-marche.rang-1 .amb-podium-medaillon .fil-medaillon { width: 58px; height: 58px; border-color: var(--gold); box-shadow: 0 0 20px rgba(227,185,79,.5); }
+.amb-marche.rang-3 .amb-podium-medaillon .fil-medaillon { border-color: var(--celadon); }
+.amb-podium-nom { font-size: 12px; max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amb-marche.est-moi .amb-podium-nom { font-weight: 700; }
+.amb-podium-socle { width: 100%; height: 34px; border-radius: 9px 9px 0 0; background: rgba(220,234,248,.16); display: flex; align-items: center; justify-content: center; font-family: 'Press Start 2P', cursive; font-size: 12px; }
+.amb-marche.rang-1 .amb-podium-socle { height: 54px; background: rgba(227,185,79,.45); color: var(--gold-soft); font-size: 15px; }
+.amb-marche.rang-3 .amb-podium-socle { height: 24px; }
+@keyframes amb-flotte { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-4px) } }
+.amb-flotte { animation: amb-flotte 4s ease-in-out infinite; } .amb-flotte.b { animation-delay: -1.5s; } .amb-flotte.c { animation-delay: -2.7s; }
+
+.recap-lettre { background-image: repeating-linear-gradient(180deg, transparent 0 31px, rgba(63,95,150,.07) 31px 32px); }
+.recap-salut { margin: 4px 0 10px; font-size: 18px; font-weight: 700; color: var(--ink); }
+.recap-signature { display: flex; justify-content: space-between; align-items: flex-end; margin: 10px 0 12px; }
+.recap-signature span { font-size: 15px; font-weight: 700; color: var(--pink-deep); }
+.amb-cachet { width: 50px; height: 50px; }
+
+@media (prefers-reduced-motion: reduce) { .amb-brume, .amb-feuille, .amb-flotte { animation: none; } }
