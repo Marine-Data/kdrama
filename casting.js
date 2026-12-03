@@ -283,3 +283,102 @@ export function castingFicheHtml(d) {
   return `<div class="cf-principaux">${principaux.map((l) => personne(l, "cf-principal")).join("")}</div>
     ${seconds.length ? `<p class="cf-sous-titre">Seconds rôles</p><div class="cf-seconds">${seconds.map((l) => personne(l, "cf-second")).join("")}</div>` : ""}`;
 }
+
+// ================= Visages sur les cartes =================
+// Rôles principaux d'une fiche : le premier acteur et la première actrice (ou deux du même genre à défaut).
+export function principauxDe(d) {
+  const liens = (d.personnes_liees || []).filter((l) => (l.role === "acteur" || l.role === "actrice") && l.principal !== false)
+    .sort((a, b) => a.ordre - b.ordre);
+  const h = liens.find((l) => l.role === "acteur");
+  const f = liens.find((l) => l.role === "actrice");
+  const duo = [h, f].filter(Boolean);
+  return duo.length === 2 ? duo : liens.slice(0, 2);
+}
+
+// Petits visages ronds avec le nom, sur la carte d'un drama. Toucher un visage ouvre la fiche de la personne.
+export function visagesCarteHtml(d) {
+  const p = principauxDe(d);
+  if (!p.length) return "";
+  return `<div class="carte-visages" data-stop-propagation="1">${p.map((l) => `
+    <button type="button" class="carte-visage" data-person-name="${esc(l.nom)}" data-person-role="${esc(l.role)}">
+      ${l.photo_url ? `<img src="${esc(l.photo_url)}" alt="" loading="lazy">` : `<span class="carte-visage-vide motif-flower">${FLOWER_MOTIF_SVG}</span>`}
+      <span>${esc(nomAffiche(l.nom))}</span>
+    </button>`).join("")}</div>`;
+}
+
+// ================= Fiche d'une personne =================
+const memeTitreFiche = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+
+// Mon lien avec un drama : vu (avec ma note), en cours, à voir, ou rien.
+export function monStatutDrama(d) {
+  const vu = (state.mesEntries || []).find((e) => e.id === d.id || memeTitreFiche(e.titre, d.titre));
+  if (vu) return { cle: "vu", libelle: "✓ Vu", note: vu.note };
+  const envie = (state.aVoir || []).find((a) => memeTitreFiche(a.titre, d.titre));
+  if (envie && envie.episode_en_cours !== null && envie.episode_en_cours !== undefined) return { cle: "encours", libelle: `▶ Ép. ${envie.episode_en_cours}` };
+  if (envie) return { cle: "avoir", libelle: "📌 À voir" };
+  return { cle: "", libelle: "" };
+}
+
+// Les dramas du catalogue où apparaît cette personne, avec son rôle (principal / second rôle) et mon statut.
+export function filmographie(nom, role) {
+  const vus = new Set();
+  const out = [];
+  (state.entries || []).forEach((d) => {
+    const lien = (d.personnes_liees || []).find((l) => l.nom === nom && l.role === role);
+    if (!lien || vus.has(d.id)) return;
+    vus.add(d.id);
+    out.push({ d, principal: lien.principal !== false, statut: monStatutDrama(d) });
+  });
+  // Les miens d'abord (vus, en cours, à voir), puis les plus récents.
+  const rang = { vu: 0, encours: 1, avoir: 2, "": 3 };
+  return out.sort((a, b) => rang[a.statut.cle] - rang[b.statut.cle] || (Number(b.d.annee) || 0) - (Number(a.d.annee) || 0));
+}
+
+// Chiffres en clair : combien de ses dramas j'ai vus, ma note moyenne, combien sont dans ma liste.
+export function chiffresPersonneHtml(films) {
+  const vus = films.filter((f) => f.statut.cle === "vu");
+  const notes = vus.map((f) => Number(f.statut.note)).filter((n) => !Number.isNaN(n) && n > 0);
+  const moyenne = notes.length ? (notes.reduce((s, n) => s + n, 0) / notes.length) : null;
+  const aVoir = films.filter((f) => f.statut.cle === "avoir" || f.statut.cle === "encours").length;
+  const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ","));
+  return `<div class="pf-chiffres">
+    <div><b>${films.length}</b><span>drama${films.length > 1 ? "s" : ""} ici</span></div>
+    <div><b>${vus.length}</b><span>vu${vus.length > 1 ? "s" : ""} par toi</span></div>
+    <div><b>${moyenne === null ? "—" : fmt(moyenne)}</b><span>ta note moyenne</span></div>
+    <div><b>${aVoir}</b><span>dans ta liste</span></div>
+  </div>`;
+}
+
+export function filmographieHtml(films, role) {
+  if (!films.length) return `<p class="tr-note">Aucun drama du catalogue pour l'instant.</p>`;
+  const jeu = role === "acteur" || role === "actrice";
+  return `<div class="pf-grille">${films.map(({ d, principal, statut }) => `
+    <button type="button" class="pf-drama ${statut.cle ? `st-${statut.cle}` : ""}" data-drama-titre="${esc(d.titre)}">
+      ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" loading="lazy">` : `<span class="pf-sans-affiche motif-flower">${FLOWER_MOTIF_SVG}</span>`}
+      ${statut.libelle ? `<span class="pf-statut">${esc(statut.libelle)}${statut.cle === "vu" && statut.note ? ` · ${esc(statut.note)}` : ""}</span>` : ""}
+      <b>${esc(d.titre)}</b>
+      <small>${[d.annee, jeu ? (principal ? "Rôle principal" : "Second rôle") : null].filter(Boolean).map(esc).join(" · ")}</small>
+    </button>`).join("")}</div>`;
+}
+
+// « A travaillé avec » : une rangée de visages.
+export function collegues(nom, role, films) {
+  const compte = new Map();
+  films.forEach(({ d }) => (d.personnes_liees || []).forEach((l) => {
+    if (l.nom === nom && l.role === role) return;
+    if (l.role !== "acteur" && l.role !== "actrice") return;
+    const k = `${l.role}|${l.nom}`;
+    const c = compte.get(k) || { ...l, n: 0 };
+    c.n++; compte.set(k, c);
+  }));
+  return [...compte.values()].sort((a, b) => b.n - a.n || (a.principal === false) - (b.principal === false)).slice(0, 14);
+}
+export function colleguesHtml(liste) {
+  if (!liste.length) return `<p class="tr-note">Aucune collaboration recensée.</p>`;
+  return `<div class="pf-collegues">${liste.map((l) => `
+    <button type="button" class="pf-collegue" data-person-name="${esc(l.nom)}" data-person-role="${esc(l.role)}">
+      ${l.photo_url ? `<img src="${esc(l.photo_url)}" alt="" loading="lazy">` : `<span class="pf-collegue-vide motif-flower">${FLOWER_MOTIF_SVG}</span>`}
+      <span>${esc(nomAffiche(l.nom))}</span>
+      ${l.n > 1 ? `<small>${l.n} dramas</small>` : ""}
+    </button>`).join("")}</div>`;
+}

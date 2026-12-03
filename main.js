@@ -1110,8 +1110,8 @@ function attachListItemListeners() {
   document.querySelectorAll("[data-card-id]").forEach((card) => {
     card.addEventListener("click", (e) => {
       if (e.target.closest("[data-stop-propagation]")) return;
-      const id = card.dataset.cardId;
-      setState({ expandedId: state.expandedId === id ? null : id });
+      // La carte ouvre la fiche complète du drama (un seul endroit pour tout voir et tout faire).
+      setState({ dramaModal: card.dataset.cardTitre, personModal: null, modalStack: [] });
     });
   });
   document.querySelectorAll("[data-edit-id]").forEach((btn) => {
