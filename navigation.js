@@ -31,6 +31,7 @@ function fermerFenetreDuDessus() {
 
 // Appelée après chaque affichage : aligne l'historique du navigateur sur ce qui est ouvert.
 export function suivreNavigation() {
+  ouvrirLienPartage();
   // Onglets : un nouvel onglet choisi par la personne devient une étape.
   if (ongletCourant === null) ongletCourant = state.activeTab;
   else if (state.activeTab !== ongletCourant) {
@@ -79,4 +80,84 @@ export function installerNavigation() {
       profondeur = cible;
     }
   });
+}
+
+// ================= Glisser vers le bas pour fermer une fenêtre =================
+// On tire la fenêtre par sa poignée (ou n'importe où quand elle est tout en haut) :
+// elle suit le doigt, et se ferme si on l'a descendue assez loin.
+const SEUIL_FERMETURE = 110;
+let glisse = null;
+
+function fenetreSousLeDoigt(cible) {
+  const sheet = cible.closest(".modal-sheet, .sheet");
+  if (!sheet || !sheet.closest(SELECTEUR_FENETRES)) return null;
+  if (cible.closest("input, textarea, select, [contenteditable], .cc-grille, .pf-collegues, .cf-seconds, .frise")) return null;
+  const surPoignee = !!cible.closest(".modal-handle");
+  // Le contenu défile à l'intérieur : on ne tire que s'il est déjà tout en haut.
+  const defilant = cible.closest(".modal-body, .sheet-body") || sheet;
+  if (!surPoignee && (defilant.scrollTop > 0 || sheet.scrollTop > 0)) return null;
+  return sheet;
+}
+
+export function installerGlisserPourFermer() {
+  document.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) return;
+    const sheet = fenetreSousLeDoigt(e.target);
+    if (!sheet) return;
+    glisse = { sheet, y0: e.touches[0].clientY, x0: e.touches[0].clientX, dy: 0, actif: false };
+  }, { passive: true });
+  document.addEventListener("touchmove", (e) => {
+    if (!glisse) return;
+    const dy = e.touches[0].clientY - glisse.y0;
+    const dx = Math.abs(e.touches[0].clientX - glisse.x0);
+    if (!glisse.actif) {
+      if (dy < 8 || dx > dy) { if (dy < -4 || dx > 12) glisse = null; return; }
+      glisse.actif = true;
+      glisse.sheet.style.transition = "none";
+    }
+    glisse.dy = Math.max(0, dy);
+    glisse.sheet.style.transform = `translateY(${glisse.dy}px)`;
+  }, { passive: true });
+  document.addEventListener("touchend", () => {
+    if (!glisse) return;
+    const { sheet, dy, actif } = glisse;
+    glisse = null;
+    if (!actif) return;
+    sheet.style.transition = "transform .18s ease-out";
+    if (dy > SEUIL_FERMETURE) {
+      sheet.style.transform = "translateY(100%)";
+      setTimeout(() => fermerFenetreDuDessus(), 150);
+    } else {
+      sheet.style.transform = "";
+    }
+  });
+}
+
+// ================= Position dans chaque onglet =================
+// Chaque onglet garde sa position : en y revenant, on retrouve l'endroit où on était.
+const positions = {};
+export function memoriserPositions() {
+  let attente = null;
+  window.addEventListener("scroll", () => {
+    if (attente) return;
+    attente = requestAnimationFrame(() => { attente = null; if (!fenetresOuvertes().length) positions[state.activeTab] = window.scrollY; });
+  }, { passive: true });
+}
+export const positionOnglet = (onglet) => positions[onglet] || 0;
+
+// ================= Lien partagé qui ouvre une fiche =================
+// …/?drama=<id> ouvre directement la fiche du drama, une fois le catalogue chargé.
+let lienATraiter = new URLSearchParams(location.search).get("drama");
+export function lienDrama(d) {
+  return `${location.origin}${location.pathname}?drama=${encodeURIComponent(d.id)}`;
+}
+function ouvrirLienPartage() {
+  if (!lienATraiter || !(state.entries || []).length) return;
+  const d = state.entries.find((e) => String(e.id) === lienATraiter);
+  lienATraiter = null;
+  const p = new URLSearchParams(location.search);
+  p.delete("drama");
+  const reste = p.toString();
+  history.replaceState(history.state, "", location.pathname + (reste ? `?${reste}` : "") + location.hash);
+  if (d) setTimeout(() => setState({ dramaModal: d.titre, personModal: null, modalStack: [] }), 0);
 }

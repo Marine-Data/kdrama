@@ -7,7 +7,8 @@ installerEcouteursTendances();
 import { renderDeezerMiniPlayer, loadOstLeaderboard, attachDeezerListeners, renderOstView, attachOstListeners, toggleDeezerMiniPlayer } from './ost.js';
 import { surveillerAvatars } from './avatars.js';
 import { renderImpressionComposer, renderBulleImpression, attachImpressionListeners } from './impressions.js';
-import { suivreNavigation, installerNavigation } from './navigation.js';
+import { suivreNavigation, installerNavigation, installerGlisserPourFermer, memoriserPositions, positionOnglet } from './navigation.js';
+import { renderRechercheGlobale, attachRechercheGlobaleListeners } from './recherche.js';
 import { renderChoixCasting, attachChoixCastingListeners, ouvrirChoixCasting, nomAffiche } from './casting.js';
 import { renderMenuModeration, renderSignalements, attachModerationListeners, boutonModeration, estBloque } from './moderation.js';
 import { chargerMesJoursQuiz } from './jeux.js';
@@ -17,7 +18,7 @@ import { renderTierlistViewerModal, attachTierlistViewerListeners, loadTierlists
 import { loadQuizDuJour, loadLeaderboardQuiz, renderQuizView, renderHistoriqueQuizModal, attachQuizListeners } from './quiz.js';
 import { ouvrirCadeau, fermerCadeau, ouvrirCollection, ouvrirRechercheProfil, loadCommunaute, chargerMaCollectionActeurs, chargerNotificationsSuggestions, chargerNotificationsAbonnements, chargerNotificationsInteractions, renderCommunauteView, renderAbonnementsView, renderJeuxView, renderProfilPublicView, renderComposerSheet, renderRechercheProfilModal, attachCommunauteListeners, ajouterDepuisSuggestion, envoyerSuggestion, fermerCollection, fermerNotifSuggestions, fermerRechercheProfil, fermerSuggererA, getNotificationsNonLues, lancerRechercheProfilDebounced, marquerAbonnementsVus, marquerInteractionsVues, marquerSuggestionsVues, openComposer, openProfilPublic, ouvrirNotifSuggestions, ouvrirSuggererA, ouvrirCommentairesEntry } from './social.js';
 import { openNew, openEdit, closeForm, updateDraft, attachCastingResultListeners, renderCastingSelector, handlePosterUpload, removePoster, saveDraft, searchPosterOnline, searchPersonPhotoOnline, getTmdbApiKey, setTmdbApiKey, demanderCleTmdbSiAbsente, rechercherSurTmdb, appliquerResultatTmdb, importerCatalogueTmdb, renderTmdbKeyModal, renderTmdbSearchResults, shareDrama, deleteEntry, openNewAVoir, openEditAVoir, closeAVoirForm, updateAVoirDraft, handleAVoirPosterUpload, removeAVoirPoster, saveAVoirDraft, deleteAVoirEntry, exportData, surpriseMe, markAsWatched, uploadAvatar, uploadPersonPhoto, enregistrerModificationPersonne, getFilteredEntries, getAvailableDecades, getStats, renderListView, renderListResults, renderGridContent, renderYearDramaList, renderTrendsNavDrawer, attachTrendsNavDrawerListeners, attachCarnetListeners, renderTrendsView, renderTrendsSections, renderAVoirView, renderAVoirFormSheet, renderFormSheet, renderPersonModal, ajouterPersonneAuCasting, retirerPersonneDuCasting, renderDramaModal } from './catalogue.js';
-import { ICONE_CARNET, ICONE_COMMUNAUTE, ICONE_JEUX, ICONE_QUIZ, ICONE_OST, ICONE_TIERLIST, EVENTAIL_MINI, SCEAU_AJOUT } from './icones.js';
+import { ICONE_CARNET, ICONE_COMMUNAUTE, ICONE_JEUX, ICONE_QUIZ, ICONE_OST, ICONE_TIERLIST, EVENTAIL_MINI, SCEAU_AJOUT, ICONE_LOUPE } from './icones.js';
 
 // ============== CONFIG ==============
 const SUPABASE_URL = "https://osqyczwawbbwjwaubtvc.supabase.co";
@@ -41,7 +42,7 @@ export let state = {
   // chargerDramaPersonnes() ; voir enrichirDramasAvecPersonnes().
   dramaPersonnesMap: {},
   aVoir: [],
-  activeTab: "tendances",
+  activeTab: "liste", // on ouvre sur ce qu'on regarde : « En cours » en haut de Ma liste
   trendsNavOpen: false,
   query: "",
   sortBy: "note-desc",
@@ -263,10 +264,14 @@ export function setState(patch) {
   // la position avant le re-render et on la restaure juste après.
   const scrollX = window.scrollX;
   const scrollY = window.scrollY;
+  const ongletAvant = ongletAffiche;
   render();
-  window.scrollTo(scrollX, scrollY);
+  // Changement d'onglet : on retrouve la position où on avait laissé ce nouvel onglet.
+  if (state.activeTab !== ongletAvant) window.scrollTo(0, positionOnglet(state.activeTab));
+  else window.scrollTo(scrollX, scrollY);
 }
 
+let ongletAffiche = null;
 let toastTimer = null;
 let actionToast = null;
 export function showToast(msg, duree = 2600) {
@@ -1075,6 +1080,21 @@ export function formatDateFr(isoDate) {
 // à droite de l'écran, peu importe le défilement — remplace l'ancien
 // bouton "+" ancré en haut du header, difficile à atteindre sur
 // mobile une fois qu'on a fait défiler la liste.
+// Barre de navigation en bas de l'écran, à portée du pouce.
+function renderBarreNav() {
+  const groupe = ["tendances", "liste", "avoir"].includes(state.activeTab) ? "carnet"
+    : ["communaute", "profil", "abonnements"].includes(state.activeTab) ? "communaute"
+    : ["jeux", "quiz", "ost", "tierlists", "tierlist-builder"].includes(state.activeTab) ? "jeux" : "";
+  const bouton = (cle, attr, icone, libelle) => `<button type="button" class="barre-nav-btn ${groupe === cle ? "active" : ""}" ${attr} ${groupe === cle ? 'aria-current="page"' : ""}>
+      <span class="barre-nav-ico">${icone}</span><span>${libelle}</span></button>`;
+  return `<nav class="barre-nav" aria-label="Navigation principale">
+    ${bouton("carnet", 'data-main-nav="profil"', ICONE_CARNET, "Carnet")}
+    ${bouton("communaute", 'data-main-nav="communaute"', ICONE_COMMUNAUTE, "Communauté")}
+    ${bouton("recherche", 'id="rechercheGlobaleBtn" aria-label="Chercher un drama, une actrice, une amie"', ICONE_LOUPE, "Chercher")}
+    ${bouton("jeux", 'data-main-nav="jeux"', ICONE_JEUX, "Jeux")}
+  </nav>`;
+}
+
 function renderFabAddBtn() {
   if (state.activeTab === "liste" || state.activeTab === "avoir") {
     return `<button class="fab-add-btn ${state.fabCache ? "fab-cache" : ""}" id="openNewBtn" aria-label="Ajouter">${SCEAU_AJOUT}</button>`;
@@ -1216,11 +1236,6 @@ export function render() {
         <div class="hero-stat"><span class="num">${stats.avg ? stats.avg.toFixed(1) : "–"}</span><span class="lbl">note moy.</span></div>
         <div class="hero-stat"><span class="num">${Math.round(stats.totalMin / 60)}</span><span class="lbl">heures</span></div>
       </div>` : ""}
-      <div class="main-nav">
-        <button class="main-nav-btn ${["tendances","liste","avoir"].includes(state.activeTab) ? "active" : ""}" data-main-nav="profil"><span class="nav-ico">${ICONE_CARNET}</span><span>Mon carnet</span></button>
-        <button class="main-nav-btn ${["communaute","profil","abonnements"].includes(state.activeTab) ? "active" : ""}" data-main-nav="communaute"><span class="nav-ico">${ICONE_COMMUNAUTE}</span><span>Communauté</span></button>
-        <button class="main-nav-btn ${["jeux","quiz","ost","tierlists","tierlist-builder"].includes(state.activeTab) ? "active" : ""}" data-main-nav="jeux"><span class="nav-ico">${ICONE_JEUX}</span><span>Jeux</span></button>
-      </div>
       ${["tendances","liste","avoir"].includes(state.activeTab) ? `
       <div class="tabbar">
         <button class="tab-btn ${state.activeTab === "tendances" ? "active" : ""}" data-tab="tendances">Tendances</button>
@@ -1280,6 +1295,8 @@ export function render() {
     ${(state.showAuthModal && !isLoggedIn()) ? renderAuthModal() : ""}
     ${renderTmdbKeyModal()}
     ${renderFabAddBtn()}
+    ${renderRechercheGlobale()}
+    ${renderBarreNav()}
     ${state.toastMsg ? `<div class="toast ${state.toastAction ? "avec-action" : ""}" role="status">${esc(state.toastMsg)}${state.toastAction ? ` <button type="button" class="toast-action" id="toastActionBtn">${esc(state.toastAction)}</button>` : ""}</div>` : ""}
   `;
   } catch (e) {
@@ -1327,7 +1344,9 @@ export function render() {
 
   const headerEl = document.querySelector(".app-header");
   if (headerEl) headerEl.classList.toggle("scrolled", computeHeaderScrolled());
+  attachRechercheGlobaleListeners();
   suivreNavigation();
+  ongletAffiche = state.activeTab;
   } catch (e) {
     // Un souci d'attachement d'un écouteur ne doit PAS effacer un écran
     // déjà affiché correctement : on se contente de le signaler.
@@ -1369,7 +1388,7 @@ function attachListeners() {
     btn.addEventListener("click", () => {
       const groupe = btn.dataset.mainNav;
       // Bascule vers le premier onglet du groupe choisi.
-      setState({ activeTab: groupe === "profil" ? "tendances" : groupe === "jeux" ? "jeux" : "communaute", trendsNavOpen: false });
+      setState({ activeTab: groupe === "profil" ? "liste" : groupe === "jeux" ? "jeux" : "communaute", trendsNavOpen: false });
     });
   });
 
@@ -1848,6 +1867,8 @@ window.addEventListener("scroll", () => {
 
 // ============== INIT ==============
 installerNavigation();
+installerGlisserPourFermer();
+memoriserPositions();
 surveillerAvatars();
 initAuth().then(() => loadData());
 // Le mini-lecteur Deezer vit hors de #app (voir le commentaire sur
