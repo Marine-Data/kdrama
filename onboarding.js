@@ -1,3 +1,4 @@
+import { marquerNouveautesVues } from './nouveautes.js';
 // Accueil en trois écrans, affiché une seule fois à la première visite.
 // Maquette validée : branche de prunier (écran 1), nœud maedeup en séparateur (écran 2).
 import { render } from "./main.js";
@@ -15,6 +16,7 @@ function marquerVu() {
 
 function terminer() {
   marquerVu();
+  marquerNouveautesVues(); // une nouvelle venue n'a pas besoin du « Quoi de neuf »
   etape = 0;
   render();
 }

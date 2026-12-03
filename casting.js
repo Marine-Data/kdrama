@@ -478,3 +478,10 @@ export function afficheQuestionHtml(texte) {
   const d = (state.entries || []).find((e) => cleNom(e.titre) === cleNom(m[1]));
   return d ? miniRouleauHtml(d) : "";
 }
+
+// Petite affiche à côté d'un titre de drama dans une réponse (OST Challenge).
+export function reponseDramaHtml(titre) {
+  const d = (state.entries || []).find((e) => cleNom(e.titre) === cleNom(titre));
+  const affiche = d && d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" loading="lazy">` : `<span class="motif-flower">${FLOWER_MOTIF_SVG}</span>`;
+  return `<span class="reponse-affiche">${affiche}</span><span class="quiz-texte">${esc(titre)}</span>`;
+}

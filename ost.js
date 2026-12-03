@@ -1,3 +1,5 @@
+import { reponseDramaHtml, avatarMedaillonHtml } from './casting.js';
+import { ICONE_OST } from './icones.js';
 // ============================================================
 // MODULE OST/DEEZER — extrait de index.html (Kdramatrics)
 // Mini-lecteur Deezer flottant + défi OST correspondance.
@@ -194,7 +196,7 @@ export function genererQuestionsOstCorrespondance(data, n) {
 
 export function startOstChallengeCorrespondance() {
   const questions = genererQuestionsOstCorrespondance(OST_DEMO_DATA, 6);
-  setState({ ostQuestions: questions, ostEnCours: true, ostIndex: 0, ostScore: 0, ostTermine: false });
+  setState({ ostQuestions: questions, ostEnCours: true, ostIndex: 0, ostScore: 0, ostTermine: false, ostChoixActuel: null });
 }
 
 export function renderOstPlayerCorrespondance() {
@@ -203,13 +205,25 @@ export function renderOstPlayerCorrespondance() {
     <section class="tr-section">
       <p class="tr-note">Titre ${state.ostIndex + 1} / ${state.ostQuestions.length}</p>
       <div class="tr-card">
-        <p class="tr-rk-label">Chanson</p>
-        <p class="tr-rk-title" style="font-size:16px;">${esc(q.item.chanson)}</p>
-        <p class="tr-rk-meta" style="margin-bottom:14px;">${esc(q.item.artiste)}</p>
-        <p class="tr-rk-title" style="margin-bottom:12px;">De quel drama vient cet OST ?</p>
-        <div style="display:flex; flex-direction:column; gap:9px;">
-          ${q.choices.map((c, i) => `<button class="ghost-btn" data-ost-answer="${i}" style="text-align:left; padding:12px;">${esc(c)}</button>`).join("")}
+        <div class="ost-chanson">
+          <span class="ost-chanson-ico">${ICONE_OST}</span>
+          <div><p class="tr-rk-label" style="margin:0;">Chanson</p>
+          <p class="tr-rk-title" style="font-size:16px; margin:2px 0;">${esc(q.item.chanson)}</p>
+          <p class="tr-rk-meta" style="margin:0;">${esc(q.item.artiste)}</p></div>
         </div>
+        <p class="tr-rk-title" style="margin:14px 0 12px;">De quel drama vient cet OST ?</p>
+        <div style="display:flex; flex-direction:column; gap:9px;">
+          ${q.choices.map((c, i) => {
+            // Après la réponse : la bonne en vert, la mienne en rose si elle était fausse.
+            const repondu = state.ostChoixActuel !== null && state.ostChoixActuel !== undefined;
+            const etat = !repondu ? "" : i === q.correctIndex ? "quiz-correct" : i === state.ostChoixActuel ? "quiz-incorrect" : "";
+            const icone = etat === "quiz-correct" ? `<span class="quiz-answer-icon">✓</span>` : etat === "quiz-incorrect" ? `<span class="quiz-answer-icon">✕</span>` : "";
+            return `<button class="ghost-btn quiz-answer-btn ${etat}" data-ost-answer="${i}" style="text-align:left; padding:10px 12px;" ${repondu ? "disabled" : ""}>${reponseDramaHtml(c)}${icone}</button>`;
+          }).join("")}
+        </div>
+        ${state.ostChoixActuel !== null && state.ostChoixActuel !== undefined ? `
+          <button type="button" class="quiz-en-savoir" data-drama-titre="${esc(q.choices[q.correctIndex])}">Voir la fiche de ${esc(q.choices[q.correctIndex])} ›</button>
+          <button class="primary-btn" id="ostSuivanteBtn" style="width:100%; margin-top:12px;">${state.ostIndex + 1 >= state.ostQuestions.length ? "Voir mon score" : "Titre suivant ›"}</button>` : ""}
       </div>
     </section>
   </div>`;
@@ -220,15 +234,19 @@ export function renderOstPlayerCorrespondance() {
 // ============================================================
 
 export async function answerOstQuestion(choixIndex) {
+  if (state.ostChoixActuel !== null && state.ostChoixActuel !== undefined) return;
   const q = state.ostQuestions[state.ostIndex];
   const correct = choixIndex === q.correctIndex;
   if (correct) state.ostScore += 1;
+  // On montre la bonne réponse ; la suite se lance avec « Titre suivant ».
+  setState({ ostChoixActuel: choixIndex });
+}
 
-  if (state.ostIndex + 1 >= state.ostQuestions.length) {
-    await finishOstChallenge();
-  } else {
-    setState({ ostIndex: state.ostIndex + 1 });
-  }
+export async function ostSuivant() {
+  const fin = state.ostIndex + 1 >= state.ostQuestions.length;
+  state.ostChoixActuel = null;
+  if (fin) await finishOstChallenge();
+  else setState({ ostIndex: state.ostIndex + 1 });
 }
 
 export async function finishOstChallenge() {
@@ -335,6 +353,7 @@ export function renderOstView() {
       ${state.ostLeaderboard.length === 0 ? `<p class="tr-note">Personne n'a encore joué.</p>` : state.ostLeaderboard.map((s, i) => `
         <div class="tr-eff-row">
           <span class="tr-rank">${i + 1}</span>
+          ${avatarMedaillonHtml(s.profils, s.user_id)}
           <div class="tr-person-info"><p class="tr-person-name">${esc(s.profils ? s.profils.pseudo : "?")}</p></div>
           <span class="tr-eff-score">${s.score}</span>
         </div>`).join("")}
@@ -349,6 +368,7 @@ export function attachOstListeners() {
   document.querySelectorAll("[data-ost-answer]").forEach((btn) => {
     btn.addEventListener("click", () => answerOstQuestion(Number(btn.dataset.ostAnswer)));
   });
+  document.getElementById("ostSuivanteBtn")?.addEventListener("click", ostSuivant);
 
   const backBtn = document.getElementById("backToOstHomeBtn");
   if (backBtn) {
