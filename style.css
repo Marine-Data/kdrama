@@ -1334,3 +1334,7 @@
 .mini-rouleau .pf-etiquette { left: -4px; top: 8px; font-size: 9px; padding: 1px 4px; }
 .fil-mini { flex: 0 0 60px; }
 .fil-mini .mini-rouleau { width: 60px; }
+
+/* ===== Diffusion : nouvel épisode sorti / prochain épisode ===== */
+.diffusion-info { margin: 4px 0 2px; font-size: 12.5px; font-weight: 600; color: var(--ink-soft, #5d6b85); }
+.diffusion-info.nouveau { color: var(--seal); font-weight: 700; }

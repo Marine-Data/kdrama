@@ -1,3 +1,4 @@
+import { actualiserDiffusions } from './diffusion.js';
 import { installerHorsLigne, envoyerEnAttente } from './hors-ligne.js';
 import { accueilDejaVu, renderAccueil } from "./onboarding.js";
 import { installerEcouteursTendances } from "./tendances-plus.js";
@@ -1872,7 +1873,7 @@ installerHorsLigne();
 installerGlisserPourFermer();
 memoriserPositions();
 surveillerAvatars();
-initAuth().then(() => loadData()).then(() => envoyerEnAttente());
+initAuth().then(() => loadData()).then(() => { envoyerEnAttente(); actualiserDiffusions(); });
 // Le mini-lecteur Deezer vit hors de #app (voir le commentaire sur
 // #deezer-mini-player) : il est initialisé une seule fois ici, et ne
 // sera plus jamais reconstruit par render()/setState() ensuite — seuls

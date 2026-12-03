@@ -82,6 +82,12 @@ async function construireMessages(table: string, r: Record<string, any>): Promis
       tag: `suggestion-${r.id}`,
     }];
   }
+  if (table === "rappels_episodes") {
+    // Un nouvel épisode d'un drama que la personne suit est sorti (elle a vu le précédent).
+    if (!r.user_id) return [];
+    const titre = r.titre || (await titreDrama(r.drama_id)) || "ton drama";
+    return [{ toUserId: r.user_id, body: `📺 ${titre} : l'épisode ${r.episode} est sorti !`, tag: `episode-${r.drama_id}-${r.episode}` }];
+  }
   if (table === "mes_visionnages") {
     // Une amie vient de finir un drama : on prévient celles qui la suivent et l'ont vu aussi.
     const titre = await titreDrama(r.drama_id);

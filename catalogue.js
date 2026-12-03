@@ -1,3 +1,4 @@
+import { diffusionHtml } from './diffusion.js';
 import { estErreurReseau, mettreEnAttente } from './hors-ligne.js';
 // ============================================================
 // MODULE CATALOGUE — extrait de index.html (Kdramatrics)
@@ -1909,6 +1910,7 @@ export function enCoursHtml() {
           <p class="en-cours-titre">${esc(a.titre)}</p>
           <button class="text-btn en-cours-ep" data-en-cours-total="${esc(a.id)}">Épisode ${esc(a.episode_en_cours)}${a.episodes_total ? ` / ${esc(a.episodes_total)}` : " / ?"}</button>
           ${pct !== null ? `<div class="en-cours-barre"><span style="width:${pct}%"></span></div>` : ""}
+          ${diffusionHtml(a)}
           <div class="en-cours-actions">
             <button class="ghost-btn en-cours-plus" data-episode-suivant="${esc(a.id)}">+1 épisode</button>
             <button class="text-btn" data-terminer-id="${esc(a.id)}" style="color:var(--celadon); font-weight:700;">✓ Terminé</button>

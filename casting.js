@@ -65,7 +65,7 @@ export const nomAffiche = (nom) => (estHangul(nom) ? romaniser(nom) : String(nom
 // ================= TMDB =================
 const TMDB = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/w185";
-async function tmdb(chemin, params = {}) {
+export async function tmdb(chemin, params = {}) {
   const q = new URLSearchParams({ api_key: getTmdbApiKey(), ...params });
   const res = await fetch(`${TMDB}${chemin}?${q}`);
   if (!res.ok) throw new Error(`TMDB ${res.status}`);
@@ -89,7 +89,7 @@ export async function nomLatinTmdb(id, nom) {
 }
 
 // Retrouve la série TMDB d'une fiche (titre, en préférant la bonne année).
-async function trouverSerie(d) {
+export async function trouverSerie(d) {
   const r = await tmdb("/search/tv", { query: d.titre, language: "fr-FR" });
   const liste = r.results || [];
   const coreennes = liste.filter((s) => (s.origin_country || []).includes("KR") || s.original_language === "ko");
