@@ -441,3 +441,40 @@ export function visagesPreferesHtml(trends, photoDe) {
     }).join("")}</div></div>
   </section>`;
 }
+
+// ================= Quiz : visages dans les réponses =================
+// Une réponse qui est le nom d'une actrice ou d'un acteur du carnet reçoit son médaillon (photo ou prunier).
+const cleNom = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9가-힣]/g, "");
+let indexPersonnes = null, indexTaille = -1;
+function personneParNom(nom) {
+  const gens = (state.people || []).filter((p) => p.role === "acteur" || p.role === "actrice");
+  if (!indexPersonnes || indexTaille !== gens.length) {
+    indexPersonnes = new Map();
+    gens.forEach((p) => {
+      [cleNom(p.nom), cleNom(nomAffiche(p.nom))].forEach((k) => {
+        const deja = indexPersonnes.get(k);
+        if (!deja || (!deja.photo_url && p.photo_url)) indexPersonnes.set(k, p);
+      });
+    });
+    indexTaille = gens.length;
+  }
+  return indexPersonnes.get(cleNom(nom)) || null;
+}
+
+export const estPersonneQuiz = (texte) => !!personneParNom(texte);
+
+// avecVisages : la question porte sur des personnes → toutes les réponses ont un médaillon, pour un alignement régulier.
+export function reponseQuizHtml(texte, avecVisages = false) {
+  const p = personneParNom(texte);
+  if (!p && avecVisages) return `<span class="quiz-medaillon">${PRUNIER_SVG}</span><span class="quiz-texte">${esc(texte)}</span>`;
+  if (!p) return `<span class="quiz-texte">${esc(texte)}</span>`;
+  return `<span class="quiz-medaillon">${p.photo_url ? `<img src="${esc(p.photo_url)}" alt="" loading="lazy">` : PRUNIER_SVG}</span><span class="quiz-texte">${esc(nomAffiche(texte))}</span>`;
+}
+
+// L'affiche du drama cité entre guillemets dans la question, en petit rouleau.
+export function afficheQuestionHtml(texte) {
+  const m = String(texte || "").match(/["«]\s*([^"»]+?)\s*["»]/);
+  if (!m) return "";
+  const d = (state.entries || []).find((e) => cleNom(e.titre) === cleNom(m[1]));
+  return d ? miniRouleauHtml(d) : "";
+}

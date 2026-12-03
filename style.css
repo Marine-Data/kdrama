@@ -1352,3 +1352,14 @@
 /* Note sans drama : un simple point de fil, sans perle */
 .tr-dist-bar.vide { opacity: .35; }
 .tr-dist-bar.vide::after { display: none; }
+
+/* ===== Quiz : visages des actrices et acteurs, affiche du drama cité ===== */
+.quiz-answer-btn { display: flex !important; align-items: center; gap: 12px; }
+.quiz-texte { flex: 1; min-width: 0; }
+.quiz-medaillon { width: 40px; height: 40px; flex: 0 0 40px; margin: 3px; border-radius: 50%; overflow: hidden; background: #f7f1e3; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 2px #fbfdff, 0 0 0 3.5px var(--line); }
+.quiz-medaillon img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+.quiz-correct .quiz-medaillon { box-shadow: 0 0 0 2px #fbfdff, 0 0 0 3.5px #fff; }
+.quiz-question { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.quiz-question .tr-rk-title { flex: 1; }
+.quiz-question .mini-rouleau { flex: 0 0 46px; width: 46px; }
