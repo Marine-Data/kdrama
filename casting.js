@@ -399,3 +399,25 @@ export function colleguesHtml(liste) {
       ${l.n > 1 ? `<small>${l.n} dramas</small>` : ""}
     </button>`).join("")}</div>`;
 }
+
+// ================= Fil de la communauté =================
+// Avatar d'une amie en médaillon (anneau rose) ; branche de prunier s'il n'y a pas de photo.
+export function avatarMedaillonHtml(profil, userId) {
+  return `<button type="button" class="fil-medaillon" data-open-profil="${esc(userId)}" data-stop-propagation="1" aria-label="Voir le profil${profil && profil.pseudo ? ` de ${esc(profil.pseudo)}` : ""}">
+    ${profil && profil.avatar_url ? `<img src="${esc(profil.avatar_url)}" alt="" loading="lazy">` : PRUNIER_SVG}
+  </button>`;
+}
+
+// Petite affiche en rouleau suspendu, avec un sceau : note (bleu), épisode (céladon) ou « À voir ».
+export function miniRouleauHtml(d, { note = null, episode = null, aVoir = false } = {}) {
+  const aNote = note !== null && note !== undefined && note !== "";
+  const sceau = aNote ? `<span class="pf-sceau sceau-vu" aria-label="Note ${esc(note)}">${esc(Number(note) % 1 ? Number(note).toFixed(1).replace(".", ",") : Number(note))}</span>`
+    : episode ? `<span class="pf-sceau sceau-encours" aria-label="Épisode ${esc(episode)}">${esc(episode)}</span>`
+    : aVoir ? `<span class="pf-etiquette">À voir</span>` : "";
+  return `<button type="button" class="mini-rouleau" data-drama-titre="${esc(d.titre || "")}" data-stop-propagation="1" aria-label="${esc(d.titre || "Drama")}">
+    <span class="pf-rouleau">
+      ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" loading="lazy">` : `<span class="pf-sans-affiche motif-flower">${FLOWER_MOTIF_SVG}</span>`}
+      ${sceau}
+    </span>
+  </button>`;
+}

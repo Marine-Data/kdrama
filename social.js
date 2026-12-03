@@ -1,3 +1,4 @@
+import { avatarMedaillonHtml, miniRouleauHtml } from './casting.js';
 // ============================================================
 // MODULE COMMUNAUTÉ — extrait de index.html (Kdramatrics)
 // Avis publics + likes, abonnements, fil d'activité, profil public,
@@ -1347,14 +1348,12 @@ export function avisCardHtml(a) {
   const mine = a.user_id === currentUserId();
   return `<article class="drama-card" style="cursor:default;">
     <div class="card-row" style="align-items:flex-start;">
-      ${avatar
-        ? `<img src="${esc(avatar)}" class="tr-person-avatar" style="width:56px;height:56px;cursor:pointer;object-fit:cover;" data-open-profil="${esc(a.user_id)}">`
-        : `<div class="stamp mini motif-flower" style="width:56px;height:56px;cursor:pointer;" data-open-profil="${esc(a.user_id)}">${FLOWER_MOTIF_SVG}</div>`}
+      ${avatarMedaillonHtml(a.profils, a.user_id)}
       <div class="card-main">
         <p class="tr-person-name" style="cursor:pointer;" data-open-profil="${esc(a.user_id)}">${esc(pseudo)}</p>
         <p class="cast" style="margin-top:1px;">a noté <b data-drama-titre="${esc(drama.titre)}" style="cursor:pointer; color:var(--blue-deep);">${esc(drama.titre || "un drama")}</b>${drama.annee ? ` (${esc(drama.annee)})` : ""}</p>
       </div>
-      ${a.note !== null && a.note !== undefined ? stampHtml(a.note, true) : ""}
+      ${miniRouleauHtml(drama, { note: a.note })}
     </div>
     ${a.commentaire ? `<p style="font-size:13px; color:var(--ink); line-height:1.5; margin:10px 0 0;">${esc(a.commentaire)}</p>` : ""}
     <div class="card-actions" style="margin-top:10px;">
@@ -1376,14 +1375,12 @@ export function aVoirActiviteCardHtml(m) {
   const drama = m.a_voir || {};
   return `<article class="drama-card" style="cursor:default;">
     <div class="card-row" style="align-items:flex-start;">
-      ${avatar
-        ? `<img src="${esc(avatar)}" class="tr-person-avatar" style="width:56px;height:56px;cursor:pointer;object-fit:cover;" data-open-profil="${esc(m.user_id)}">`
-        : `<div class="stamp mini motif-flower" style="width:56px;height:56px;cursor:pointer;" data-open-profil="${esc(m.user_id)}">${FLOWER_MOTIF_SVG}</div>`}
+      ${avatarMedaillonHtml(m.profils, m.user_id)}
       <div class="card-main">
         <p class="tr-person-name" style="cursor:pointer;" data-open-profil="${esc(m.user_id)}">${esc(pseudo)}</p>
         <p class="cast" style="margin-top:1px;">veut voir <b style="color:var(--blue-deep);">${esc(drama.titre || "un drama")}</b>${drama.annee ? ` (${esc(drama.annee)})` : ""}</p>
       </div>
-      ${drama.poster_url ? `<img src="${esc(drama.poster_url)}" class="tr-person-avatar" style="width:56px;height:76px;border-radius:4px;object-fit:cover;">` : ""}
+      ${miniRouleauHtml(drama, { aVoir: true })}
     </div>
     <div class="card-actions" style="margin-top:8px;">
       <button class="text-btn" data-toggle-like-a-voir="${esc(m.id)}" data-owner-id="${esc(m.user_id)}" data-titre="${esc(drama.titre || "un drama")}" style="${hasLikedAVoir(m.id) ? "color:var(--seal); font-weight:600;" : ""}">${hasLikedAVoir(m.id) ? "♥" : "♡"} ${getAVoirLikeCount(m.id) > 0 ? getAVoirLikeCount(m.id) : ""}</button>
@@ -1402,9 +1399,7 @@ export function tierlistActiviteCardHtml(t) {
   const likeCount = getTierlistLikeCount(t.id);
   return `<article class="drama-card" data-view-tierlist="${esc(t.id)}">
     <div class="card-row" style="align-items:flex-start;">
-      ${avatar
-        ? `<img src="${esc(avatar)}" class="tr-person-avatar" style="width:56px;height:56px;cursor:pointer;object-fit:cover;" data-open-profil="${esc(t.user_id)}" data-stop-propagation="1">`
-        : `<div class="stamp mini motif-flower" style="width:56px;height:56px;cursor:pointer;" data-open-profil="${esc(t.user_id)}" data-stop-propagation="1">${FLOWER_MOTIF_SVG}</div>`}
+      ${avatarMedaillonHtml(t.profils, t.user_id)}
       <div class="card-main">
         <p class="tr-person-name" style="cursor:pointer;" data-open-profil="${esc(t.user_id)}" data-stop-propagation="1">${esc(pseudo)}</p>
         <p class="cast" style="margin-top:1px;">a créé la tierlist <b style="color:var(--blue-deep);">${esc(t.titre)}</b>${t.theme ? ` · ${esc(t.theme)}` : ""}</p>

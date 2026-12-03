@@ -1321,3 +1321,16 @@
 .rg-texte b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rg-texte small { font-size: 12px; color: var(--ink-faint); }
 .rg-sheet { min-height: 78vh; }
+
+/* ===== Fil de la communauté au nouveau style ===== */
+.fil-medaillon { width: 44px; height: 44px; flex: 0 0 44px; margin: 4px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: #f7f1e3; cursor: pointer;
+  box-shadow: 0 0 0 2px var(--paper-raised, #fbfdff), 0 0 0 3.5px var(--seal); }
+.fil-medaillon img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; }
+.mini-rouleau { flex: 0 0 52px; width: 52px; padding: 0; border: 0; background: none; cursor: pointer; align-self: flex-start; }
+.mini-rouleau .pf-rouleau { padding: 4px 3px; }
+.mini-rouleau .pf-rouleau::before, .mini-rouleau .pf-rouleau::after { height: 4px; }
+.mini-rouleau img, .mini-rouleau .pf-sans-affiche { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; display: flex; align-items: center; justify-content: center; background: var(--paper); }
+.mini-rouleau .pf-sceau { min-width: 26px; height: 26px; font-size: 10.5px; right: -6px; bottom: 4px; }
+.mini-rouleau .pf-etiquette { left: -4px; top: 8px; font-size: 9px; padding: 1px 4px; }
+.fil-mini { flex: 0 0 60px; }
+.fil-mini .mini-rouleau { width: 60px; }
