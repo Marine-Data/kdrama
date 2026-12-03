@@ -18,7 +18,7 @@ import { tendancesPlusHtml } from './tendances-plus.js';
 import { journalHtml, proposerImpression, rappelImpressionsHtml, estSpoiler } from './impressions.js';
 import { EVENTAIL_MINI } from './icones.js';
 import { ouvrirAjoutRapide } from './ux.js';
-import { nomLatinTmdb, nomAffiche, castingFicheHtml, visagesCarteHtml, filmographie, chiffresPersonneHtml, filmographieHtml, collegues, colleguesHtml } from './casting.js';
+import { nomLatinTmdb, nomAffiche, castingFicheHtml, visagesCarteHtml, PRUNIER_SVG, LUMIERE_SOIR_SVG, filmographie, chiffresPersonneHtml, filmographieHtml, collegues, colleguesHtml } from './casting.js';
 
 // ============== STAMP / AVATAR HELPERS ==============
 export function stampHtml(note, mini) {
@@ -1045,6 +1045,19 @@ export function renderListResults(filtered) {
   return html;
 }
 
+// Progression d'un drama en cours : un fil de soie rose, une perle de jade qui avance d'épisode en épisode,
+// et le nœud maedeup rouge au bout (la fin).
+function filSoieHtml(ep, total) {
+  const x = 4 + Math.round((total ? Math.min(1, ep / total) : 0.5) * 150);
+  return `<svg class="fil-soie" width="172" height="18" viewBox="0 0 172 18" aria-hidden="true">
+    <line x1="4" y1="9" x2="156" y2="9" stroke="#c9d8ec" stroke-width="1.5" stroke-linecap="round"/>
+    <line x1="4" y1="9" x2="${x}" y2="9" stroke="#e07a96" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="${x}" cy="9" r="6" fill="#6fb8b0"/><circle cx="${x - 2}" cy="7" r="1.8" fill="#e6f5f2"/>
+    <path d="M156 9 l5 -4 l5 4 l-5 4 z" fill="none" stroke="#c8423a" stroke-width="1.4"/>
+    <path d="M161 13 l-1.5 4 M161 13 l1.5 4" stroke="#c8423a" stroke-width="1.2"/>
+  </svg>`;
+}
+
 // Sous le titre : année, nombre d'épisodes et, pour un drama en cours, une barre de progression.
 function infosCarteHtml(d) {
   const envie = (state.aVoir || []).find((a) => memeTitre(a.titre, d.titre));
@@ -1053,7 +1066,7 @@ function infosCarteHtml(d) {
   const infos = [d.annee, d.episodes ? `${d.episodes} ép.` : null].filter(Boolean).map(esc).join(" · ");
   return `${infos ? `<p class="card-infos">${infos}</p>` : ""}
     ${ep ? `<div class="card-progression" aria-label="Épisode ${ep}${total ? ` sur ${total}` : ""}">
-      <span class="card-progression-barre"><span style="width:${total ? Math.min(100, Math.round((ep / total) * 100)) : 0}%"></span></span>
+      ${filSoieHtml(ep, total)}
       <span class="card-progression-texte">Ép. ${esc(ep)}${total ? `/${esc(total)}` : ""}</span>
     </div>` : ""}`;
 }
@@ -1633,7 +1646,8 @@ export function renderPersonModal() {
         <button class="icon-btn" id="personModalClose">✕</button>
       </div>
       <div class="pf-hero">
-        ${photo ? `<img src="${esc(photo)}" alt="" class="pf-photo">` : `<span class="pf-photo pf-photo-vide motif-flower">${FLOWER_MOTIF_SVG}</span>`}
+        ${LUMIERE_SOIR_SVG}
+        ${photo ? `<img src="${esc(photo)}" alt="" class="pf-photo">` : `<span class="pf-photo pf-photo-vide">${PRUNIER_SVG}</span>`}
         <h3>${esc(nomAffiche(profile.name))}</h3>
         <p class="modal-role">${roleLabel(profile.role)}</p>
       </div>
