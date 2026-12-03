@@ -1,3 +1,4 @@
+import { reponseQuizHtml, afficheQuestionHtml, estPersonneQuiz } from './casting.js';
 // ============================================================
 // MODULE QUIZ QUOTIDIEN — extrait de index.html (Kdramatrics)
 // Questions générées depuis les dramas existants, une tentative/jour,
@@ -412,7 +413,7 @@ export function renderQuizEnCours() {
     <section class="tr-section">
       <p class="tr-note">Question ${state.quizIndex + 1} / ${state.questionsAujourdhui.length}</p>
       <div class="tr-card">
-        <p class="tr-rk-title" style="font-size:15px; margin-bottom:14px;">${esc(q.texte)}</p>
+        <div class="quiz-question">${afficheQuestionHtml(q.texte)}<p class="tr-rk-title" style="font-size:15px; margin:0;">${esc(q.texte)}</p></div>
         <div style="display:flex; flex-direction:column; gap:9px;">
           ${choix.map((c, i) => {
             const num = i + 1;
@@ -422,7 +423,7 @@ export function renderQuizEnCours() {
               else if (num === choisi) etat = "quiz-incorrect";
             }
             const icone = etat === "quiz-correct" ? `<span class="quiz-answer-icon">✓</span>` : etat === "quiz-incorrect" ? `<span class="quiz-answer-icon">✕</span>` : "";
-            return `<button class="ghost-btn quiz-answer-btn ${etat}" data-quiz-answer="${num}" style="text-align:left; padding:12px;" ${aRepondu ? "disabled" : ""}>${esc(c)}${icone}</button>`;
+            return `<button class="ghost-btn quiz-answer-btn ${etat}" data-quiz-answer="${num}" style="text-align:left; padding:12px;" ${aRepondu ? "disabled" : ""}>${reponseQuizHtml(c, choix.some(estPersonneQuiz))}${icone}</button>`;
           }).join("")}
         </div>
       </div>
@@ -456,7 +457,7 @@ export function renderQuizRecap(reponses, inclureLocales) {
       const choisi = rep ? rep.reponse_donnee : null;
       const choix = [q.choix1, q.choix2, q.choix3, q.choix4];
       return `<div class="tr-card">
-        <p class="tr-rk-title" style="font-size:13.5px; margin-bottom:10px;">${i + 1}. ${esc(q.texte)}</p>
+        <div class="quiz-question">${afficheQuestionHtml(q.texte)}<p class="tr-rk-title" style="font-size:13.5px; margin:0;">${i + 1}. ${esc(q.texte)}</p></div>
         <div style="display:flex; flex-direction:column; gap:7px;">
           ${choix.map((c, idx) => {
             const num = idx + 1;
@@ -464,7 +465,7 @@ export function renderQuizRecap(reponses, inclureLocales) {
             if (num === q.bonne_reponse) etat = "quiz-correct";
             else if (num === choisi) etat = "quiz-incorrect";
             const icone = etat === "quiz-correct" ? `<span class="quiz-answer-icon">✓</span>` : etat === "quiz-incorrect" ? `<span class="quiz-answer-icon">✕</span>` : "";
-            return `<button class="ghost-btn quiz-answer-btn ${etat}" style="text-align:left; padding:10px;" disabled>${esc(c)}${icone}</button>`;
+            return `<button class="ghost-btn quiz-answer-btn ${etat}" style="text-align:left; padding:10px;" disabled>${reponseQuizHtml(c, choix.some(estPersonneQuiz))}${icone}</button>`;
           }).join("")}
         </div>
       </div>`;
@@ -485,7 +486,7 @@ export function renderDetailQuizPasse(reponses) {
       if (!q) return "";
       const choix = [q.choix1, q.choix2, q.choix3, q.choix4];
       return `<div class="tr-card">
-        <p class="tr-rk-title" style="font-size:13px; margin-bottom:8px;">${i + 1}. ${esc(q.texte)}</p>
+        <div class="quiz-question">${afficheQuestionHtml(q.texte)}<p class="tr-rk-title" style="font-size:13px; margin:0;">${i + 1}. ${esc(q.texte)}</p></div>
         <div style="display:flex; flex-direction:column; gap:6px;">
           ${choix.map((c, idx) => {
             const num = idx + 1;
@@ -493,7 +494,7 @@ export function renderDetailQuizPasse(reponses) {
             if (num === q.bonne_reponse) etat = "quiz-correct";
             else if (num === r.reponse_donnee) etat = "quiz-incorrect";
             const icone = etat === "quiz-correct" ? `<span class="quiz-answer-icon">✓</span>` : etat === "quiz-incorrect" ? `<span class="quiz-answer-icon">✕</span>` : "";
-            return `<button class="ghost-btn quiz-answer-btn ${etat}" style="text-align:left; padding:9px;" disabled>${esc(c)}${icone}</button>`;
+            return `<button class="ghost-btn quiz-answer-btn ${etat}" style="text-align:left; padding:9px;" disabled>${reponseQuizHtml(c, choix.some(estPersonneQuiz))}${icone}</button>`;
           }).join("")}
         </div>
       </div>`;
