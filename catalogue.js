@@ -21,7 +21,7 @@ import { journalHtml, proposerImpression, rappelImpressionsHtml, estSpoiler } fr
 import { EVENTAIL_MINI } from './icones.js';
 import { ouvrirAjoutRapide } from './ux.js';
 import { lienDrama } from './navigation.js';
-import { nomLatinTmdb, nomAffiche, castingFicheHtml, visagesCarteHtml, PRUNIER_SVG, LUMIERE_SOIR_SVG, filmographie, chiffresPersonneHtml, filmographieHtml, collegues, colleguesHtml } from './casting.js';
+import { nomLatinTmdb, nomAffiche, castingFicheHtml, visagesCarteHtml, PRUNIER_SVG, LUMIERE_SOIR_SVG, visagesPreferesHtml, filmographie, chiffresPersonneHtml, filmographieHtml, collegues, colleguesHtml } from './casting.js';
 
 // ============== STAMP / AVATAR HELPERS ==============
 export function stampHtml(note, mini) {
@@ -1249,7 +1249,7 @@ export function renderTrendsView() {
     det.append(resume, ...sec.childNodes);
     sec.replaceWith(det);
   });
-  return `<div class="trends-wrap">${recap}${resumeTendancesHtml(phrase)}${tendancesPlusHtml(trends, state.mesEntries)}<p class="profil-mini-titre tr-repli-titre">Tout explorer</p><div class="tr-repli-liste">${boite.innerHTML}</div></div>`;
+  return `<div class="trends-wrap">${recap}${visagesPreferesHtml(trends, findPersonPhoto)}${resumeTendancesHtml(phrase)}${tendancesPlusHtml(trends, state.mesEntries)}<p class="profil-mini-titre tr-repli-titre">Tout explorer</p><div class="tr-repli-liste">${boite.innerHTML}</div></div>`;
 }
 
 function resumeTendancesHtml(phrase) {
@@ -1288,13 +1288,14 @@ export function renderTrendsSections(trends, entries, profilId) {
 
   const personRow = (p, tag) => {
     const photo = findPersonPhoto(p.name, p.role);
-    const avatarHtml = photo ? `<img src="${esc(photo)}" class="tr-person-avatar">` : `<span class="tr-rank" style="${tag ? `color:${tag === "steady" ? "var(--celadon)" : "var(--seal)"}` : ""}">${tag ? (tag === "steady" ? "◆" : "◇") : ""}</span>`;
+    // Médaillon : la photo, ou la branche de prunier.
+    const avatarHtml = photo ? `<img src="${esc(photo)}" class="tr-person-avatar tr-medaillon" alt="">` : `<span class="tr-person-avatar tr-medaillon">${PRUNIER_SVG}</span>`;
     const scoreVal = tag ? p.variance.toFixed(1) : fmtNote(p.avg_note);
     const scoreColor = tag === "steady" ? "var(--celadon)" : tag === "variable" ? "var(--seal)" : "";
     return `<div class="tr-person-row" data-person-name="${esc(p.name)}" data-person-role="${esc(p.role)}">
       ${avatarHtml}
       <div class="tr-person-info">
-        <p class="tr-person-name">${esc(p.name)} ${tag ? `<span class="tr-role-tag">(${roleLabel(p.role)})</span>` : ""}</p>
+        <p class="tr-person-name">${esc(nomAffiche(p.name))} ${tag ? `<span class="tr-role-tag">(${roleLabel(p.role)})</span>` : ""}</p>
         <p class="tr-person-sub">${esc(p.titles.map((t) => (tag ? fmtNote(t.note) : t.titre)).join(tag ? " · " : ", "))}</p>
       </div>
       <span class="tr-person-score" style="${scoreColor ? `color:${scoreColor}` : ""}">${scoreVal}</span>
@@ -1344,7 +1345,7 @@ const tasteSentence = tasteParts.length ? `En quelques mots : ${tasteParts.join(
         ${Object.keys(distribution).map((n) => {
           const count = distribution[n];
           const h = count ? Math.max(8, (count / distMax) * 100) : 4;
-          return `<div class="tr-dist-col"><span class="tr-dist-num">${count || ""}</span><div class="tr-dist-bar ${Number(n) >= 9 ? "warm" : ""}" style="height:${h}px"></div><span class="tr-dist-lbl">${n}</span></div>`;
+          return `<div class="tr-dist-col"><span class="tr-dist-num">${count || ""}</span><div class="tr-dist-bar ${Number(n) >= 9 ? "warm" : ""} ${count ? "" : "vide"}" style="height:${h}px"></div><span class="tr-dist-lbl">${n}</span></div>`;
         }).join("")}
       </div></div>
       <div class="tr-insight"><b>${coupsDeCoeur} coups de cœur</b> (note ≥ 9) contre <b>${deceptions} déceptions</b> (note ≤ 4). Note moyenne : <b>${fmtNote(avgNote)}/10</b>.</div>

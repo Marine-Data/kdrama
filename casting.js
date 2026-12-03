@@ -421,3 +421,23 @@ export function miniRouleauHtml(d, { note = null, episode = null, aVoir = false 
     </span>
   </button>`;
 }
+
+// ================= Tendances =================
+// « Tes visages » : l'acteur et l'actrice que tu as le plus suivis, devant la lumière du soir.
+export function visagesPreferesHtml(trends, photoDe) {
+  const { topActor, topActress } = trends.tasteProfile || {};
+  const duo = [topActress, topActor].filter((p) => p && p.count >= 2);
+  if (!duo.length) return "";
+  const fmt = (n) => (n === null || n === undefined ? "—" : (Number.isInteger(n) ? String(n) : Number(n).toFixed(1).replace(".", ",")));
+  return `<section class="tr-section tr-visages">
+    <p class="profil-mini-titre">Tes visages</p>
+    <div class="cf-principaux-scene">${LUMIERE_SOIR_SVG}<div class="cf-principaux">${duo.map((p) => {
+      const photo = photoDe(p.name, p.role);
+      return `<button type="button" class="cf-principal" data-person-name="${esc(p.name)}" data-person-role="${esc(p.role)}">
+        ${photo ? `<img src="${esc(photo)}" alt="" class="cf-principal-photo" loading="lazy">` : `<span class="cf-principal-photo sans-photo">${PRUNIER_SVG}</span>`}
+        <span class="cf-principal-nom">${esc(nomAffiche(p.name))}</span>
+        <span class="cf-principal-role">${p.count} dramas · ${fmt(p.avg_note)}/10</span>
+      </button>`;
+    }).join("")}</div></div>
+  </section>`;
+}

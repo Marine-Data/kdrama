@@ -1338,3 +1338,17 @@
 /* ===== Diffusion : nouvel épisode sorti / prochain épisode ===== */
 .diffusion-info { margin: 4px 0 2px; font-size: 12.5px; font-weight: 600; color: var(--ink-soft, #5d6b85); }
 .diffusion-info.nouveau { color: var(--seal); font-weight: 700; }
+
+/* ===== Tendances au nouveau style ===== */
+.tr-visages .cf-principaux-scene { margin-top: 4px; }
+.tr-medaillon { width: 48px !important; height: 48px !important; margin: 4px; border: 0 !important; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #f7f1e3;
+  object-position: center 20%; box-shadow: 0 0 0 2px var(--paper-raised, #fbfdff), 0 0 0 3.5px var(--line); }
+/* Répartition des notes : fils de soie et perles de jade (or pour 9 et 10) */
+.tr-dist-bar { position: relative; width: 4px !important; margin: 0 auto; border-radius: 2px; background: var(--seal) !important; opacity: .85; }
+.tr-dist-bar::after { content: ""; position: absolute; left: 50%; top: -6px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #6fb8b0; box-shadow: inset -2px -2px 0 rgba(0,0,0,.08); }
+.tr-dist-bar.warm::after { background: var(--gold); }
+.tr-dist-num { margin-bottom: 8px; }
+.tr-dist-bar[style*="height:0px"]::after { display: none; }
+/* Note sans drama : un simple point de fil, sans perle */
+.tr-dist-bar.vide { opacity: .35; }
+.tr-dist-bar.vide::after { display: none; }
