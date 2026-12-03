@@ -1,3 +1,4 @@
+import { imageQuestionHtml, apresReponseHtml, questionsDeMonCarnet, chargerSeries, serieDe, lanternesSerieHtml, petiteSerieHtml } from './quiz-plus.js';
 import { reponseQuizHtml, afficheQuestionHtml, estPersonneQuiz } from './casting.js';
 // ============================================================
 // MODULE QUIZ QUOTIDIEN — extrait de index.html (Kdramatrics)
@@ -186,6 +187,9 @@ export async function loadQuizDuJour() {
     } catch (e) {
       state.quizScoreDuJour = null;
     }
+    // Bonus : questions tirées de mon carnet (hors classement), seulement si le quiz n'est pas encore joué.
+    if (!state.quizScoreDuJour) state.questionsAujourdhui = [...state.questionsAujourdhui.filter((q) => !q._carnet), ...questionsDeMonCarnet()];
+    chargerSeries([currentUserId()]);
   }
 }
 
@@ -282,6 +286,7 @@ export async function loadLeaderboardQuiz() {
       .limit(20);
     if (error) throw error;
     state.leaderboardQuiz = data || [];
+    chargerSeries((data || []).map((s) => s.user_id)).then(() => render());
   } catch (e) {
     console.error(e);
     state.leaderboardQuiz = [];
@@ -298,21 +303,21 @@ export function answerQuizQuestion(choixIndex) {
   if (state.quizChoixActuel !== null) return; // déjà répondu, on attend la transition automatique
   const q = state.questionsAujourdhui[state.quizIndex];
   const correcte = choixIndex === q.bonne_reponse;
-  state.quizReponses.push({ question_id: q.id, reponse_donnee: choixIndex, correcte, isLocal: !!q._local });
+  state.quizReponses.push({ question_id: q.id, reponse_donnee: choixIndex, correcte, isLocal: !!q._local, carnet: !!q._carnet });
   setState({ quizChoixActuel: choixIndex });
+}
 
-  setTimeout(() => {
-    if (state.quizIndex + 1 >= state.questionsAujourdhui.length) {
-      finishQuiz();
-    } else {
-      setState({ quizIndex: state.quizIndex + 1, quizChoixActuel: null });
-    }
-  }, 1400);
+// Après chaque réponse, on passe à la suite quand on veut (le temps d'ouvrir une fiche si on en a envie).
+export function questionSuivante() {
+  if (state.quizIndex + 1 >= state.questionsAujourdhui.length) finishQuiz();
+  else setState({ quizIndex: state.quizIndex + 1, quizChoixActuel: null });
 }
 
 export async function finishQuiz() {
-  const bonnes = state.quizReponses.filter((r) => r.correcte).length;
-  const total = state.quizReponses.length;
+  // Les questions bonus de mon carnet ne comptent pas pour le classement (chacune a les siennes).
+  const classees = state.quizReponses.filter((r) => !r.carnet);
+  const bonnes = classees.filter((r) => r.correcte).length;
+  const total = classees.length;
   let score = bonnes * 10;
   if (bonnes === total && total > 0) score += 20; // bonus sans faute
 
@@ -374,6 +379,7 @@ export function renderQuizView() {
   return `<div class="trends-wrap">
     <section class="tr-section">
       <h2 class="tr-title">Quiz du jour</h2>
+      ${isLoggedIn() ? lanternesSerieHtml(serieDe(currentUserId())) : ""}
       <div class="tr-highlight">
         <p class="tr-hc-names">${state.questionsAujourdhui.length} questions</p>
         <p class="tr-hc-detail">10 points par bonne réponse, +20 points bonus si tu fais un sans-faute.</p>
@@ -397,7 +403,7 @@ export function renderQuizView() {
       ${state.leaderboardQuiz.length === 0 ? `<p class="tr-note">Personne n'a encore joué sur cette période.</p>` : state.leaderboardQuiz.map((s, i) => `
         <div class="tr-person-row" data-open-profil="${esc(s.user_id)}">
           ${s.profils && s.profils.avatar_url ? `<img src="${esc(s.profils.avatar_url)}" class="tr-person-avatar">` : `<span class="tr-rank">${i + 1}</span>`}
-          <div class="tr-person-info"><p class="tr-person-name">${esc(s.profils ? s.profils.pseudo : "?")}</p><p class="tr-person-sub">${s.bonnes_reponses}/${s.total_questions} bonnes réponses</p></div>
+          <div class="tr-person-info"><p class="tr-person-name">${esc(s.profils ? s.profils.pseudo : "?")} ${petiteSerieHtml(s.user_id)}</p><p class="tr-person-sub">${s.bonnes_reponses}/${s.total_questions} bonnes réponses</p></div>
           <span class="tr-person-score">${s.score_total}</span>
         </div>`).join("")}
     </section>
@@ -411,9 +417,10 @@ export function renderQuizEnCours() {
   const aRepondu = choisi !== null;
   return `<div class="trends-wrap">
     <section class="tr-section">
-      <p class="tr-note">Question ${state.quizIndex + 1} / ${state.questionsAujourdhui.length}</p>
+      <p class="tr-note">Question ${state.quizIndex + 1} / ${state.questionsAujourdhui.length}${q._carnet ? ` · <span class="quiz-bonus">Bonus carnet, hors classement</span>` : ""}</p>
       <div class="tr-card">
-        <div class="quiz-question">${afficheQuestionHtml(q.texte)}<p class="tr-rk-title" style="font-size:15px; margin:0;">${esc(q.texte)}</p></div>
+        ${imageQuestionHtml(q, aRepondu)}
+        <div class="quiz-question">${q.image_url ? "" : afficheQuestionHtml(q.texte)}<p class="tr-rk-title" style="font-size:15px; margin:0;">${esc(q.texte)}</p></div>
         <div style="display:flex; flex-direction:column; gap:9px;">
           ${choix.map((c, i) => {
             const num = i + 1;
@@ -426,20 +433,26 @@ export function renderQuizEnCours() {
             return `<button class="ghost-btn quiz-answer-btn ${etat}" data-quiz-answer="${num}" style="text-align:left; padding:12px;" ${aRepondu ? "disabled" : ""}>${reponseQuizHtml(c, choix.some(estPersonneQuiz))}${icone}</button>`;
           }).join("")}
         </div>
+        ${aRepondu ? `${apresReponseHtml(q)}
+        <button class="primary-btn" id="quizSuivanteBtn" style="width:100%; margin-top:12px;">${state.quizIndex + 1 >= state.questionsAujourdhui.length ? "Voir mon score" : "Question suivante ›"}</button>` : ""}
       </div>
     </section>
   </div>`;
 }
 
 export function renderQuizResultat() {
-  const bonnes = state.quizReponses.filter((r) => r.correcte).length;
-  const total = state.quizReponses.length;
+  const classees = state.quizReponses.filter((r) => !r.carnet);
+  const carnet = state.quizReponses.filter((r) => r.carnet);
+  const bonusCarnet = carnet.length ? { bonnes: carnet.filter((r) => r.correcte).length, total: carnet.length } : null;
+  const bonnes = classees.filter((r) => r.correcte).length;
+  const total = classees.length;
   const score = state.quizScoreDuJour ? state.quizScoreDuJour.score_total : bonnes * 10 + (bonnes === total ? 20 : 0);
   return `<div class="trends-wrap">
     <section class="tr-section">
       <div class="tr-highlight">
         <p class="tr-hc-names">Quiz terminé !</p>
         <p class="tr-hc-detail">${bonnes} / ${total} bonnes réponses<br>Score : <b>${score} points</b>${bonnes === total ? " (bonus sans-faute inclus !)" : ""}</p>
+        ${bonusCarnet ? `<p class="tr-hc-detail">Bonus de ton carnet : ${bonusCarnet.bonnes} / ${bonusCarnet.total}</p>` : ""}
       </div>
       <button class="ghost-btn" id="backToQuizHomeBtn" style="width:100%; margin-top:14px;">Retour</button>
       ${renderQuizRecap(state.quizReponses, true)}
@@ -457,7 +470,8 @@ export function renderQuizRecap(reponses, inclureLocales) {
       const choisi = rep ? rep.reponse_donnee : null;
       const choix = [q.choix1, q.choix2, q.choix3, q.choix4];
       return `<div class="tr-card">
-        <div class="quiz-question">${afficheQuestionHtml(q.texte)}<p class="tr-rk-title" style="font-size:13.5px; margin:0;">${i + 1}. ${esc(q.texte)}</p></div>
+        ${imageQuestionHtml(q, true)}
+        <div class="quiz-question">${q.image_url ? "" : afficheQuestionHtml(q.texte)}<p class="tr-rk-title" style="font-size:13.5px; margin:0;">${i + 1}. ${esc(q.texte)}${q._carnet ? ` <span class="quiz-bonus">bonus</span>` : ""}</p></div>
         <div style="display:flex; flex-direction:column; gap:7px;">
           ${choix.map((c, idx) => {
             const num = idx + 1;
@@ -468,6 +482,7 @@ export function renderQuizRecap(reponses, inclureLocales) {
             return `<button class="ghost-btn quiz-answer-btn ${etat}" style="text-align:left; padding:10px;" disabled>${reponseQuizHtml(c, choix.some(estPersonneQuiz))}${icone}</button>`;
           }).join("")}
         </div>
+        ${apresReponseHtml(q)}
       </div>`;
     }).join("")}
   </div>`;
@@ -486,7 +501,8 @@ export function renderDetailQuizPasse(reponses) {
       if (!q) return "";
       const choix = [q.choix1, q.choix2, q.choix3, q.choix4];
       return `<div class="tr-card">
-        <div class="quiz-question">${afficheQuestionHtml(q.texte)}<p class="tr-rk-title" style="font-size:13px; margin:0;">${i + 1}. ${esc(q.texte)}</p></div>
+        ${imageQuestionHtml(q, true)}
+        <div class="quiz-question">${q.image_url ? "" : afficheQuestionHtml(q.texte)}<p class="tr-rk-title" style="font-size:13px; margin:0;">${i + 1}. ${esc(q.texte)}</p></div>
         <div style="display:flex; flex-direction:column; gap:6px;">
           ${choix.map((c, idx) => {
             const num = idx + 1;
@@ -537,6 +553,7 @@ export function renderHistoriqueQuizModal() {
 export function attachQuizListeners() {
   const startQuizBtn = document.getElementById("startQuizBtn");
   if (startQuizBtn) startQuizBtn.addEventListener("click", startQuiz);
+  document.getElementById("quizSuivanteBtn")?.addEventListener("click", questionSuivante);
   document.querySelectorAll("[data-quiz-answer]").forEach((btn) => {
     btn.addEventListener("click", () => answerQuizQuestion(Number(btn.dataset.quizAnswer)));
   });
