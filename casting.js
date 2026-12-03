@@ -3,6 +3,12 @@
 import { state, setState, esc, sb, showToast, render, loadData, FLOWER_MOTIF_SVG } from './main.js';
 import { getTmdbApiKey, demanderCleTmdbSiAbsente, synchroniserCastingDrama, castingSelectionDepuisDrama } from './catalogue.js';
 
+// Photo absente : une branche de prunier sur un rond de papier hanji (direction artistique).
+export const PRUNIER_SVG = `<svg viewBox="0 0 34 34" aria-hidden="true" class="prunier-photo"><circle cx="17" cy="17" r="17" fill="#f7f1e3"/><path d="M6 26 C12 22 16 18 20 11 M14 19 C17 19 20 20 23 22" stroke="#9a7552" stroke-width="1.2" fill="none" stroke-linecap="round"/><circle cx="20.5" cy="10.5" r="2.3" fill="#f3c1c0"/><circle cx="23.5" cy="22" r="2.1" fill="#e07a96"/><circle cx="11" cy="22.5" r="1.7" fill="#f3c1c0"/></svg>`;
+
+// La lumière du soir (bandes rose, pêche et or) derrière les portraits.
+export const LUMIERE_SOIR_SVG = `<svg class="lumiere-soir" viewBox="0 0 390 200" preserveAspectRatio="none" aria-hidden="true"><rect width="390" height="200" fill="#f6d98c"/><rect width="390" height="56" fill="#e9b8c4"/><rect y="56" width="390" height="42" fill="#f3c1c0"/><rect y="98" width="390" height="38" fill="#f5b48e"/><circle cx="195" cy="200" r="52" fill="#fbe7b0" opacity=".85"/></svg>`;
+
 // ================= Noms en alphabet latin =================
 const HANGUL = /[가-힣]/;
 export const estHangul = (t) => HANGUL.test(String(t || ""));
@@ -155,7 +161,7 @@ export function renderChoixCasting() {
     const etat = c.choix[p.tmdbId];
     return `<div class="cc-carte ${etat ? `choisi ${etat}` : ""}">
       <button type="button" class="cc-choisir" data-cc-basculer="${esc(p.tmdbId)}" aria-pressed="${!!etat}">
-        ${p.photo ? `<img src="${esc(p.photo)}" alt="" loading="lazy">` : `<span class="cc-sans-photo motif-flower">${FLOWER_MOTIF_SVG}</span>`}
+        ${p.photo ? `<img src="${esc(p.photo)}" alt="" loading="lazy">` : `<span class="cc-sans-photo">${PRUNIER_SVG}</span>`}
         ${etat ? `<span class="cc-coche">✓</span>` : ""}
         <b class="cc-nom">${esc(p.nom)}</b>
         ${p.personnage ? `<span class="cc-perso">${esc(p.personnage)}</span>` : ""}
@@ -266,7 +272,7 @@ export function attachChoixCastingListeners() {
 // ================= Affichage sur la fiche =================
 const photoHtml = (p, classe) => (p.photo_url
   ? `<img src="${esc(p.photo_url)}" alt="" class="${classe}" loading="lazy">`
-  : `<span class="${classe} motif-flower">${FLOWER_MOTIF_SVG}</span>`);
+  : `<span class="${classe} sans-photo">${PRUNIER_SVG}</span>`);
 
 // Casting de la fiche : rôles principaux en grand, seconds rôles en dessous. Toucher une personne ouvre sa fiche.
 export function castingFicheHtml(d) {
@@ -280,8 +286,8 @@ export function castingFicheHtml(d) {
       <span class="${classe}-nom">${esc(nomAffiche(l.nom))}</span>
       ${classe === "cf-principal" ? `<span class="${classe}-role">${l.role === "actrice" ? "Actrice principale" : "Acteur principal"}</span>` : ""}
     </button>`;
-  return `<div class="cf-principaux">${principaux.map((l) => personne(l, "cf-principal")).join("")}</div>
-    ${seconds.length ? `<p class="cf-sous-titre">Seconds rôles</p><div class="cf-seconds">${seconds.map((l) => personne(l, "cf-second")).join("")}</div>` : ""}`;
+  return `<div class="cf-principaux-scene">${LUMIERE_SOIR_SVG}<div class="cf-principaux">${principaux.map((l) => personne(l, "cf-principal")).join("")}</div></div>
+    ${seconds.length ? `<p class="cf-sous-titre">Seconds rôles</p><div class="cf-seconds fil-de-soie">${seconds.map((l) => personne(l, "cf-second")).join("")}</div>` : ""}`;
 }
 
 // ================= Visages sur les cartes =================
@@ -300,8 +306,8 @@ export function visagesCarteHtml(d) {
   const p = principauxDe(d);
   if (!p.length) return "";
   return `<div class="carte-visages" data-stop-propagation="1">${p.map((l) => `
-    <button type="button" class="carte-visage" data-person-name="${esc(l.nom)}" data-person-role="${esc(l.role)}">
-      ${l.photo_url ? `<img src="${esc(l.photo_url)}" alt="" loading="lazy">` : `<span class="carte-visage-vide motif-flower">${FLOWER_MOTIF_SVG}</span>`}
+    <button type="button" class="carte-visage medaillon-principal" data-person-name="${esc(l.nom)}" data-person-role="${esc(l.role)}">
+      ${l.photo_url ? `<img src="${esc(l.photo_url)}" alt="" loading="lazy">` : `<span class="carte-visage-vide">${PRUNIER_SVG}</span>`}
       <span>${esc(nomAffiche(l.nom))}</span>
     </button>`).join("")}</div>`;
 }
@@ -349,13 +355,24 @@ export function chiffresPersonneHtml(films) {
   </div>`;
 }
 
+// Sceau de mon statut sur l'affiche : rond bleu = vu (avec ma note), carré céladon = en cours (avec l'épisode),
+// petite étiquette de papier = à voir.
+function sceauStatutHtml(statut) {
+  if (statut.cle === "vu") return `<span class="pf-sceau sceau-vu" aria-label="Vu${statut.note ? `, ta note ${esc(statut.note)}` : ""}">✓${statut.note ? ` ${esc(statut.note)}` : ""}</span>`;
+  if (statut.cle === "encours") return `<span class="pf-sceau sceau-encours" aria-label="${esc(statut.libelle)}">${esc(statut.libelle.replace("Ép. ", ""))}</span>`;
+  if (statut.cle === "avoir") return `<span class="pf-etiquette">À voir</span>`;
+  return "";
+}
+
 export function filmographieHtml(films, role) {
   if (!films.length) return `<p class="tr-note">Aucun drama du catalogue pour l'instant.</p>`;
   const jeu = role === "acteur" || role === "actrice";
   return `<div class="pf-grille">${films.map(({ d, principal, statut }) => `
     <button type="button" class="pf-drama ${statut.cle ? `st-${statut.cle}` : ""}" data-drama-titre="${esc(d.titre)}">
-      ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" loading="lazy">` : `<span class="pf-sans-affiche motif-flower">${FLOWER_MOTIF_SVG}</span>`}
-      ${statut.libelle ? `<span class="pf-statut">${esc(statut.libelle)}${statut.cle === "vu" && statut.note ? ` · ${esc(statut.note)}` : ""}</span>` : ""}
+      <span class="pf-rouleau">
+        ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" loading="lazy">` : `<span class="pf-sans-affiche motif-flower">${FLOWER_MOTIF_SVG}</span>`}
+        ${sceauStatutHtml(statut)}
+      </span>
       <b>${esc(d.titre)}</b>
       <small>${[d.annee, jeu ? (principal ? "Rôle principal" : "Second rôle") : null].filter(Boolean).map(esc).join(" · ")}</small>
     </button>`).join("")}</div>`;
@@ -375,9 +392,9 @@ export function collegues(nom, role, films) {
 }
 export function colleguesHtml(liste) {
   if (!liste.length) return `<p class="tr-note">Aucune collaboration recensée.</p>`;
-  return `<div class="pf-collegues">${liste.map((l) => `
+  return `<div class="pf-collegues fil-de-soie">${liste.map((l) => `
     <button type="button" class="pf-collegue" data-person-name="${esc(l.nom)}" data-person-role="${esc(l.role)}">
-      ${l.photo_url ? `<img src="${esc(l.photo_url)}" alt="" loading="lazy">` : `<span class="pf-collegue-vide motif-flower">${FLOWER_MOTIF_SVG}</span>`}
+      ${l.photo_url ? `<img src="${esc(l.photo_url)}" alt="" loading="lazy">` : `<span class="pf-collegue-vide">${PRUNIER_SVG}</span>`}
       <span>${esc(nomAffiche(l.nom))}</span>
       ${l.n > 1 ? `<small>${l.n} dramas</small>` : ""}
     </button>`).join("")}</div>`;

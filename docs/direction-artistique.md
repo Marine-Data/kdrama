@@ -28,6 +28,12 @@ KDRAMAtic mêle deux univers : le carnet rétro en pixels (titres en Press Start
 | Profil d'une amie, « Vous deux » | Col de hanbok croisé, jade et liseré blanc : là où vos goûts se croisent | `images/col-croise.svg` |
 | « Vous deux » sans drama en commun | Aube sur la mer, une épée plantée seule dans le sable mouillé, ruban blanc à la garde, reflet (scène de My Dearest, sans personnage) | `images/aube-mer.svg` |
 | Nouveautés (lanterne, notifications, messages des amies) | Fleur de cerisier rose, pétales à encoche ; sur la lanterne, le chiffre dans son cœur blanc | `images/cerisier.svg`, `images/cerisier-badge.svg` |
+| Visages des acteurs et actrices | Médaillon : photo ronde sertie d'un filet blanc et d'un anneau rose pour un rôle principal, bleu pâle pour un second rôle | `.medaillon-principal`, `style.css` |
+| Photo d'une personne absente | Branche de prunier sur un rond de papier hanji | `PRUNIER_SVG` dans `casting.js` |
+| Drama en cours (carte) | Fil de soie rose ; une perle de jade avance d'épisode en épisode jusqu'au nœud maedeup rouge, la fin | `filSoieHtml` dans `catalogue.js` |
+| Seconds rôles, « A travaillé avec » | Médaillons enfilés sur un fil de soie, comme les perles d'un norigae | `.fil-de-soie` |
+| Portrait d'une personne, rôles principaux d'une fiche | La lumière du soir en bandes rose, pêche et or derrière les photos | `LUMIERE_SOIR_SVG` dans `casting.js` |
+| Ses dramas (fiche d'une personne) | Rouleaux suspendus : l'affiche tenue par deux baguettes de bois ; sceau bleu profond rond = vu (avec ma note), sceau céladon carré = en cours (avec l'épisode), étiquette de papier = à voir | `.pf-rouleau`, `.pf-sceau` |
 | Tendances, « Ton année en saisons » | Un motif par saison sur chaque mois : prunier (hiver), cerisier (printemps), lotus (été), érable (automne) ; la case se teinte de rose selon le nombre de dramas | `images/saison-*.svg` |
 
 ## Boutons et menus
@@ -69,6 +75,8 @@ Tons propres aux illustrations : rouge soleil `#c8423a`, nuages en bandes rose `
 - Les personnages dessinés en détail (couple en hanbok, silhouette à genoux dans la mer).
 - Un fond d'en-tête qui change le soir.
 - L'ornement rouge de coiffe comme marque de nouveauté : illisible en petit, remplacé par la fleur de cerisier.
+- La fenêtre ronde de hanok (cadre de bois à croisillons) autour des photos.
+- Le sceau rouge pour un drama vu : remplacé par le bleu profond de l'appli.
 
 ## Côté technique
 

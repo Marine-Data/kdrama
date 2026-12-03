@@ -1237,3 +1237,57 @@
 .cf-principal-photo, .cf-second-photo, .cc-choisir img { object-position: center 20%; }
 .pf-collegue { flex-basis: 76px; }
 .pf-collegue span, .cf-second-nom, .cf-principal-nom, .cc-nom { word-break: keep-all; overflow-wrap: normal; hyphens: none; }
+
+/* ===== Visuels Joseon validés : médaillons, fil de soie, prunier, rouleaux, sceaux, lumière du soir ===== */
+/* Photo absente : branche de prunier sur papier hanji */
+.prunier-photo { width: 100%; height: 100%; display: block; }
+.carte-visage-vide, .pf-collegue-vide, .cf-principal-photo.sans-photo, .cf-second-photo.sans-photo, .cc-sans-photo, .pf-photo-vide { overflow: hidden; padding: 0; background: #f7f1e3; }
+
+/* Médaillons : filet blanc, anneau rose pour les rôles principaux, bleu pâle sinon */
+.carte-visage img, .carte-visage-vide { border: 0; box-shadow: 0 0 0 2px var(--paper-raised, #fbfdff), 0 0 0 3.5px var(--line); }
+.carte-visage.medaillon-principal img, .carte-visage.medaillon-principal .carte-visage-vide { box-shadow: 0 0 0 2px var(--paper-raised, #fbfdff), 0 0 0 3.5px var(--seal); }
+.carte-visage img, .carte-visage-vide { width: 32px; height: 32px; flex-basis: 32px; margin: 3px; }
+.cf-principal-photo { border: 0; box-shadow: 0 0 0 3px #fbfdff, 0 0 0 5px var(--seal); }
+.cf-second-photo, .pf-collegue img, .pf-collegue-vide { border: 0; box-shadow: 0 0 0 2px #fbfdff, 0 0 0 3.5px var(--line); }
+
+/* Fil de soie : la progression, et les seconds rôles / collègues enfilés comme les perles d'un norigae */
+.fil-soie { flex: 0 0 auto; }
+.card-progression { gap: 6px; }
+.fil-de-soie { position: relative; }
+.fil-de-soie::before { content: ""; position: absolute; left: 0; right: 0; top: 26px; height: 1.5px; background: var(--seal); opacity: .5; pointer-events: none; }
+.pf-collegues.fil-de-soie::before { top: 30px; }
+.fil-de-soie > * { position: relative; }
+.cf-seconds { padding-top: 2px; }
+
+/* Lumière du soir derrière les portraits */
+.lumiere-soir { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.pf-hero { position: relative; padding: 18px 16px 12px; margin: 0 -16px 8px; overflow: hidden; }
+.pf-hero .lumiere-soir { height: 150px; }
+.pf-hero > *:not(.lumiere-soir) { position: relative; }
+.pf-photo { border: 0; box-shadow: 0 0 0 4px #fbfdff, 0 0 0 7px var(--seal), 4px 6px 0 7px rgba(63,95,150,.25); }
+.cf-principaux-scene { position: relative; overflow: hidden; border: 2px solid var(--line); border-radius: 3px; margin: 6px 0 12px; }
+.cf-principaux-scene .lumiere-soir { height: 110px; }
+.cf-principaux-scene .cf-principaux { position: relative; justify-content: center; gap: 28px; margin: 0; padding: 16px 8px 10px; background: linear-gradient(to bottom, transparent 108px, var(--paper-raised, #fbfdff) 108px); }
+
+/* Rouleaux suspendus : deux baguettes de bois tiennent l'affiche */
+.pf-rouleau { position: relative; display: block; padding: 6px 4px; }
+.pf-rouleau::before, .pf-rouleau::after { content: ""; position: absolute; left: 0; right: 0; height: 6px; border-radius: 3px; background: #9a7552; }
+.pf-rouleau::before { top: 0; }
+.pf-rouleau::after { bottom: 0; }
+.pf-rouleau img, .pf-rouleau .pf-sans-affiche { border: 0; border-left: 1.5px solid #e9dcc3; border-right: 1.5px solid #e9dcc3; border-radius: 0; }
+.pf-drama.st-vu img, .pf-drama.st-encours img, .pf-drama.st-vu .pf-sans-affiche, .pf-drama.st-encours .pf-sans-affiche { border-color: #e9dcc3; }
+
+/* Sceaux de statut : rond bleu profond = vu, carré céladon = en cours ; étiquette de papier = à voir */
+.pf-sceau { position: absolute; right: -2px; bottom: 10px; min-width: 32px; height: 32px; padding: 0 4px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; font-weight: 700; box-shadow: 0 0 0 2px #fbfdff; }
+.sceau-vu { border-radius: 50%; background: var(--blue-deep); transform: rotate(-8deg); }
+.sceau-encours { border-radius: 4px; background: #3f8f87; transform: rotate(6deg); }
+.pf-etiquette { position: absolute; left: 6px; top: 12px; padding: 2px 6px; background: #fbf7ee; border: 1px solid #e9dcc3; border-radius: 2px; font-size: 10px; font-weight: 700; color: var(--ink); }
+.pf-statut { display: none; }
+/* Ajustements : le texte sous les portraits reste sur le papier, jamais sur la lumière */
+.pf-hero { overflow: visible; overflow-x: clip; padding-bottom: 4px; }
+.pf-hero .modal-role { margin-bottom: 0; }
+.cf-principaux-scene .lumiere-soir { height: 92px; }
+.cf-principaux-scene .cf-principaux { padding-top: 10px; background: linear-gradient(to bottom, transparent 92px, var(--paper-raised, #fbfdff) 92px); }
+.cf-principaux-scene .cf-principal-photo { width: 72px; height: 72px; }
+.cf-principaux-scene .lumiere-soir { height: 62px; }
+.cf-principaux-scene .cf-principaux { background: linear-gradient(to bottom, transparent 62px, var(--paper-raised, #fbfdff) 62px); }
