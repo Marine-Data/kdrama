@@ -7,6 +7,7 @@ installerEcouteursTendances();
 import { renderDeezerMiniPlayer, loadOstLeaderboard, attachDeezerListeners, renderOstView, attachOstListeners, toggleDeezerMiniPlayer } from './ost.js';
 import { surveillerAvatars } from './avatars.js';
 import { renderImpressionComposer, renderBulleImpression, attachImpressionListeners } from './impressions.js';
+import { suivreNavigation, installerNavigation } from './navigation.js';
 import { renderChoixCasting, attachChoixCastingListeners, ouvrirChoixCasting, nomAffiche } from './casting.js';
 import { renderMenuModeration, renderSignalements, attachModerationListeners, boutonModeration, estBloque } from './moderation.js';
 import { chargerMesJoursQuiz } from './jeux.js';
@@ -1326,6 +1327,7 @@ export function render() {
 
   const headerEl = document.querySelector(".app-header");
   if (headerEl) headerEl.classList.toggle("scrolled", computeHeaderScrolled());
+  suivreNavigation();
   } catch (e) {
     // Un souci d'attachement d'un écouteur ne doit PAS effacer un écran
     // déjà affiché correctement : on se contente de le signaler.
@@ -1845,6 +1847,7 @@ window.addEventListener("scroll", () => {
 }, { passive: true });
 
 // ============== INIT ==============
+installerNavigation();
 surveillerAvatars();
 initAuth().then(() => loadData());
 // Le mini-lecteur Deezer vit hors de #app (voir le commentaire sur
