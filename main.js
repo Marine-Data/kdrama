@@ -1,3 +1,4 @@
+import { renderNouveautes, attachNouveautesListeners } from './nouveautes.js';
 import { actualiserDiffusions } from './diffusion.js';
 import { installerHorsLigne, envoyerEnAttente } from './hors-ligne.js';
 import { accueilDejaVu, renderAccueil } from "./onboarding.js";
@@ -1298,6 +1299,7 @@ export function render() {
     ${renderTmdbKeyModal()}
     ${renderFabAddBtn()}
     ${renderRechercheGlobale()}
+    ${renderNouveautes()}
     ${renderBarreNav()}
     ${state.toastMsg ? `<div class="toast ${state.toastAction ? "avec-action" : ""}" role="status">${esc(state.toastMsg)}${state.toastAction ? ` <button type="button" class="toast-action" id="toastActionBtn">${esc(state.toastAction)}</button>` : ""}</div>` : ""}
   `;
@@ -1347,6 +1349,7 @@ export function render() {
   const headerEl = document.querySelector(".app-header");
   if (headerEl) headerEl.classList.toggle("scrolled", computeHeaderScrolled());
   attachRechercheGlobaleListeners();
+  attachNouveautesListeners();
   suivreNavigation();
   ongletAffiche = state.activeTab;
   } catch (e) {

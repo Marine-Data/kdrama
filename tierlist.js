@@ -1,3 +1,4 @@
+import { avatarMedaillonHtml, PRUNIER_SVG } from './casting.js';
 // ============================================================
 // MODULE TIERLISTS — extrait de index.html (Kdramatrics)
 // Création de classements S/A/B/C/D, drag-and-drop, partage, likes,
@@ -602,7 +603,7 @@ export function renderTierlistsView() {
       const pseudo = t.profils ? t.profils.pseudo : "?";
       return `<article class="drama-card" style="cursor:default;">
         <div class="card-row">
-          <span class="tr-rank" style="width:44px; height:44px; font-size:20px;">▦</span>
+          ${avatarMedaillonHtml(t.profils, t.user_id)}
           <div class="card-main">
             <h2>${esc(t.titre)} ${!t.est_publique ? `<span class="year" style="color:var(--ink-faint);">· privée</span>` : ""}</h2>
             <p class="cast">${esc(t.theme || "")} — par <span data-open-profil="${esc(t.user_id)}" style="cursor:pointer; color:var(--blue-deep); font-weight:600;">${esc(pseudo)}</span></p>
@@ -642,8 +643,8 @@ export async function renderTierlistViewer(tierlistId) {
           <div class="tierlist-niveau-items">
             ${niv.desc ? `<p class="tr-niveau-desc">${esc(niv.desc)}</p>` : ""}
             ${itemsNiv.length === 0 ? `<span class="tr-note" style="margin:0;">—</span>` : itemsNiv.map((it) => `
-              <div class="tierlist-chip">
-                ${it.element_image_url ? `<img src="${esc(it.element_image_url)}" alt="">` : ""}
+              <div class="tierlist-chip ${it.element_type === "acteur" || it.element_type === "actrice" ? "chip-personne" : ""}">
+                ${it.element_image_url ? `<img src="${esc(it.element_image_url)}" alt="">` : it.element_type === "acteur" || it.element_type === "actrice" ? `<span class="chip-prunier">${PRUNIER_SVG}</span>` : ""}
                 <span>${esc(it.element_label)}</span>
               </div>`).join("")}
           </div>
@@ -673,13 +674,11 @@ export async function renderTierlistViewer(tierlistId) {
         const mine = c.user_id === currentUserId();
         return `<article class="drama-card" style="cursor:default;">
           <div class="card-row" style="align-items:flex-start;">
-            ${avatar
-              ? `<img src="${esc(avatar)}" class="tr-person-avatar" style="width:38px;height:38px;cursor:pointer;object-fit:cover;" data-open-profil="${esc(c.user_id)}">`
-              : `<div class="stamp mini motif-flower" style="width:38px;height:38px;cursor:pointer;" data-open-profil="${esc(c.user_id)}">${FLOWER_MOTIF_SVG}</div>`}
+            ${avatarMedaillonHtml(c.profils, c.user_id)}
             <div class="card-main">
               <p class="tr-person-name" style="cursor:pointer;" data-open-profil="${esc(c.user_id)}">${esc(pseudo)}</p>
             </div>
-            ${c.note !== null && c.note !== undefined ? stampHtml(c.note, true) : ""}
+            ${c.note !== null && c.note !== undefined ? `<span class="pf-sceau sceau-vu sceau-seul">${esc(c.note)}</span>` : ""}
           </div>
           <p style="font-size:13px; color:var(--ink); line-height:1.5; margin:8px 0 0;">${esc(c.commentaire)}</p>
           <div class="card-actions" style="margin-top:8px;">
@@ -745,8 +744,8 @@ export function renderTierlistBuilder() {
           <div class="tierlist-niveau-items" data-niveau-drop="${esc(niv.value)}">
             ${niv.desc ? `<p class="tr-niveau-desc">${esc(niv.desc)}</p>` : ""}
             ${itemsNiv.length === 0 ? `<span class="tr-note" style="margin:0;">Touche un élément ci-dessous puis "${esc(labelTexte)}"</span>` : itemsNiv.map((it, idx) => `
-              <button class="tierlist-chip" data-item-back-idx="${idx}" data-item-back-niv="${esc(niv.value)}">
-                ${it.element_image_url ? `<img src="${esc(it.element_image_url)}" alt="">` : ""}
+              <button class="tierlist-chip ${it.element_type === "acteur" || it.element_type === "actrice" ? "chip-personne" : ""}" data-item-back-idx="${idx}" data-item-back-niv="${esc(niv.value)}">
+                ${it.element_image_url ? `<img src="${esc(it.element_image_url)}" alt="">` : it.element_type === "acteur" || it.element_type === "actrice" ? `<span class="chip-prunier">${PRUNIER_SVG}</span>` : ""}
                 <span>${esc(it.element_label)}</span>
               </button>`).join("")}
           </div>
@@ -773,8 +772,8 @@ export function renderTierlistBuilder() {
             const idx = state.builderPool.indexOf(it);
             return `
             <div class="tierlist-pool-item" data-pool-idx="${idx}">
-              <div class="tierlist-chip" style="margin-bottom:5px;">
-                ${it.element_image_url ? `<img src="${esc(it.element_image_url)}" alt="">` : ""}
+              <div class="tierlist-chip ${it.element_type === "acteur" || it.element_type === "actrice" ? "chip-personne" : ""}" style="margin-bottom:5px;">
+                ${it.element_image_url ? `<img src="${esc(it.element_image_url)}" alt="">` : it.element_type === "acteur" || it.element_type === "actrice" ? `<span class="chip-prunier">${PRUNIER_SVG}</span>` : ""}
                 <span>${esc(it.element_label)}</span>
               </div>
               <div class="tierlist-niveau-picker">

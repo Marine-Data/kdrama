@@ -1385,3 +1385,46 @@
 .quiz-serie-texte { margin: 0; font-size: 12.5px; color: var(--ink-soft, #5d6b85); text-align: center; }
 .quiz-mini-serie { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; font-size: 11px; font-weight: 700; color: #b97a16; vertical-align: middle; }
 .quiz-mini-serie .lanterne { width: 12px; height: 17px; }
+
+/* ===== Finitions : profil, tierlists, OST, « Quoi de neuf » ===== */
+/* Profil : portrait en médaillon devant la lumière du soir */
+.profil-header-card.avec-lumiere { position: relative; overflow: hidden; padding-top: 28px; }
+.profil-lumiere { position: absolute; left: 0; right: 0; top: 0; height: 58px; }
+.profil-lumiere .lumiere-soir { height: 58px; }
+.profil-header-card.avec-lumiere > *:not(.profil-lumiere) { position: relative; }
+.profil-medaillon { display: flex; align-items: center; justify-content: center; overflow: hidden; background: #f7f1e3; border: 0 !important;
+  box-shadow: 0 0 0 3px #fbfdff, 0 0 0 5.5px var(--seal); }
+.profil-medaillon img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+.profil-affiche .pf-rouleau { padding: 5px 3px; }
+.profil-affiche .pf-rouleau img, .profil-affiche .pf-rouleau .profil-affiche-vide { border-radius: 0; }
+.profil-affiche .pf-sceau { min-width: 28px; height: 28px; font-size: 10.5px; right: -5px; bottom: 6px; }
+/* Tierlists : visages ronds pour les personnes, sceau bleu pour une note */
+.tierlist-chip.chip-personne img, .chip-prunier { width: 28px !important; height: 28px !important; border-radius: 50% !important; object-fit: cover; object-position: center 20%;
+  display: inline-flex; overflow: hidden; background: #f7f1e3; box-shadow: 0 0 0 1.5px #fbfdff, 0 0 0 2.5px var(--seal); margin: 2px; }
+.pf-sceau.sceau-seul { position: static; flex: 0 0 auto; }
+/* OST Challenge : cithare, affiches à côté des titres */
+.ost-chanson { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 3px; background: var(--paper, #eef4fb); }
+.ost-chanson-ico { display: flex; width: 34px; height: 34px; color: var(--blue-deep); }
+.ost-chanson-ico .ico { width: 34px; height: 34px; }
+.reponse-affiche { width: 30px; height: 44px; flex: 0 0 30px; overflow: hidden; border-radius: 2px; border: 1.5px solid var(--line); display: flex; align-items: center; justify-content: center; background: var(--paper); }
+.reponse-affiche img { width: 100%; height: 100%; object-fit: cover; }
+.tr-eff-row .fil-medaillon { width: 34px; height: 34px; flex-basis: 34px; }
+/* « Quoi de neuf » */
+.nv-sheet { padding: 18px 20px calc(22px + env(safe-area-inset-bottom)); text-align: center; }
+.nv-points { display: flex; justify-content: center; gap: 6px; margin: 2px 0 10px; }
+.nv-points span { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.nv-points span.actif { background: var(--seal); }
+.nv-surtitre { margin: 0; font-family: 'Press Start 2P', monospace; font-size: 9px; color: var(--seal); letter-spacing: .05em; }
+.nv-visuel { display: flex; justify-content: center; margin: 16px 0 6px; min-height: 84px; align-items: center; }
+.nv-titre { margin: 8px 0 6px; font-size: 18px; }
+.nv-texte { margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: var(--ink-soft, #5d6b85); }
+.nv-actions { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.nv-barre { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; width: 100%; padding: 8px 4px; border: 2px solid var(--line); border-radius: 3px; background: #fbfdff; }
+.nv-barre > span { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10.5px; font-weight: 700; color: var(--ink-soft, #5d6b85); }
+.nv-visages { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.nv-medaillon { width: 52px; height: 52px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px #fbfdff, 0 0 0 3.5px var(--seal); }
+.nv-lanternes .lanterne { width: 26px; height: 36px; }
+/* Profil : la lumière s'arrête au-dessus du nom ; une seule bordure autour des affiches en rouleau */
+.profil-header-card.avec-lumiere { padding-top: 34px; }
+.profil-lumiere, .profil-lumiere .lumiere-soir { height: 40px; }
+.profil-affiche .pf-rouleau img, .profil-affiche .pf-rouleau .profil-affiche-vide { border: 0 !important; border-left: 1.5px solid #e9dcc3 !important; border-right: 1.5px solid #e9dcc3 !important; box-shadow: none !important; border-radius: 0 !important; }

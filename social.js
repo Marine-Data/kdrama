@@ -1,4 +1,4 @@
-import { avatarMedaillonHtml, miniRouleauHtml } from './casting.js';
+import { avatarMedaillonHtml, miniRouleauHtml, PRUNIER_SVG, LUMIERE_SOIR_SVG } from './casting.js';
 // ============================================================
 // MODULE COMMUNAUTÉ — extrait de index.html (Kdramatrics)
 // Avis publics + likes, abonnements, fil d'activité, profil public,
@@ -1651,15 +1651,16 @@ export function renderProfilPublicView() {
   return `<div class="trends-wrap">
     ${state.profilRetourTab ? `<button class="text-btn" id="profilRetourBtn" style="margin-bottom:10px; font-weight:600;">← Retour</button>` : ""}
     <section class="tr-section">
-      <div class="profil-header-card">
+      <div class="profil-header-card avec-lumiere">
+        <div class="profil-lumiere">${LUMIERE_SOIR_SVG}</div>
         <div class="profil-header-top">
           ${isMe ? `
           <label class="avatar-upload-zone">
-            ${profil.avatar_url ? `<img src="${esc(profil.avatar_url)}" class="profil-avatar">` : `<div class="stamp motif-flower profil-avatar" style="display:flex;align-items:center;justify-content:center;">${FLOWER_MOTIF_SVG}</div>`}
+            <span class="profil-avatar profil-medaillon">${profil.avatar_url ? `<img src="${esc(profil.avatar_url)}" alt="">` : PRUNIER_SVG}</span>
             <span class="avatar-upload-badge">${state.imageProcessing ? "…" : "📷"}</span>
             <input type="file" accept="image/*" style="display:none" id="avatarUploadInput">
           </label>` : `
-          ${profil.avatar_url ? `<img src="${esc(profil.avatar_url)}" class="profil-avatar">` : `<div class="stamp motif-flower profil-avatar" style="display:flex;align-items:center;justify-content:center;">${FLOWER_MOTIF_SVG}</div>`}`}
+          <span class="profil-avatar profil-medaillon">${profil.avatar_url ? `<img src="${esc(profil.avatar_url)}" alt="">` : PRUNIER_SVG}</span>`}
           <div class="profil-header-info">
             <h3 class="profil-pseudo">${esc(profil.pseudo)}</h3>
             ${profil.bio ? `<p class="profil-bio">${esc(profil.bio)}</p>` : profil.created_at ? `<p class="profil-bio">Membre depuis ${new Date(profil.created_at).getFullYear()}</p>` : ""}
@@ -1715,8 +1716,10 @@ function afficheMini(dr, attrs = "") {
   const note = noteNum(dr.note);
   return `<button class="profil-affiche ${dr.chef_doeuvre ? "est-chef" : ""}" ${attrs}>
     ${dr.chef_doeuvre ? `<span class="couronne" title="Chef-d'œuvre">${EVENTAIL_MINI}</span>` : ""}
-    ${dr.poster_url ? `<img src="${esc(dr.poster_url)}" alt="">` : `<span class="profil-affiche-vide motif-flower">${FLOWER_MOTIF_SVG}</span>`}
-    ${note !== null ? `<span class="profil-pastille">${esc(fmtNote(note))}</span>` : ""}
+    <span class="pf-rouleau">
+      ${dr.poster_url ? `<img src="${esc(dr.poster_url)}" alt="">` : `<span class="profil-affiche-vide motif-flower">${FLOWER_MOTIF_SVG}</span>`}
+      ${note !== null ? `<span class="pf-sceau sceau-vu">${esc(fmtNote(note))}</span>` : ""}
+    </span>
     <span class="profil-affiche-titre">${esc(dr.titre)}</span>
   </button>`;
 }
