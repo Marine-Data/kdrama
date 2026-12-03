@@ -18,7 +18,7 @@ import { tendancesPlusHtml } from './tendances-plus.js';
 import { journalHtml, proposerImpression, rappelImpressionsHtml, estSpoiler } from './impressions.js';
 import { EVENTAIL_MINI } from './icones.js';
 import { ouvrirAjoutRapide } from './ux.js';
-import { nomLatinTmdb, nomAffiche, castingFicheHtml } from './casting.js';
+import { nomLatinTmdb, nomAffiche, castingFicheHtml, visagesCarteHtml, filmographie, chiffresPersonneHtml, filmographieHtml, collegues, colleguesHtml } from './casting.js';
 
 // ============== STAMP / AVATAR HELPERS ==============
 export function stampHtml(note, mini) {
@@ -1022,51 +1022,40 @@ export function renderListResults(filtered) {
   }
 
   filtered.forEach((d) => {
-    const isOpen = state.expandedId === d.id;
     // Note affichée : la mienne si connecté (déjà dans d.note via mesEntries),
     // sinon la note de référence moyenne du catalogue commun.
     const noteAffichee = connecte ? d.note : getNoteReference(d.id);
-    html += `<article class="drama-card ${isOpen ? "is-open" : ""}" data-card-id="${esc(d.id)}">
+    html += `<article class="drama-card" data-card-id="${esc(d.id)}" data-card-titre="${esc(d.titre)}">
       <div class="card-row">
-        ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" class="poster-thumb">` : stampHtml(noteAffichee, false)}
+        ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" class="poster-thumb" loading="lazy">` : stampHtml(noteAffichee, false)}
         <div class="card-main">
-          <h2>${esc(d.titre)}${d.annee ? `<span class="year"> · ${esc(d.annee)}</span>` : ""}</h2>
+          <h2>${esc(d.titre)}</h2>
           ${connecte && d.chef_doeuvre ? BADGE_CHEF : ""}
-          ${d.titre_kr ? `<p class="kr">${esc(d.titre_kr)}</p>` : ""}
-          <p class="cast" data-stop-propagation="1">${[castingLinksHtml(d.acteur, "acteur"), castingLinksHtml(d.actrice, "actrice")].filter(Boolean).join("  ·  ") || "Casting non renseigné"}</p>
+          ${infosCarteHtml(d)}
+          ${visagesCarteHtml(d) || `<p class="cast" data-stop-propagation="1">${[castingLinksHtml(d.acteur, "acteur"), castingLinksHtml(d.actrice, "actrice")].filter(Boolean).join("  ·  ") || "Casting non renseigné"}</p>`}
           ${connecte ? amiesSurCarteHtml(d) : ""}
         </div>
         ${d.poster_url ? stampHtml(noteAffichee, true) : ""}
-        <span class="chevron ${isOpen ? "rot" : ""}">▾</span>
+        <span class="chevron" aria-hidden="true">›</span>
       </div>
-      ${isOpen ? `
-      <div class="card-detail" data-stop-propagation="1">
-        ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" class="poster-full">` : ""}
-        <dl>
-          <div><dt>Scénariste</dt><dd>${castingLinksHtml(d.scenariste, "scenariste") || "—"}</dd></div>
-          <div><dt>Réalisateur</dt><dd>${castingLinksHtml(d.realisateur, "realisateur") || "—"}</dd></div>
-          <div><dt>Épisodes</dt><dd>${d.episodes ? `${esc(d.episodes)} × ${esc(d.duree ?? "?")} min` : "—"}</dd></div>
-          ${connecte && d.date_visionnage ? `<div><dt>Vu le</dt><dd>${esc(formatDateFr(d.date_visionnage))}</dd></div>` : ""}
-          ${!connecte ? `<div><dt>Vu par</dt><dd>${getNombreVus(d.id)} personne${getNombreVus(d.id) === 1 ? "" : "s"}</dd></div>` : ""}
-        </dl>
-        <div class="card-actions">
-          ${connecte ? `
-            ${boutonConversation(d, "text-btn")}
-            <button class="text-btn" data-edit-id="${esc(d.id)}">✎ Modifier</button>
-            <button class="text-btn" data-share-id="${esc(d.id)}">🔗 Partager</button>
-            ${state.confirmDeleteId === d.id
-              ? `<button class="text-btn danger confirm" data-confirm-delete-id="${esc(d.id)}">✓ Confirmer la suppression</button>`
-              : `<button class="text-btn danger" data-ask-delete-id="${esc(d.id)}">🗑 Supprimer</button>`}
-          ` : `
-            <button class="text-btn" data-goto-auth-card="1" style="color:var(--seal); font-weight:600;">🔑 Connecte-toi pour le noter</button>
-          `}
-        </div>
-      </div>` : ""}
     </article>`;
   });
 
   html += `</main>`;
   return html;
+}
+
+// Sous le titre : année, nombre d'épisodes et, pour un drama en cours, une barre de progression.
+function infosCarteHtml(d) {
+  const envie = (state.aVoir || []).find((a) => memeTitre(a.titre, d.titre));
+  const ep = envie && envie.episode_en_cours !== null && envie.episode_en_cours !== undefined ? Number(envie.episode_en_cours) : null;
+  const total = Number(envie?.episodes_total || d.episodes) || null;
+  const infos = [d.annee, d.episodes ? `${d.episodes} ép.` : null].filter(Boolean).map(esc).join(" · ");
+  return `${infos ? `<p class="card-infos">${infos}</p>` : ""}
+    ${ep ? `<div class="card-progression" aria-label="Épisode ${ep}${total ? ` sur ${total}` : ""}">
+      <span class="card-progression-barre"><span style="width:${total ? Math.min(100, Math.round((ep / total) * 100)) : 0}%"></span></span>
+      <span class="card-progression-texte">Ép. ${esc(ep)}${total ? `/${esc(total)}` : ""}</span>
+    </div>` : ""}`;
 }
 
 export function renderGridContent(filtered) {
@@ -1493,10 +1482,13 @@ export function renderAVoirView() {
       <div class="card-row">
         ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" class="poster-thumb">` : `<div class="stamp empty motif-flower">${FLOWER_MOTIF_SVG}</div>`}
         <div class="card-main">
-          <h2>${esc(d.titre)}${d.annee ? `<span class="year"> · ${esc(d.annee)}</span>` : ""}</h2>
-          ${d.titre_kr ? `<p class="kr">${esc(d.titre_kr)}</p>` : ""}
-          <p class="cast" data-stop-propagation="1">${[castingLinksHtml(d.acteur, "acteur"), castingLinksHtml(d.actrice, "actrice")].filter(Boolean).join("  ·  ") || "Casting non renseigné"}</p>
-          ${connecte && d.episode_en_cours !== null && d.episode_en_cours !== undefined ? `<span class="badge-en-cours">▶ En cours · Ép. ${esc(d.episode_en_cours)}${d.episodes_total ? `/${esc(d.episodes_total)}` : ""}</span>` : ""}
+          <h2>${esc(d.titre)}</h2>
+          ${(() => {
+            // Même présentation que les cartes du carnet : infos utiles, progression, visages (depuis la fiche du catalogue).
+            const fiche = (state.entries || []).find((e) => memeTitre(e.titre, d.titre)) || d;
+            return `${infosCarteHtml({ ...fiche, titre: d.titre, annee: d.annee || fiche.annee, episodes: fiche.episodes || d.episodes_total })}
+              ${visagesCarteHtml(fiche) || `<p class="cast" data-stop-propagation="1">${[castingLinksHtml(d.acteur, "acteur"), castingLinksHtml(d.actrice, "actrice")].filter(Boolean).join("  ·  ") || "Casting non renseigné"}</p>`}`;
+          })()}
           ${connecte ? avisAmiesHtml(d) : ""}
         </div>
         <span class="chevron ${isOpen ? "rot" : ""}">▾</span>
@@ -1625,9 +1617,8 @@ export function renderPersonModal() {
   const trends = computeTrends(entriesPourFichesPersonnes());
   const profile = findProfile(trends, nom, role);
   if (!profile) return "";
-  const collabs = findCollabsFor(trends, nom, role);
-  const badge = reliabilityBadge(profile.count);
   const photo = findPersonPhoto(nom, role);
+  const films = filmographie(profile.name, profile.role);
   const personneId = findPersonneId(profile.name, profile.role);
   const peutModifier = isLoggedIn() && personneId;
   const enEdition = peutModifier && state.editingPersonneDraft && state.editingPersonneDraft.id === personneId;
@@ -1635,15 +1626,16 @@ export function renderPersonModal() {
   return `<div class="modal-overlay" id="personModalOverlay">
     <div class="modal-sheet" id="personModalSheet">
       <div class="modal-handle"></div>
-      <div class="modal-header">
+      <div class="modal-header pf-entete-boutons">
         ${state.modalStack.length > 0 ? `<button class="icon-btn" id="personModalBack" aria-label="Retour">←</button>` : ""}
-        ${photo ? `<img src="${esc(photo)}" class="modal-avatar">` : ""}
-        <div style="flex:1;">
-          <h3>${esc(nomAffiche(profile.name))}</h3>
-          <p class="modal-role">${roleLabel(profile.role)}</p>
-        </div>
+        <span style="flex:1;"></span>
         ${peutModifier ? `<button class="icon-btn" id="personModalEdit" aria-label="Modifier">✎</button>` : ""}
         <button class="icon-btn" id="personModalClose">✕</button>
+      </div>
+      <div class="pf-hero">
+        ${photo ? `<img src="${esc(photo)}" alt="" class="pf-photo">` : `<span class="pf-photo pf-photo-vide motif-flower">${FLOWER_MOTIF_SVG}</span>`}
+        <h3>${esc(nomAffiche(profile.name))}</h3>
+        <p class="modal-role">${roleLabel(profile.role)}</p>
       </div>
       <div class="modal-body">
         ${enEdition ? `
@@ -1664,30 +1656,15 @@ export function renderPersonModal() {
           <button class="primary-btn" id="personModalEditSave">${state.imageProcessing ? "Enregistrement…" : "Enregistrer"}</button>
         </div>
         ` : `
-        <div class="modal-stat-row">
-          <div class="modal-stat"><span class="v">${profile.count}</span><span class="l">Titres</span></div>
-          <div class="modal-stat"><span class="v">${fmtNote(profile.avg_note)}</span><span class="l">Note moy.</span></div>
-          <div class="modal-stat"><span class="v">${profile.variance !== null ? profile.variance.toFixed(1) : "—"}</span><span class="l">Écart-type</span></div>
-        </div>
-        <span class="badge ${badge.cls}">${badge.label}</span>
-
-        <div class="field-label-wrap modal-photo-upload">
-          <span class="field-label">Photo de cette personne</span>
-          <div class="poster-upload">
-            ${photo
-              ? `<div class="poster-preview"><img src="${esc(photo)}"></div>`
-              : `<label class="poster-dropzone">📷<span>${state.imageProcessing ? "Traitement…" : "Ajouter une photo"}</span><input type="file" accept="image/*" style="display:none" id="personPhotoInput"></label>`}
-          </div>
-          ${!photo ? `<button type="button" class="text-btn" id="searchPersonPhotoBtn" data-search-name="${esc(profile.name)}" style="margin-top:4px;">🔍 Chercher une photo en ligne</button>` : ""}
-        </div>
-
-        <p class="modal-section-h">Ses titres</p>
-        ${profile.titles.map((t) => `<div class="modal-title-row" data-drama-titre="${esc(t.titre)}" style="cursor:pointer;"><span>${esc(t.titre)} ${t.annee ? `<span class="modal-year">(${esc(t.annee)})</span>` : ""}</span><span class="modal-note">${fmtNote(t.note)}</span></div>`).join("")}
-        <p class="modal-section-h">A travaillé avec (${collabs.length})</p>
-        ${collabs.length === 0 ? `<p class="tr-note">Aucune collaboration recensée.</p>` : collabs.map((c) => {
-          const other = c.p1 === profile.name && c.role1 === profile.role ? { name: c.p2, role: c.role2 } : { name: c.p1, role: c.role1 };
-          return `<div class="modal-collab-row" data-person-name="${esc(other.name)}" data-person-role="${esc(other.role)}"><span>${esc(other.name)} <span class="modal-year">(${roleLabel(other.role)})</span></span><span class="modal-note">${fmtNote(c.avg_note)}</span></div>`;
-        }).join("")}
+        ${chiffresPersonneHtml(films)}
+        <p class="modal-section-h">Ses dramas</p>
+        ${filmographieHtml(films, profile.role)}
+        <p class="modal-section-h">A travaillé avec</p>
+        ${colleguesHtml(collegues(profile.name, profile.role, films))}
+        ${!photo ? `<div class="pf-ajout-photo">
+          <label class="text-btn">📷 ${state.imageProcessing ? "Traitement…" : "Ajouter une photo"}<input type="file" accept="image/*" style="display:none" id="personPhotoInput"></label>
+          <button type="button" class="text-btn" id="searchPersonPhotoBtn" data-search-name="${esc(profile.name)}">🔍 Chercher une photo en ligne</button>
+        </div>` : ""}
         `}
       </div>
     </div>
@@ -1748,7 +1725,13 @@ function ficheStatutHtml(d) {
   let corps;
   if (vu) {
     corps = `<p class="fiche-statut-titre">✓ Vu${vu.note !== null && vu.note !== undefined && vu.note !== "" ? ` · ${esc(fmtNote(vu.note))}/10` : ""}${vu.chef_doeuvre ? " " + EVENTAIL_MINI : ""}</p>
-      <div class="fiche-actions"><button class="ghost-btn" data-fiche-noter="${esc(vu.id)}">✎ Ma note et mon avis</button>${boutonConversation(d)}</div>`;
+      <div class="fiche-actions"><button class="ghost-btn" data-fiche-noter="${esc(vu.id)}">✎ Ma note et mon avis</button>${boutonConversation(d)}</div>
+      <div class="fiche-actions fiche-actions-discretes">
+        <button class="text-btn" data-share-id="${esc(vu.id)}">🔗 Partager</button>
+        ${state.confirmDeleteId === vu.id
+          ? `<button class="text-btn danger confirm" data-confirm-delete-id="${esc(vu.id)}">✓ Confirmer : retirer de mes vus</button>`
+          : `<button class="text-btn danger" data-ask-delete-id="${esc(vu.id)}">🗑 Retirer de mes vus</button>`}
+      </div>`;
   } else if (envie && envie.episode_en_cours !== null && envie.episode_en_cours !== undefined) {
     corps = `<p class="fiche-statut-titre">▶ En cours · Ép. ${esc(envie.episode_en_cours)}${envie.episodes_total ? `/${esc(envie.episodes_total)}` : ""}</p>
       <div class="fiche-actions">
