@@ -1,3 +1,4 @@
+import { estErreurReseau, mettreEnAttente } from './hors-ligne.js';
 // ============================================================
 // MODULE CATALOGUE — extrait de index.html (Kdramatrics)
 // Formulaire de création/édition de drama, casting, import TMDB,
@@ -1925,7 +1926,13 @@ async function majProgression(aVoirId, champs) {
   const a = (state.aVoir || []).find((x) => String(x.id) === String(aVoirId));
   if (!a) return null;
   const { error } = await sb.from("mes_a_voir").update(champs).eq("id", a.mes_a_voir_id);
-  if (error) throw error;
+  a._horsLigne = false;
+  if (error) {
+    // Pas de réseau : gardé sur le téléphone, envoyé au retour de la connexion.
+    if (!estErreurReseau(error)) throw error;
+    mettreEnAttente({ type: "progression", mesAVoirId: a.mes_a_voir_id, champs: { ...champs } });
+    a._horsLigne = true;
+  }
   Object.assign(a, champs);
   return a;
 }
@@ -1958,7 +1965,8 @@ export async function episodeSuivant(aVoirId) {
     await majProgression(aVoirId, { episode_en_cours: suivant });
     noterActivite(aVoirId);
     proposerImpression(a);
-    showToastAction(`${a.titre} : épisode ${suivant} ✓`, "Annuler", async () => {
+    const horsLigne = a._horsLigne ? " · envoi au retour du réseau" : "";
+    showToastAction(`${a.titre} : épisode ${suivant} ✓${horsLigne}`, "Annuler", async () => {
       try {
         await majProgression(aVoirId, { episode_en_cours: suivant - 1 });
         state.bulleImpression = null;

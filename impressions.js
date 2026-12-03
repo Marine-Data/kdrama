@@ -1,3 +1,4 @@
+import { estErreurReseau, mettreEnAttente } from './hors-ligne.js';
 import { avatarMedaillonHtml, miniRouleauHtml } from './casting.js';
 // Impressions : quelques mots écrits pendant qu'on regarde un drama, rattachés à l'épisode.
 // Partagées avec les membres (fil, ♡, 💬) ou gardées pour soi ; floutées pour qui n'en est pas encore là.
@@ -226,6 +227,17 @@ async function publier() {
     showToast(c.editId ? "Mot corrigé ✓" : c.prive ? "Impression gardée dans ton journal 🔒" : "Impression partagée avec tes amies ✍️");
   } catch (e) {
     console.error(e);
+    // Pas de réseau (métro, train…) : le mot est gardé et publié tout seul au retour de la connexion.
+    if (!c.editId && estErreurReseau(e)) {
+      const ligne = { user_id: currentUserId(), a_voir_id: c.aVoirId, episode, contenu: texte.slice(0, MAX), prive: !!c.prive };
+      mettreEnAttente({ type: "impression", ligne });
+      const a = (state.aVoir || []).find((x) => String(x.id) === String(c.aVoirId));
+      state.impressions = [{ ...ligne, id: `attente-${Date.now()}`, created_at: new Date().toISOString(), a_voir: a ? { id: a.id, titre: a.titre, poster_url: a.poster_url } : null }, ...(state.impressions || [])];
+      effacerBrouillon(c.aVoirId);
+      setState({ impressionComposer: null });
+      showToast("Pas de réseau : ton mot est gardé et sera publié dès le retour de la connexion.");
+      return;
+    }
     // Fenêtre ouverte : le message et le bouton « Réessayer » y sont déjà, pas de toast qui les cacherait.
     if (state.impressionComposer) setState({ impressionComposer: { ...state.impressionComposer, echec: true } });
     else showToastAction("Pas publié : ton texte est gardé.", "Réessayer", publier, 10000);
