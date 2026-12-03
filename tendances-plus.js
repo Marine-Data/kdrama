@@ -1,6 +1,7 @@
 // Tendances utiles : que regarder ensuite, l'évolution de tes goûts, ton année en saisons, face à une amie.
 import { state, setState, esc, isLoggedIn, currentUserId, fmtNote, splitPeople, computeTrends } from './main.js';
 import { idsSuivis } from './communaute.js';
+import { quatreSaisonsHtml } from './ambiances.js';
 
 const normTitre = (t) => String(t || "").trim().toLowerCase();
 const num = (n) => (n === null || n === undefined || n === "" ? null : Number(n));
@@ -128,6 +129,7 @@ function anneeSaisonsHtml(entries) {
       <p class="profil-mini-titre">Ton année en saisons</p>
       ${annees.length > 1 ? `<div class="saisons-annees">${annees.map((a) => `<button type="button" class="${a === annee ? "active" : ""}" data-saisons-annee="${a}">${a}</button>`).join("")}</div>` : ""}
     </div>
+    ${quatreSaisonsHtml(datees.filter((e) => new Date(e.date_visionnage).getFullYear() === annee))}
     <div class="saisons-grille">${cases}</div>
     ${parMois[riche].length ? `<p class="tr-note" style="margin:10px 0 0;">Ton mois le plus riche : <b>${MOIS[riche]}</b>, ${parMois[riche].length} drama${parMois[riche].length > 1 ? "s" : ""}. Touche un mois pour voir ses titres.</p>` : ""}
     ${detail}
