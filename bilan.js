@@ -3,7 +3,7 @@
 import { state, setState, esc, isLoggedIn, currentUserId, fmtNote, showToast } from './main.js';
 import { idsSuivis } from './communaute.js';
 import { comparerAvecAmie } from './tendances-plus.js';
-import { nomAffiche } from './casting.js';
+import { nomAffiche, PRUNIER_SVG } from './casting.js';
 
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const SAISONS = [["hiver", [11, 0, 1]], ["printemps", [2, 3, 4]], ["été", [5, 6, 7]], ["automne", [8, 9, 10]]];
@@ -46,16 +46,29 @@ export function calculerBilan(annee) {
       if (c && c.accord !== null && c.nbAccord >= 2 && (!ame || c.accord > ame.accord)) ame = { pseudo: m.pseudo, accord: c.accord, n: c.nbAccord };
     });
   }
-  return { annee, nb: vus.length, heures, episodes, prefere, actrice: compte("actrice"), acteur: compte("acteur"), moisRecord, nbMois: parMois[moisRecord], saison, humeur, mots, ame };
+  // Tous les visages de l'année (premiers rôles), les plus présents d'abord, puis ceux des dramas les mieux notés.
+  const visages = new Map();
+  vus.slice().sort((a, b) => (Number(b.note) || 0) - (Number(a.note) || 0)).forEach((d) => (d.personnes_liees || [])
+    .filter((p) => (p.role === "acteur" || p.role === "actrice") && p.principal !== false).forEach((p) => {
+      const v = visages.get(p.nom) || { nom: p.nom, role: p.role, photo: null, n: 0, titres: [] };
+      v.n += 1; v.titres.push(d.titre);
+      v.photo = v.photo || p.photo_url || (state.people || []).find((x) => x.nom === p.nom)?.photo_url || null;
+      visages.set(p.nom, v);
+    }));
+  const tousVisages = [...visages.values()].sort((a, b) => b.n - a.n);
+  const liste = vus.slice().sort((a, b) => String(a.date_visionnage).localeCompare(String(b.date_visionnage)));
+  return { annee, nb: vus.length, liste, tousVisages, heures, episodes, prefere, actrice: compte("actrice"), acteur: compte("acteur"), moisRecord, nbMois: parMois[moisRecord], saison, humeur, mots, ame };
 }
 
 function ecrans(b) {
   const e = [];
   e.push({ fond: "nuit", sur: `Ton année ${b.annee}`, titre: "en k-dramas", texte: "Allume les lanternes : voici ce que tu as vécu cette année." });
   e.push({ fond: "couchant", grand: String(b.nb), titre: `drama${b.nb > 1 ? "s" : ""} terminé${b.nb > 1 ? "s" : ""}`, texte: b.heures ? `${b.heures} heures, ${b.episodes} épisodes. De quoi faire le tour de Séoul à pied… plusieurs fois.` : `${b.episodes} épisodes au total.` });
+  e.push({ fond: "papier", sur: `Tes ${b.nb} drama${b.nb > 1 ? "s" : ""} de ${b.annee}`, grille: b.liste });
   if (b.prefere) e.push({ fond: "papier", sur: "Ton drama de l'année", titre: b.prefere.titre, image: b.prefere.poster_url, sceau: b.prefere.note ? fmtNote(Number(b.prefere.note)) : null, texte: b.prefere.chef_doeuvre ? "Un chef-d'œuvre, rien de moins." : "" });
   // Les visages : seulement s'ils reviennent dans au moins deux dramas de l'année.
   if ((b.actrice && b.actrice.n >= 2) || (b.acteur && b.acteur.n >= 2)) e.push({ fond: "rose", sur: "Les visages de ton année", duo: [b.actrice, b.acteur].filter((x) => x && x.n >= 2) });
+  if (b.tousVisages.length) e.push({ fond: "rose", sur: "Tous les visages de ton année", visages: b.tousVisages.slice(0, 16), reste: Math.max(0, b.tousVisages.length - 16) });
   e.push({ fond: b.saison[0] === "hiver" ? "neige" : b.saison[0] === "printemps" ? "rose" : b.saison[0] === "été" ? "pluie" : "couchant", sur: "Ta saison", titre: `Ton ${b.saison[0]}`, texte: `${b.saison[1]} drama${b.saison[1] > 1 ? "s" : ""} ${b.saison[0] === "printemps" ? "au" : "en"} ${b.saison[0]}. Ton mois record : ${MOIS[b.moisRecord]}, avec ${b.nbMois} drama${b.nbMois > 1 ? "s" : ""}.` });
   if (b.humeur || b.mots) e.push({ fond: "papier", sur: "Ton cœur", titre: b.humeur ? `« ${b.humeur[0]} »` : `${b.mots} impression${b.mots > 1 ? "s" : ""}`, texte: [b.humeur ? `C'est l'humeur que tu as le plus choisie (${b.humeur[1]} fois).` : null, b.mots ? `Tu as écrit ${b.mots} impression${b.mots > 1 ? "s" : ""} pendant tes épisodes.` : null].filter(Boolean).join(" ") });
   if (b.ame) e.push({ fond: "nuit", sur: "Ton âme sœur de dramas", titre: b.ame.pseudo, grandPetit: `${b.ame.accord} %`, texte: `d'accord sur ${b.ame.n} dramas que vous avez notés toutes les deux.` });
@@ -90,6 +103,12 @@ export function renderBilan() {
       ${e.sur ? `<p class="bilan-sur">${esc(e.sur)}</p>` : ""}
       ${e.grand ? `<p class="bilan-grand">${esc(e.grand)}</p>` : ""}
       ${e.image ? `<div class="bilan-rouleau"><img src="${esc(e.image)}" alt="">${e.sceau ? `<span class="bilan-sceau">${esc(e.sceau)}</span>` : ""}</div>` : ""}
+      ${e.grille ? `<div class="bilan-grille">${e.grille.slice(0, 12).map((d) => `<div class="bilan-mini">
+        <span class="bilan-mini-rouleau"><span class="bilan-mini-titre">${esc(d.titre)}</span>${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" onerror="this.remove()">` : ""}${d.note !== null && d.note !== undefined && d.note !== "" ? `<i class="bilan-mini-sceau">${esc(fmtNote(Number(d.note)))}</i>` : ""}</span>
+        <small>${esc(d.titre)}</small></div>`).join("")}</div>${e.grille.length > 12 ? `<p class="bilan-texte">et ${e.grille.length - 12} autres…</p>` : ""}` : ""}
+      ${e.visages ? `<div class="bilan-visages">${e.visages.map((p) => `<div class="bilan-visage">
+        <span class="bilan-medaillon petit ${p.role}"><span class="bilan-prunier">${PRUNIER_SVG}</span>${p.photo ? `<img src="${esc(p.photo)}" alt="" onerror="this.remove()">` : ""}${p.n > 1 ? `<i>${p.n}</i>` : ""}</span>
+        <b>${esc(nomAffiche(p.nom))}</b><small>${esc(p.titres[0])}</small></div>`).join("")}</div>${e.reste ? `<p class="bilan-texte">et ${e.reste} autres visages</p>` : ""}` : ""}
       ${e.duo ? `<div class="bilan-duo">${e.duo.map((p) => `<div><span class="bilan-medaillon">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : ""}</span><b>${esc(nomAffiche(p.nom))}</b><small>${p.n} drama${p.n > 1 ? "s" : ""}</small></div>`).join("")}</div>` : ""}
       ${e.titre ? `<h2 class="bilan-titre">${esc(e.titre)}</h2>` : ""}
       ${e.grandPetit ? `<p class="bilan-grand petit">${esc(e.grandPetit)}</p>` : ""}
@@ -134,6 +153,26 @@ async function imageEcran() {
   const img = el.querySelector(".bilan-rouleau img, .bilan-medaillon img");
   if (img && img.complete && img.naturalWidth) {
     try { const w = 420, h = img.classList && el.querySelector(".bilan-rouleau") ? 600 : 420; ctx.drawImage(img, W / 2 - w / 2, y, w, h); y += h + 60; } catch (err) { /* image non partageable */ }
+  }
+  const grilleImgs = [...el.querySelectorAll(".bilan-grille img, .bilan-visages img")].filter((i) => i.complete && i.naturalWidth);
+  const cases = [...el.querySelectorAll(".bilan-mini, .bilan-visage")];
+  if (cases.length) {
+    const rond = !!el.querySelector(".bilan-visages");
+    const cols = rond ? 4 : 3, w = rond ? 190 : 250, h = rond ? 190 : 350, gap = 34;
+    const x0 = (W - (cols * w + (cols - 1) * gap)) / 2;
+    cases.slice(0, 16).forEach((c, k) => {
+      const x = x0 + (k % cols) * (w + gap), yy = y + Math.floor(k / cols) * (h + 110);
+      const im = c.querySelector("img");
+      ctx.save(); ctx.beginPath();
+      if (rond) ctx.arc(x + w / 2, yy + h / 2, w / 2, 0, Math.PI * 2); else ctx.rect(x, yy, w, h);
+      ctx.fillStyle = "#f7f1e3"; ctx.fill(); ctx.clip();
+      if (im && grilleImgs.includes(im)) { try { const r = Math.max(w / im.naturalWidth, h / im.naturalHeight); ctx.drawImage(im, x + (w - im.naturalWidth * r) / 2, yy + (h - im.naturalHeight * r) / 2, im.naturalWidth * r, im.naturalHeight * r); } catch (err) { /* image non partageable */ } }
+      ctx.restore();
+      ctx.fillStyle = couleur; ctx.font = "600 30px Inter, sans-serif"; ctx.textAlign = "center";
+      const nom = (c.querySelector("b, small")?.textContent || "").slice(0, 18);
+      ctx.fillText(nom, x + w / 2, yy + h + 44);
+    });
+    y += Math.ceil(Math.min(cases.length, 16) / cols) * (h + 110);
   }
   if (q(".bilan-grand:not(.petit)")) texte(q(".bilan-grand:not(.petit)"), "800 260px Inter, sans-serif", couleur, 240);
   if (q(".bilan-titre")) texte(q(".bilan-titre"), "800 96px Inter, sans-serif", couleur, 110);
