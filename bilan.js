@@ -69,8 +69,6 @@ function ecrans(b) {
   // Les visages : seulement s'ils reviennent dans au moins deux dramas de l'année.
   if ((b.actrice && b.actrice.n >= 2) || (b.acteur && b.acteur.n >= 2)) e.push({ fond: "rose", sur: "Les visages de ton année", duo: [b.actrice, b.acteur].filter((x) => x && x.n >= 2) });
   if (b.tousVisages.length) e.push({ fond: "rose", sur: "Tous les visages de ton année", visages: b.tousVisages.slice(0, 16), reste: Math.max(0, b.tousVisages.length - 16) });
-  e.push({ fond: b.saison[0] === "hiver" ? "neige" : b.saison[0] === "printemps" ? "rose" : b.saison[0] === "été" ? "pluie" : "couchant", sur: "Ta saison", titre: `Ton ${b.saison[0]}`, texte: `${b.saison[1]} drama${b.saison[1] > 1 ? "s" : ""} ${b.saison[0] === "printemps" ? "au" : "en"} ${b.saison[0]}. Ton mois record : ${MOIS[b.moisRecord]}, avec ${b.nbMois} drama${b.nbMois > 1 ? "s" : ""}.` });
-  if (b.humeur || b.mots) e.push({ fond: "papier", sur: "Ton cœur", titre: b.humeur ? `« ${b.humeur[0]} »` : `${b.mots} impression${b.mots > 1 ? "s" : ""}`, texte: [b.humeur ? `C'est l'humeur que tu as le plus choisie (${b.humeur[1]} fois).` : null, b.mots ? `Tu as écrit ${b.mots} impression${b.mots > 1 ? "s" : ""} pendant tes épisodes.` : null].filter(Boolean).join(" ") });
   if (b.ame) e.push({ fond: "nuit", sur: "Ton âme sœur de dramas", titre: b.ame.pseudo, grandPetit: `${b.ame.accord} %`, texte: `d'accord sur ${b.ame.n} dramas que vous avez notés toutes les deux.` });
   e.push({ fond: "couchant", sur: `${b.annee}, c'était ton année`, titre: "À l'année prochaine", texte: "Partage ton récap à tes amies, et allume d'autres lanternes en " + (b.annee + 1) + ".", fin: true });
   return e;
