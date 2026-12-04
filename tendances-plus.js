@@ -183,8 +183,8 @@ function eventailsHtml(c, choisie) {
   const ecart = accord === null ? 180 : Math.round(170 - (accord / 100) * 150);
   return `<div class="tp-eventails" style="--ecart:${ecart}px" aria-label="${accord === null ? "Pas encore de drama noté en commun" : `${accord} % d'accord`}">
       <span class="tp-ev-ombre" aria-hidden="true"></span>
-      <img class="tp-ev tp-ev-elle" src="./images/eventail-bambou.svg" alt="">
       <img class="tp-ev tp-ev-moi" src="./images/eventail-prunier.svg" alt="">
+      <img class="tp-ev tp-ev-elle" src="./images/eventail-bambou.svg" alt="">
       ${accord === null ? "" : `<span class="tp-ev-pourcent">${accord} %</span>`}
       <span class="tp-vis-moi">${avatarMedaillonHtml(state.profil, currentUserId())}<span>Toi</span></span>
       <span class="tp-vis-elle">${avatarMedaillonHtml(choisie, choisie.id)}<span>${esc(choisie.pseudo)}</span></span>
