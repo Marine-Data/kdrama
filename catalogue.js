@@ -1817,6 +1817,22 @@ function amiesSurCarteHtml(d) {
   </button>`;
 }
 
+const ANNEAUX_AMIES = ["#6fb8b0", "#e3b94f", "#e07a96", "#93a6c2", "#c4512e"];
+const MOIS_FICHE = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+// Règle de 0 à 10 : la moyenne des amies (perle céladon) et ta note (perle rose).
+function regleNotesSvg(moyAmies, maNote) {
+  const x = (n) => 8 + (Math.max(0, Math.min(10, n)) / 10) * 310;
+  const proches = moyAmies !== null && maNote !== null && Math.abs(x(moyAmies) - x(maNote)) < 70;
+  return `<svg class="fiche-regle" viewBox="0 0 326 46" role="img" aria-label="${moyAmies !== null ? `Moyenne des amies ${esc(fmtNote(moyAmies))}` : ""}${maNote !== null ? `, ta note ${esc(fmtNote(maNote))}` : ""}">
+    <path d="M8 22 H318" stroke="#aecbe8" stroke-width="3" stroke-linecap="round"/>
+    <g font-size="9" fill="#93a6c2" font-family="Inter, sans-serif" text-anchor="middle"><text x="8" y="42">0</text><text x="163" y="42">5</text><text x="318" y="42">10</text></g>
+    ${moyAmies !== null ? `<path d="M8 22 H${x(moyAmies)}" stroke="#6fb8b0" stroke-width="3" stroke-linecap="round"/><circle cx="${x(moyAmies)}" cy="22" r="8" fill="#6fb8b0" stroke="#fff" stroke-width="2.5"/>
+    <text x="${proches && maNote >= moyAmies ? x(moyAmies) - 6 : x(moyAmies)}" y="10" text-anchor="${proches && maNote >= moyAmies ? "end" : "middle"}" font-size="11" font-weight="700" fill="#2f6f68" font-family="Inter, sans-serif">amies ${esc(fmtNote(moyAmies))}</text>` : ""}
+    ${maNote !== null ? `<circle cx="${x(maNote)}" cy="22" r="8" fill="#e07a96" stroke="#fff" stroke-width="2.5"/>
+    <text x="${proches && maNote >= moyAmies ? Math.min(x(maNote) + 6, 300) : x(maNote)}" y="10" text-anchor="${proches && maNote >= moyAmies ? "start" : "middle"}" font-size="11" font-weight="700" fill="#d96585" font-family="Inter, sans-serif">toi ${esc(fmtNote(maNote))}</text>` : ""}
+  </svg>`;
+}
+
 function ficheAmiesHtml(d) {
   const suivis = idsSuivis();
   const pseudo = new Map((state.membres || []).map((m) => [m.id, m.pseudo]));
@@ -1825,22 +1841,45 @@ function ficheAmiesHtml(d) {
   // En un coup d'œil : combien d'amies l'ont vu, leur moyenne, et la mienne à côté.
   const notees = notes.filter((n) => n.note !== null && n.note !== undefined).map((n) => Number(n.note)).filter((x) => !Number.isNaN(x) && x > 0);
   const moyAmies = notees.length ? Math.round((notees.reduce((s, x) => s + x, 0) / notees.length) * 10) / 10 : null;
-  const maNote = (state.mesEntries || []).find((e) => e.id === d.id)?.note;
-  const resumeAmies = notes.length ? `<p class="fiche-amies-resume">${notes.length === 1 ? "1 amie l'a vu" : `${notes.length} amies l'ont vu`}${moyAmies !== null ? ` · moyenne <b>${esc(fmtNote(moyAmies))}</b>` : ""}${moyAmies !== null && maNote ? ` · toi <b>${esc(fmtNote(Number(maNote)))}</b>` : ""}</p>` : "";
+  const maNoteBrute = (state.mesEntries || []).find((e) => e.id === d.id)?.note;
+  const maNote = maNoteBrute !== null && maNoteBrute !== undefined && maNoteBrute !== "" && Number(maNoteBrute) > 0 ? Number(maNoteBrute) : null;
   const avis = (state.avis || []).filter((a) => suivis.has(a.user_id) && a.drama_id === d.id && a.commentaire);
   const impressions = (state.impressions || []).filter((i) => !i.prive && suivis.has(i.user_id) && memeTitre(i.a_voir?.titre, d.titre)).slice(0, 4);
-  if (!notes.length && !avis.length && !impressions.length) return "";
-  return `<section class="fiche-amies">
-    <p class="profil-mini-titre">Tes amies</p>
-    ${resumeAmies}
-    ${notes.length ? `<div class="fiche-notes fiche-notes-visages">${notes.map((n) => `<span class="fiche-note-groupe">
-      <span class="fiche-visage">${avatarMedaillonHtml(membres.get(n.user_id), n.user_id)}<span class="pf-sceau sceau-vu">${n.note === null ? "vu" : esc(fmtNote(n.note))}</span></span>
-      <span class="fiche-note" data-open-profil="${esc(n.user_id)}">${esc(pseudo.get(n.user_id) || "Une amie")}${n.chef_doeuvre ? " " + EVENTAIL_MINI : ""}</span>${reactionsHtml("visionnage", n.id, { compact: true })}</span>`).join("")}</div>` : ""}
+  // Amies qui le regardent en ce moment (sans l'avoir encore fini).
+  const titresEnvies = new Map((state.aVoirCatalogue || []).map((a) => [a.id, a.titre]));
+  const enCours = (state.progressionsAmies || []).filter((p) => suivis.has(p.user_id) && !notes.some((n) => n.user_id === p.user_id)
+    && memeTitre(titresEnvies.get(p.a_voir_id), d.titre));
+  if (!notes.length && !avis.length && !impressions.length && !enCours.length) return "";
+  const avisDe = new Map(avis.map((a) => [a.user_id, a]));
+  const anneau = (i) => ANNEAUX_AMIES[i % ANNEAUX_AMIES.length];
+  const total = notes.length + enCours.length;
+  const ligneNote = (n, i) => {
+    const a = avisDe.get(n.user_id);
+    const quand = n.created_at ? ` <span class="fiche-amie-quand">· fini en ${MOIS_FICHE[new Date(n.created_at).getMonth()]}</span>` : "";
+    return `<div class="fiche-amie">
+      <span class="fiche-visage" style="--anneau:${anneau(i)}">${avatarMedaillonHtml(membres.get(n.user_id), n.user_id)}<span class="pf-sceau sceau-vu">${n.note === null ? "vu" : esc(fmtNote(n.note))}</span></span>
+      <div class="fiche-amie-corps">
+        <p class="fiche-amie-nom"><span class="fiche-note" data-open-profil="${esc(n.user_id)}">${esc(pseudo.get(n.user_id) || "Une amie")}</span>${n.chef_doeuvre ? ` ${EVENTAIL_MINI}<span class="fiche-chef">chef-d'œuvre</span>` : quand}</p>
+        ${a ? `<p class="fiche-bulle">« ${esc(a.commentaire)} »</p>` : ""}
+        ${reactionsHtml("visionnage", n.id, { compact: true })}
+      </div>
+    </div>`;
+  };
+  return `<section class="fiche-amies fiche-amies-riche">
+    <div class="fiche-amies-bandeau"><p class="profil-mini-titre">Tes amies</p></div>
+    <div class="fiche-amies-contenu">
+    ${total ? `<p class="fiche-amies-resume">${total === 1 ? "1 amie" : `${total} amies`}${notes.length ? (notes.length === total ? (total === 1 ? " l'a vu" : " l'ont vu") : ` · ${notes.length} l'ont vu`) : " le regardent"}</p>` : ""}
+    ${moyAmies !== null || (maNote !== null && notes.length) ? regleNotesSvg(moyAmies, maNote) : ""}
+    ${total ? `<div class="fiche-amies-liste">${notes.map(ligneNote).join("")}${enCours.map((p, i) => `<div class="fiche-amie">
+      <span class="fiche-visage" style="--anneau:#aecbe8">${avatarMedaillonHtml(membres.get(p.user_id), p.user_id)}</span>
+      <div class="fiche-amie-corps"><p class="fiche-amie-nom"><span class="fiche-note" data-open-profil="${esc(p.user_id)}">${esc(pseudo.get(p.user_id) || "Une amie")}</span> <span class="fiche-amie-quand">· en cours${p.episode_en_cours ? `, ép. ${esc(p.episode_en_cours)}` : ""}</span></p></div>
+    </div>`).join("")}</div>` : ""}
     ${notes.length && !(state.mesEntries || []).some((e) => e.id === d.id) ? `<div class="fiche-actions">${boutonConversation(d)}</div>` : ""}
-    ${avis.map((a) => `<p class="fiche-citation"><b>${esc(a.profils?.pseudo || "Une amie")}</b> « ${esc(a.commentaire)} »</p>`).join("")}
+    ${avis.filter((a) => !notes.some((n) => n.user_id === a.user_id)).map((a) => `<p class="fiche-citation"><b>${esc(a.profils?.pseudo || "Une amie")}</b> « ${esc(a.commentaire)} »</p>`).join("")}
     ${impressions.map((i) => estSpoiler(i)
       ? `<button class="fiche-citation fiche-spoiler" data-reveler-spoiler="${esc(i.id)}"><b>${esc(i.profils?.pseudo || "Une amie")}</b>, ép. ${esc(i.episode)} — ⚠️ spoiler, toucher pour lire</button>`
       : `<p class="fiche-citation"><b>${esc(i.profils?.pseudo || "Une amie")}</b>${i.episode ? `, ép. ${esc(i.episode)}` : ""} « ${esc(i.contenu)} »</p>`).join("")}
+    </div>
   </section>`;
 }
 
