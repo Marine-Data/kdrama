@@ -1795,3 +1795,18 @@ html.mode-soir img { filter: brightness(.92); }
 .bilan-medaillon.petit img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .bilan-mini-rouleau .bilan-mini-titre { position: absolute; inset: 0; }
 .bilan-mini-rouleau img { position: absolute; inset: 0; }
+
+/* Récap : les duos de l'année */
+.bilan-duos { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 340px; }
+.bilan-couple { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; text-align: left; padding: 8px 10px; border-radius: 14px; background: rgba(255,255,255,.55); }
+.bilan-couple-visages { grid-row: 1 / span 2; display: flex; align-items: center; }
+.bilan-couple .bilan-medaillon.petit { width: 46px; height: 46px; }
+.bilan-noeud { width: 16px; height: 22px; margin: 0 2px; display: flex; }
+.bilan-noeud svg { width: 100%; height: 100%; }
+.bilan-couple b { font-size: 13.5px; line-height: 1.25; }
+.bilan-couple small { font-size: 12px; opacity: .75; }
+.bilan-couple.prefere { grid-template-rows: auto auto auto; background: #fff; box-shadow: 0 6px 16px rgba(217,101,133,.25); padding: 12px; }
+.bilan-couple.prefere .bilan-couple-visages { grid-row: 2 / span 2; }
+.bilan-couple.prefere .bilan-medaillon.petit { width: 60px; height: 60px; }
+.bilan-couple-etiquette { grid-column: 1 / -1; margin: 0 0 6px; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #d96585; }
+.bilan-couple.prefere b { font-size: 15px; }

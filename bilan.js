@@ -56,8 +56,15 @@ export function calculerBilan(annee) {
       visages.set(p.nom, v);
     }));
   const tousVisages = [...visages.values()].sort((a, b) => b.n - a.n);
+  // Les duos à l'écran : l'actrice et l'acteur principaux de chaque drama, les mieux notés d'abord.
+  const photoDe = (p) => p.photo_url || (state.people || []).find((x) => x.nom === p.nom)?.photo_url || null;
+  const duos = vus.slice().sort((a, b) => (Number(b.note) || 0) - (Number(a.note) || 0)).map((d) => {
+    const prem = (role) => (d.personnes_liees || []).filter((p) => p.role === role && p.principal !== false).sort((a, b) => (a.ordre ?? 99) - (b.ordre ?? 99))[0];
+    const elle = prem("actrice"), lui = prem("acteur");
+    return elle && lui ? { titre: d.titre, note: d.note, elle: { nom: elle.nom, photo: photoDe(elle) }, lui: { nom: lui.nom, photo: photoDe(lui) } } : null;
+  }).filter(Boolean);
   const liste = vus.slice().sort((a, b) => String(a.date_visionnage).localeCompare(String(b.date_visionnage)));
-  return { annee, nb: vus.length, liste, tousVisages, heures, episodes, prefere, actrice: compte("actrice"), acteur: compte("acteur"), moisRecord, nbMois: parMois[moisRecord], saison, humeur, mots, ame };
+  return { annee, nb: vus.length, liste, tousVisages, duos, heures, episodes, prefere, actrice: compte("actrice"), acteur: compte("acteur"), moisRecord, nbMois: parMois[moisRecord], saison, humeur, mots, ame };
 }
 
 function ecrans(b) {
@@ -69,6 +76,7 @@ function ecrans(b) {
   // Les visages : seulement s'ils reviennent dans au moins deux dramas de l'année.
   if ((b.actrice && b.actrice.n >= 2) || (b.acteur && b.acteur.n >= 2)) e.push({ fond: "rose", sur: "Les visages de ton année", duo: [b.actrice, b.acteur].filter((x) => x && x.n >= 2) });
   if (b.tousVisages.length) e.push({ fond: "rose", sur: "Tous les visages de ton année", visages: b.tousVisages.slice(0, 16), reste: Math.max(0, b.tousVisages.length - 16) });
+  if (b.duos.length) e.push({ fond: "rose", sur: "Les duos de ton année", duos: b.duos.slice(0, 6) });
   if (b.ame) e.push({ fond: "nuit", sur: "Ton âme sœur de dramas", titre: b.ame.pseudo, grandPetit: `${b.ame.accord} %`, texte: `d'accord sur ${b.ame.n} dramas que vous avez notés toutes les deux.` });
   e.push({ fond: "couchant", sur: `${b.annee}, c'était ton année`, titre: "À l'année prochaine", texte: "Partage ton récap à tes amies, et allume d'autres lanternes en " + (b.annee + 1) + ".", fin: true });
   return e;
@@ -107,6 +115,16 @@ export function renderBilan() {
       ${e.visages ? `<div class="bilan-visages">${e.visages.map((p) => `<div class="bilan-visage">
         <span class="bilan-medaillon petit ${p.role}"><span class="bilan-prunier">${PRUNIER_SVG}</span>${p.photo ? `<img src="${esc(p.photo)}" alt="" onerror="this.remove()">` : ""}${p.n > 1 ? `<i>${p.n}</i>` : ""}</span>
         <b>${esc(nomAffiche(p.nom))}</b><small>${esc(p.titres[0])}</small></div>`).join("")}</div>${e.reste ? `<p class="bilan-texte">et ${e.reste} autres visages</p>` : ""}` : ""}
+      ${e.duos ? `<div class="bilan-duos">${e.duos.map((x, k) => `<div class="bilan-couple ${k === 0 ? "prefere" : ""}">
+        ${k === 0 ? `<p class="bilan-couple-etiquette">Ton duo préféré</p>` : ""}
+        <div class="bilan-couple-visages">
+          <span class="bilan-medaillon petit actrice"><span class="bilan-prunier">${PRUNIER_SVG}</span>${x.elle.photo ? `<img src="${esc(x.elle.photo)}" alt="" onerror="this.remove()">` : ""}</span>
+          <span class="bilan-noeud" aria-hidden="true"><svg viewBox="0 0 24 30"><path d="M12 4 c-5 -1 -6 5 -2 6 c-4 2 -2 7 2 5 c4 2 6 -3 2 -5 c4 -1 3 -7 -2 -6 z" fill="#d96585"/><path d="M12 15 v6 M10 21 h4 l1 8 h-6 z" fill="#d96585" stroke="#d96585"/></svg></span>
+          <span class="bilan-medaillon petit acteur"><span class="bilan-prunier">${PRUNIER_SVG}</span>${x.lui.photo ? `<img src="${esc(x.lui.photo)}" alt="" onerror="this.remove()">` : ""}</span>
+        </div>
+        <b>${esc(nomAffiche(x.elle.nom))} & ${esc(nomAffiche(x.lui.nom))}</b>
+        <small>${esc(x.titre)}${x.note !== null && x.note !== undefined && x.note !== "" ? ` · ${esc(fmtNote(Number(x.note)))}` : ""}</small>
+      </div>`).join("")}</div>` : ""}
       ${e.duo ? `<div class="bilan-duo">${e.duo.map((p) => `<div><span class="bilan-medaillon">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : ""}</span><b>${esc(nomAffiche(p.nom))}</b><small>${p.n} drama${p.n > 1 ? "s" : ""}</small></div>`).join("")}</div>` : ""}
       ${e.titre ? `<h2 class="bilan-titre">${esc(e.titre)}</h2>` : ""}
       ${e.grandPetit ? `<p class="bilan-grand petit">${esc(e.grandPetit)}</p>` : ""}
@@ -153,6 +171,26 @@ async function imageEcran() {
     try { const w = 420, h = img.classList && el.querySelector(".bilan-rouleau") ? 600 : 420; ctx.drawImage(img, W / 2 - w / 2, y, w, h); y += h + 60; } catch (err) { /* image non partageable */ }
   }
   const grilleImgs = [...el.querySelectorAll(".bilan-grille img, .bilan-visages img")].filter((i) => i.complete && i.naturalWidth);
+  const couples = [...el.querySelectorAll(".bilan-couple")];
+  if (couples.length) {
+    couples.slice(0, 6).forEach((c, k) => {
+      const yy = y + k * 190, r = 62;
+      [...c.querySelectorAll(".bilan-medaillon")].forEach((m, j) => {
+        const cx = W / 2 - 300 + j * 150, cy = yy + r;
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = "#f7f1e3"; ctx.fill(); ctx.clip();
+        const im = m.querySelector("img");
+        if (im && im.complete && im.naturalWidth) { try { const s2 = Math.max(2 * r / im.naturalWidth, 2 * r / im.naturalHeight); ctx.drawImage(im, cx - im.naturalWidth * s2 / 2, cy - im.naturalHeight * s2 / 2, im.naturalWidth * s2, im.naturalHeight * s2); } catch (err) { /* rien */ } }
+        ctx.restore();
+        ctx.strokeStyle = j ? "#6fb8b0" : "#d96585"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, Math.PI * 2); ctx.stroke();
+      });
+      ctx.textAlign = "left"; ctx.fillStyle = couleur; ctx.font = "700 38px Inter, sans-serif";
+      ctx.fillText((c.querySelector("b")?.textContent || "").slice(0, 30), W / 2 - 60, yy + 58);
+      ctx.fillStyle = clair ? "#dfe5f1" : "#5b6c8a"; ctx.font = "500 32px Inter, sans-serif";
+      ctx.fillText((c.querySelector("small")?.textContent || "").slice(0, 34), W / 2 - 60, yy + 104);
+    });
+    ctx.textAlign = "center";
+    y += Math.min(couples.length, 6) * 190 + 20;
+  }
   const cases = [...el.querySelectorAll(".bilan-mini, .bilan-visage")];
   if (cases.length) {
     const rond = !!el.querySelector(".bilan-visages");
