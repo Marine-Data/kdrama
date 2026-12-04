@@ -1293,7 +1293,7 @@
 .cf-principaux-scene .cf-principaux { background: linear-gradient(to bottom, transparent 62px, var(--paper-raised, #fbfdff) 62px); }
 
 /* ===== Barre de navigation en bas, à portée du pouce ===== */
-.barre-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+.barre-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: var(--paper-raised, #fbfdff); border-top: 2px solid var(--line); box-shadow: 0 -3px 0 rgba(63,95,150,.06); }
 .barre-nav-btn { min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 2px; border: 0; border-radius: 3px; background: none;
   font-family: inherit; font-size: 11px; font-weight: 700; color: var(--ink-soft, #5d6b85); cursor: pointer; }
@@ -1581,3 +1581,51 @@
 .tp-eventails .tp-vis-moi { left: 0; } .tp-eventails .tp-vis-elle { right: 0; }
 .tp-eventails .fil-medaillon { width: 48px; height: 48px; }
 .tp-eventails + .tp-jauge-txt { margin-top: 10px !important; }
+
+/* ---------- Navigation facilitée ---------- */
+/* Pastilles et 5e onglet « Moi » */
+.barre-nav-ico { position: relative; }
+.barre-nav-pastille { position: absolute; top: -4px; right: -10px; min-width: 17px; height: 17px; padding: 0 4px; box-sizing: border-box; border-radius: 999px;
+  background: var(--pink-deep); color: #fff; font-size: 10px; font-weight: 700; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px #fff; }
+.barre-nav-point { position: absolute; top: -2px; right: -5px; width: 9px; height: 9px; border-radius: 50%; background: var(--pink-deep); box-shadow: 0 0 0 2px #fff; }
+.barre-nav-avatar { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; display: block; box-shadow: 0 0 0 2px var(--line); }
+.barre-nav-avatar.vide { display: flex; align-items: center; justify-content: center; background: var(--seal-soft); color: var(--blue-deep); font-weight: 700; font-size: 13px; }
+.barre-nav-btn.active .barre-nav-avatar { box-shadow: 0 0 0 2px var(--blue-deep); }
+
+/* Sommaire collant des Tendances */
+.tr-sommaire { position: sticky; top: var(--haut-entete, 0px); z-index: 20; display: flex; gap: 6px; overflow-x: auto; padding: 8px 2px; margin: -4px 0 10px;
+  background: var(--paper); box-shadow: 0 6px 8px -6px rgba(43,58,85,.18); scrollbar-width: none; }
+.tr-sommaire::-webkit-scrollbar { display: none; }
+.tr-sommaire button { flex: 0 0 auto; min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.tr-sommaire button:active { background: var(--seal-soft); }
+
+/* Retour nommé dans les fiches */
+.retour-nomme { display: inline-flex; align-items: center; gap: 4px; max-width: 46%; min-height: 36px; padding: 0 12px 0 8px; margin-right: 8px; border-radius: 999px;
+  border: 1px solid var(--line); background: #fff; color: var(--blue-deep); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; flex: 0 0 auto; }
+.retour-nomme span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Fiches voisines */
+.fiche-voisines { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; font-size: 11.5px; color: var(--ink-faint); flex: 0 0 auto; }
+.fiche-voisine { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: var(--blue-deep); font-size: 18px; line-height: 1; cursor: pointer; }
+.fiche-voisine:disabled { opacity: .35; cursor: default; }
+@keyframes sort-g { to { transform: translateX(-40px); opacity: 0; } }
+@keyframes sort-d { to { transform: translateX(40px); opacity: 0; } }
+@keyframes entre-d { from { transform: translateX(40px); opacity: 0; } }
+@keyframes entre-g { from { transform: translateX(-40px); opacity: 0; } }
+#dramaModalSheet.sort-gauche { animation: sort-g .14s ease-in forwards; }
+#dramaModalSheet.sort-droite { animation: sort-d .14s ease-in forwards; }
+#dramaModalSheet.entre-droite { animation: entre-d .18s ease-out; }
+#dramaModalSheet.entre-gauche { animation: entre-g .18s ease-out; }
+
+/* Actions rapides (appui long) */
+[data-card-id] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.ar-sheet { padding-bottom: 12px; }
+.ar-entete { display: flex; align-items: center; gap: 12px; padding: 4px 18px 12px; border-bottom: 1px solid var(--line); }
+.ar-entete img { width: 40px; height: 56px; object-fit: cover; border-radius: 3px; }
+.ar-entete p { margin: 0; font-weight: 700; font-size: 15px; }
+.ar-liste { display: flex; flex-direction: column; padding: 6px 10px; }
+.ar-btn { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 10px; border: 0; border-radius: 10px; background: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; }
+.ar-btn:active { background: var(--paper-sunken); }
+.ar-btn span { font-size: 12px; font-weight: 500; color: var(--ink-soft); }
+.ar-annuler { display: block; margin: 4px auto 0; }
+@media (prefers-reduced-motion: reduce) { #dramaModalSheet.sort-gauche, #dramaModalSheet.sort-droite, #dramaModalSheet.entre-droite, #dramaModalSheet.entre-gauche { animation: none; } }

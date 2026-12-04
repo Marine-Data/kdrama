@@ -12,6 +12,7 @@ import { surveillerAvatars } from './avatars.js';
 import { renderImpressionComposer, renderBulleImpression, attachImpressionListeners } from './impressions.js';
 import { installerEcransVides } from './ambiances.js';
 import { renderAvis, installerAvis } from './avis.js';
+import { installerNavPlus, renderActionsRapides, nouveautesFil, quizAFaire, marquerFilVu } from './nav-plus.js';
 import { suivreNavigation, installerNavigation, installerGlisserPourFermer, memoriserPositions, positionOnglet } from './navigation.js';
 import { renderRechercheGlobale, attachRechercheGlobaleListeners } from './recherche.js';
 import { renderChoixCasting, attachChoixCastingListeners, ouvrirChoixCasting, nomAffiche } from './casting.js';
@@ -1086,17 +1087,28 @@ export function formatDateFr(isoDate) {
 // bouton "+" ancré en haut du header, difficile à atteindre sur
 // mobile une fois qu'on a fait défiler la liste.
 // Barre de navigation en bas de l'écran, à portée du pouce.
-function renderBarreNav() {
-  const groupe = ["tendances", "liste", "avoir"].includes(state.activeTab) ? "carnet"
+function navGroupe() {
+  if (state.activeTab === "profil" && state.profilPublicId && state.profilPublicId === currentUserId()) return "moi";
+  return ["tendances", "liste", "avoir"].includes(state.activeTab) ? "carnet"
     : ["communaute", "profil", "abonnements"].includes(state.activeTab) ? "communaute"
     : ["jeux", "quiz", "ost", "tierlists", "tierlist-builder"].includes(state.activeTab) ? "jeux" : "";
-  const bouton = (cle, attr, icone, libelle) => `<button type="button" class="barre-nav-btn ${groupe === cle ? "active" : ""}" ${attr} ${groupe === cle ? 'aria-current="page"' : ""}>
-      <span class="barre-nav-ico">${icone}</span><span>${libelle}</span></button>`;
+}
+function renderBarreNav() {
+  const groupe = navGroupe();
+  const pastille = (n) => (n ? `<span class="barre-nav-pastille" aria-hidden="true">${n > 9 ? "9+" : n}</span>` : "");
+  const point = (oui) => (oui ? `<span class="barre-nav-point" aria-hidden="true"></span>` : "");
+  const bouton = (cle, attr, icone, libelle, extra = "", aria = "") => `<button type="button" class="barre-nav-btn ${groupe === cle ? "active" : ""}" ${attr} ${groupe === cle ? 'aria-current="page"' : ""} ${aria}>
+      <span class="barre-nav-ico">${icone}${extra}</span><span>${libelle}</span></button>`;
+  const nFil = groupe === "communaute" ? 0 : nouveautesFil();
+  const nNotifs = getNotificationsNonLues();
+  const avatar = isLoggedIn() && state.profil && state.profil.avatar_url
+    ? `<img src="${esc(state.profil.avatar_url)}" alt="" class="barre-nav-avatar">` : `<span class="barre-nav-avatar vide">${isLoggedIn() ? esc(((state.profil && state.profil.pseudo) || "?").charAt(0).toUpperCase()) : "🔑"}</span>`;
   return `<nav class="barre-nav" aria-label="Navigation principale">
     ${bouton("carnet", 'data-main-nav="profil"', ICONE_CARNET, "Carnet")}
-    ${bouton("communaute", 'data-main-nav="communaute"', ICONE_COMMUNAUTE, "Communauté")}
+    ${bouton("communaute", 'data-main-nav="communaute"', ICONE_COMMUNAUTE, "Communauté", pastille(nFil), nFil ? `aria-label="Communauté, ${nFil} nouveauté${nFil > 1 ? "s" : ""}"` : "")}
     ${bouton("recherche", 'id="rechercheGlobaleBtn" aria-label="Chercher un drama, une actrice, une amie"', ICONE_LOUPE, "Chercher")}
-    ${bouton("jeux", 'data-main-nav="jeux"', ICONE_JEUX, "Jeux")}
+    ${bouton("jeux", 'data-main-nav="jeux"', ICONE_JEUX, "Jeux", point(quizAFaire()), quizAFaire() ? 'aria-label="Jeux, quiz du jour à faire"' : "")}
+    ${bouton("moi", 'data-main-nav="moi"', avatar, isLoggedIn() ? "Moi" : "Connexion", point(nNotifs > 0), nNotifs ? `aria-label="Moi, ${nNotifs} notification${nNotifs > 1 ? "s" : ""}"` : "")}
   </nav>`;
 }
 
@@ -1222,6 +1234,7 @@ export function render() {
   const stats = getStats();
   const estCarnet = ["tendances", "liste", "avoir"].includes(state.activeTab);
   if (state.activeTab !== "profil") state.dernierOnglet = state.activeTab;
+  if (state.activeTab === "communaute") marquerFilVu();
   root.innerHTML = `
     <header class="app-header ${estCarnet ? "" : "compact"}">
       <div class="app-header-brand">
@@ -1293,6 +1306,7 @@ export function render() {
     ${renderAjoutRapide()}
     ${renderSignalements()}
     ${renderAvis()}
+    ${renderActionsRapides()}
     ${renderMenuModeration()}
     ${renderPremierPas()}
     ${renderBulleImpression()}
@@ -1396,8 +1410,21 @@ function attachListeners() {
   document.querySelectorAll("[data-main-nav]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const groupe = btn.dataset.mainNav;
-      // Bascule vers le premier onglet du groupe choisi.
-      setState({ activeTab: groupe === "profil" ? "liste" : groupe === "jeux" ? "jeux" : "communaute", trendsNavOpen: false });
+      const cle = groupe === "profil" ? "carnet" : groupe;
+      const premier = groupe === "profil" ? "liste" : groupe === "jeux" ? "jeux" : "communaute";
+      if (groupe === "moi") {
+        if (!isLoggedIn()) { setState({ showAuthModal: true }); return; }
+        if (navGroupe() === "moi") { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+        openProfilPublic(currentUserId());
+        return;
+      }
+      // Onglet déjà actif : un toucher remonte en haut, un deuxième revient au premier sous-onglet.
+      if (navGroupe() === cle) {
+        if (window.scrollY > 40) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+        if (state.activeTab !== premier) setState({ activeTab: premier, trendsNavOpen: false });
+        return;
+      }
+      setState({ activeTab: premier, trendsNavOpen: false });
     });
   });
 
@@ -1880,6 +1907,7 @@ installerHorsLigne();
 installerGlisserPourFermer();
 installerEcransVides();
 installerAvis();
+installerNavPlus();
 memoriserPositions();
 surveillerAvatars();
 initAuth().then(() => loadData()).then(() => { envoyerEnAttente(); actualiserDiffusions(); });
