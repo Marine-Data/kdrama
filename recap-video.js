@@ -1,0 +1,208 @@
+// Récap de l'année en vidéo (format story 9:16, ~12 s) pour Instagram, WhatsApp…
+// La vidéo est dessinée image par image sur un canvas puis enregistrée avec MediaRecorder.
+import { state, fmtNote, showToast } from './main.js';
+import { nomAffiche } from './casting.js';
+
+const W = 1080, H = 1920, FPS = 30, DUREE = 12.5;
+
+function chargerImage(src) {
+  return new Promise((ok) => {
+    if (!src) { ok(null); return; }
+    const im = new Image(); im.crossOrigin = "anonymous";
+    const fin = setTimeout(() => ok(null), 4000);
+    im.onload = () => { clearTimeout(fin); ok(im); }; im.onerror = () => { clearTimeout(fin); ok(null); };
+    im.src = src;
+  });
+}
+// courbes d'animation
+const lim = (x) => Math.max(0, Math.min(1, x));
+const sortie = (x) => 1 - Math.pow(1 - lim(x), 3);
+const ressort = (x) => { x = lim(x); return x === 1 ? 1 : 1 - Math.pow(2, -10 * x) * Math.cos(x * 10.5); };
+const entre = (t, a, d = .6) => sortie((t - a) / d);
+
+function formatVideo() {
+  const types = ["video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+  return types.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || null;
+}
+const webcodecs = () => typeof window.VideoEncoder === "function" && typeof window.VideoFrame === "function";
+export const videoPossible = () => webcodecs() || !!(window.MediaRecorder && HTMLCanvasElement.prototype.captureStream && formatVideo());
+
+export async function creerVideoRecap(b, surProgres = () => {}) {
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const ctx = c.getContext("2d");
+  try { await document.fonts.load("40px 'Press Start 2P'"); await document.fonts.load("800 40px Inter"); } catch (e) { /* police de secours */ }
+  const p0 = b.duos[0];
+  const [affiche, elle, lui] = await Promise.all([chargerImage(b.prefere?.poster_url), chargerImage(p0?.elle.photo), chargerImage(p0?.lui.photo)]);
+  const pseudo = state.profil?.pseudo || "";
+
+  // ---------- éléments ----------
+  const fond = (h, b2) => { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, h); g.addColorStop(1, b2); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
+  const etoiles = (t) => { for (let k = 0; k < 90; k++) { const a = .25 + .75 * Math.abs(Math.sin(t * 1.3 + k)); ctx.fillStyle = `rgba(246,236,211,${(a * .8).toFixed(2)})`; ctx.beginPath(); ctx.arc((k * 197) % W, (k * 113) % 1100 + 30, 1.4 + (k % 3), 0, 7); ctx.fill(); } };
+  const lune = (x, y, r, t) => {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(t * .08); ctx.globalCompositeOperation = "screen";
+    for (let k = 0; k < 28; k++) { ctx.rotate(Math.PI * 2 / 28); const g = ctx.createLinearGradient(0, 0, 0, 900); g.addColorStop(0, "rgba(246,236,211,.16)"); g.addColorStop(1, "rgba(246,236,211,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(6, 0); ctx.lineTo(40, 900); ctx.lineTo(-40, 900); ctx.fill(); }
+    ctx.restore();
+    const h = ctx.createRadialGradient(x, y, r, x, y, r * 4); h.addColorStop(0, "rgba(246,236,211,.25)"); h.addColorStop(1, "rgba(246,236,211,0)"); ctx.fillStyle = h; ctx.beginPath(); ctx.arc(x, y, r * 4, 0, 7); ctx.fill();
+    ctx.fillStyle = "#f6ecd3"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  };
+  // lanterne : corps éclairé + côtes qui défilent (illusion de rotation)
+  const lanterne = (x, y, w, t, alpha = 1) => {
+    const h = w * 1.25; ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y);
+    const halo = ctx.createRadialGradient(0, 0, w * .2, 0, 0, w * 1.6); halo.addColorStop(0, "rgba(255,200,110,.5)"); halo.addColorStop(1, "rgba(255,170,70,0)"); ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, w * 1.6, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, 7); const g = ctx.createRadialGradient(-w * .08, -h * .05, 2, 0, 0, w * .62); g.addColorStop(0, "#fff3d0"); g.addColorStop(.3, "#ffd48a"); g.addColorStop(.65, "#f3a447"); g.addColorStop(.9, "#c9622b"); g.addColorStop(1, "#8e3a1e"); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.clip(); ctx.strokeStyle = "rgba(120,40,18,.5)"; ctx.lineWidth = Math.max(1.5, w / 40);
+    for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2 + t * 1.2; if (Math.cos(a) < 0) continue; const xx = Math.sin(a) * w / 2; ctx.beginPath(); ctx.ellipse(0, 0, Math.abs(xx) + .1, h / 2, 0, xx > 0 ? -Math.PI / 2 : Math.PI / 2, xx > 0 ? Math.PI / 2 : Math.PI * 1.5); ctx.stroke(); }
+    ctx.restore();
+    ctx.fillStyle = "#4a1f18"; ctx.fillRect(-w * .32, -h / 2 - h * .06, w * .64, h * .11); ctx.fillRect(-w * .32, h / 2 - h * .05, w * .64, h * .11);
+    ctx.strokeStyle = "#d9b866"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -h / 2 - h * .06); ctx.lineTo(0, -h / 2 - h * .25); ctx.stroke();
+    ctx.rotate(Math.sin(t * 2) * .06); ctx.fillStyle = "#b8433a"; ctx.beginPath(); ctx.moveTo(-w * .04, h / 2 + h * .06); ctx.lineTo(w * .04, h / 2 + h * .06); ctx.lineTo(w * .07, h / 2 + h * .34); ctx.lineTo(-w * .07, h / 2 + h * .34); ctx.fill();
+    ctx.restore();
+  };
+  const envol = (t, n, graine) => { for (let k = 0; k < n; k++) { const prof = ((k * 37 + graine) % 10) / 10, w = 40 + prof * 90, vit = 90 + prof * 140; const y = H + 200 - ((t * vit + k * 260) % (H + 500)); const x = ((k * 211 + graine * 7) % (W - 120)) + 60 + Math.sin(t + k) * 20; lanterne(x, y, w, t + k, .35 + prof * .65); } };
+  const texte = (t, x, y, police, coul, a = 1, align = "center") => { ctx.save(); ctx.globalAlpha = a; ctx.font = police; ctx.fillStyle = coul; ctx.textAlign = align; ctx.fillText(t, x, y); ctx.restore(); };
+  const etiquette = (t, y, coul, a = 1) => { ctx.save(); ctx.globalAlpha = a; ctx.font = "700 38px Inter, sans-serif"; ctx.fillStyle = coul; ctx.textAlign = "center"; if (ctx.letterSpacing !== undefined) ctx.letterSpacing = "9px"; ctx.fillText(t.toUpperCase(), W / 2, y); ctx.restore(); };
+  // lettres qui se lèvent, en or si demandé
+  const lettres = (txt, y, taille, police, t, debut, or = false, coul = "#f6ecd3") => {
+    ctx.save(); ctx.font = `${police.replace("TAILLE", taille)}`; ctx.textAlign = "left";
+    const largeur = ctx.measureText(txt).width; let x = W / 2 - largeur / 2;
+    const grad = ctx.createLinearGradient(x, 0, x + largeur, 0); const dec = (t * .25) % 1;
+    [["#9c7a2e", 0], ["#e9cf86", .2], ["#fff4cf", .3], ["#d9b866", .42], ["#a8842e", .6], ["#f3dc9a", .78], ["#b08a36", 1]].forEach(([c2, o]) => grad.addColorStop((o + dec) % 1, c2));
+    [...txt].forEach((ch, k) => { const p = entre(t, debut + k * .05, .5); const w = ctx.measureText(ch).width; ctx.save(); ctx.globalAlpha = p; ctx.translate(x, y + (1 - p) * 60); ctx.scale(1, .3 + .7 * p); if (or) { ctx.fillStyle = "rgba(90,60,20,.6)"; ctx.fillText(ch, 3, 4); } ctx.fillStyle = or ? grad : coul; ctx.fillText(ch, 0, 0); ctx.restore(); x += w; });
+    ctx.restore();
+  };
+  const volet = (x, y, w, h, ch, p, coulFond, coulTexte, taille) => {
+    ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.scale(1, Math.max(.02, Math.abs(Math.cos((1 - ressort(p)) * Math.PI / 2)))); ctx.globalAlpha = lim(p * 3);
+    ctx.shadowColor = "rgba(74,46,31,.3)"; ctx.shadowBlur = 30; ctx.shadowOffsetY = 18; ctx.fillStyle = coulFond; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-w / 2, -h / 2, w, h, 14) : ctx.rect(-w / 2, -h / 2, w, h); ctx.fill(); ctx.shadowColor = "transparent";
+    ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.fillRect(-w / 2, -2, w, 4);
+    ctx.font = `${taille}px 'Press Start 2P', monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (let k = 7; k > 0; k--) { ctx.fillStyle = coulTexte === "#c8463b" ? `rgb(${114 + k * 6},${37 + k},${32 + k})` : "#10302a"; ctx.fillText(ch, k * 1.5, k * 1.5 + 6); }
+    ctx.fillStyle = coulTexte; ctx.fillText(ch, 0, 6); ctx.restore();
+  };
+  const medaillon = (cx, cy, r, im, teinte, p) => {
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(Math.max(.02, Math.abs(Math.cos((1 - sortie(p)) * Math.PI))), 1); ctx.globalAlpha = lim(p * 2);
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fillStyle = teinte; ctx.fill(); ctx.save(); ctx.clip();
+    if (im) { const s = Math.max(2 * r / im.width, 2 * r / im.height); ctx.drawImage(im, -im.width * s / 2, -r * 1.15, im.width * s, im.height * s); }
+    ctx.restore();
+    [[r + 6, "#fffaf0", 7], [r + 10, "#c9a24a", 4], [r + 18, "#fffaf0", 9], [r + 23, "#c9a24a", 3]].forEach(([rr, cc, lw]) => { ctx.strokeStyle = cc; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(0, 0, rr, 0, 7); ctx.stroke(); });
+    ctx.restore();
+  };
+  const cachet = (x, y, p) => { if (p <= 0) return; ctx.save(); ctx.translate(x, y); ctx.rotate(-.14); const s = 1 + (1 - ressort(p)) * .8; ctx.scale(s, s); ctx.globalAlpha = lim(p * 3);
+    ctx.fillStyle = "#b8433a"; ctx.fillRect(-100, -100, 200, 200); ctx.strokeStyle = "#fff3e0"; ctx.lineWidth = 5; ctx.strokeRect(-86, -86, 172, 172);
+    ctx.fillStyle = "#fff3e0"; ctx.textAlign = "center"; ctx.font = "24px 'Press Start 2P', monospace"; ctx.fillText("KDRAMA", 0, -30); ctx.fillText("TIC", 0, 8); ctx.font = "32px 'Press Start 2P', monospace"; ctx.fillText(String(b.annee), 0, 60); ctx.restore(); };
+  const feuillesOr = (t) => { for (let k = 0; k < 26; k++) { const y = ((t * (160 + k % 5 * 40) + k * 170) % (H + 100)) - 50, x = (k * 97) % W + Math.sin(t * 2 + k) * 40; ctx.save(); ctx.translate(x, y); ctx.rotate(t * 3 + k); ctx.scale(1, Math.cos(t * 5 + k)); const g = ctx.createLinearGradient(-12, -8, 12, 8); g.addColorStop(0, "#fff4cf"); g.addColorStop(.5, "#d9b866"); g.addColorStop(1, "#9c7a2e"); ctx.fillStyle = g; ctx.fillRect(-12, -8, 24, 16); ctx.restore(); } };
+  const petales = (t) => { for (let k = 0; k < 22; k++) { const prof = (k % 5) / 5, y = ((t * (120 + prof * 160) + k * 140) % (H + 100)) - 50, x = (k * 131) % W - t * 30 * (1 + prof); ctx.save(); ctx.translate((x + W) % W, y); ctx.rotate(t * 2 + k); ctx.scale(1, Math.cos(t * 3 + k)); ctx.globalAlpha = .5 + prof * .5; ctx.fillStyle = "#f2b6c4"; ctx.beginPath(); ctx.ellipse(0, 0, 14 + prof * 14, 9 + prof * 8, 0, 0, 7); ctx.fill(); ctx.restore(); } };
+  const signature = (sombre) => { texte(`${pseudo ? pseudo + " · " : ""}KDRAMAtic · récap ${b.annee}`, 70, H - 90, "600 34px Inter, sans-serif", sombre ? "rgba(246,236,211,.75)" : "rgba(58,42,32,.65)", 1, "left"); };
+
+  // ---------- scènes ----------
+  const scenes = [
+    { d: 2.8, f: (t) => { fond("#121c38", "#2b3f6e"); etoiles(t); lune(820, 420, 60, t); envol(t, 9, 3);
+      etiquette("Mon année", 560, "#c9d3e6", entre(t, .1)); lettres(String(b.annee), 760, 130, "TAILLEpx 'Press Start 2P', monospace", t, .3, true);
+      lettres("en k-dramas", 900, 84, "800 TAILLEpx Inter, sans-serif", t, .7); lanterne(W / 2, 1220 - Math.sin(t * 2) * 14, 190, t); } },
+    { d: 2.6, f: (t) => { fond("#fbeed6", "#e7b082"); feuillesOr(t); etiquette("Mon année en chiffres", 420, "#8a5a3b", entre(t, 0));
+      const nb = String(b.nb).padStart(2, "0"); [...nb].forEach((ch, k) => volet(W / 2 - 250 + k * 270, 560, 230, 310, ch, (t - .15 - k * .15) / .7, "#fbf3e2", "#c8463b", 150));
+      texte(`drama${b.nb > 1 ? "s" : ""} terminé${b.nb > 1 ? "s" : ""}`, W / 2, 1000, "800 70px Inter, sans-serif", "#3a2318", entre(t, .6));
+      const ep = String(Math.round(b.episodes * sortie((t - .8) / 1.2))); [...ep.padStart(String(b.episodes).length, " ")].forEach((ch, k, l) => { if (ch !== " ") volet(W / 2 - l.length * 55 + k * 110, 1110, 96, 130, ch, (t - .8 - k * .08) / .5, "#1f4a41", "#e3f2ee", 52); });
+      texte("épisodes regardés", W / 2, 1320, "600 48px Inter, sans-serif", "#3a2318", entre(t, 1.1)); } },
+    { d: 3, f: (t) => { fond("#fdf1f1", "#f1c3cd"); petales(t); if (!b.prefere) return; etiquette("Mon drama de l'année", 330, "#8a3a52", entre(t, 0));
+      const aw = 560, ah = 790, ang = Math.sin(t * 1.4) * .12, p = sortie(t / .8);
+      ctx.save(); ctx.translate(W / 2, 420 + ah / 2); ctx.globalAlpha = p; ctx.transform(Math.cos(ang), Math.sin(ang) * .15, 0, 1, 0, 0); ctx.scale(.85 + .15 * p, .85 + .15 * p);
+      ctx.shadowColor = "rgba(74,35,51,.35)"; ctx.shadowBlur = 50; ctx.shadowOffsetY = 30; ctx.fillStyle = "#efe2c4"; ctx.fillRect(-aw / 2 - 8, -ah / 2 - 8, aw + 16, ah + 16); ctx.shadowColor = "transparent";
+      if (affiche) { ctx.save(); ctx.beginPath(); ctx.rect(-aw / 2, -ah / 2, aw, ah); ctx.clip(); const s = Math.max(aw / affiche.width, ah / affiche.height); ctx.drawImage(affiche, -affiche.width * s / 2, -affiche.height * s / 2, affiche.width * s, affiche.height * s);
+        const x = -aw + ((t * .45) % 1) * aw * 3; const g = ctx.createLinearGradient(x, -ah / 2, x + 260, ah / 2); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(.5, "rgba(255,255,255,.45)"); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.fillRect(-aw / 2, -ah / 2, aw, ah); ctx.restore(); }
+      else { ctx.fillStyle = "#6b4a3a"; ctx.fillRect(-aw / 2, -ah / 2, aw, ah); }
+      ctx.fillStyle = "#6b4430"; ctx.fillRect(-aw / 2 - 8, -ah / 2 - 26, aw + 16, 20); ctx.fillRect(-aw / 2 - 8, ah / 2 + 6, aw + 16, 20); ctx.restore();
+      lettres(b.prefere.titre, 1400, b.prefere.titre.length > 18 ? 64 : 84, "800 TAILLEpx Inter, sans-serif", t, .6, false, "#4a2333");
+      if (b.prefere.note) { const p = (t - 1.1) / .5; if (p > 0) { ctx.save(); ctx.translate(W / 2 + 270, 1160); ctx.rotate(-.12); const sc = 1 + (1 - ressort(p)) * .8; ctx.scale(sc, sc); ctx.globalAlpha = lim(p * 3);
+        ctx.fillStyle = "#b8433a"; ctx.fillRect(-80, -80, 160, 160); ctx.strokeStyle = "#fff3e0"; ctx.lineWidth = 5; ctx.strokeRect(-68, -68, 136, 136);
+        ctx.fillStyle = "#fff3e0"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "54px 'Press Start 2P', monospace"; ctx.fillText(fmtNote(Number(b.prefere.note)), 0, 6); ctx.restore(); } }
+      if (b.prefere.chef_doeuvre) texte("Un chef-d'œuvre, rien de moins.", W / 2, 1480, "italic 500 46px Inter, sans-serif", "#4a2333", entre(t, 1.4)); } },
+    { d: 2.8, f: (t) => { fond("#fdf1f1", "#f1c3cd"); petales(t * .6); if (!p0) return; etiquette("Mon duo préféré", 480, "#b8433a", entre(t, 0));
+      const aura = ctx.createRadialGradient(W / 2, 760, 20, W / 2, 760, 520); aura.addColorStop(0, `rgba(255,236,200,${(.7 + .2 * Math.sin(t * 3)).toFixed(2)})`); aura.addColorStop(1, "rgba(242,182,196,0)"); ctx.fillStyle = aura; ctx.fillRect(0, 300, W, 900);
+      medaillon(W / 2 - 220, 760, 175, elle, "#f6d5dc", (t - .1) / .9); medaillon(W / 2 + 220, 760, 175, lui, "#cfe8e1", (t - .35) / .9);
+      lettres(`${nomAffiche(p0.elle.nom)} & ${nomAffiche(p0.lui.nom)}`, 1100, 66, "800 TAILLEpx Inter, sans-serif", t, .6, false, "#4a2333");
+      texte(`${p0.titre}${p0.note ? ` · ${fmtNote(Number(p0.note))}` : ""}`, W / 2, 1180, "500 46px Inter, sans-serif", "#6b4a5a", entre(t, 1.3)); } },
+    { d: 1.7, f: (t) => { fond("#121c38", "#2b3f6e"); etoiles(t + 9); lune(820, 420, 60, t + 3); envol(t + 4, 16, 9);
+      lettres("À l'année prochaine", 900, 86, "800 TAILLEpx Inter, sans-serif", t, .05, true); texte(`${b.nb} dramas · ${b.episodes} épisodes`, W / 2, 1010, "600 50px Inter, sans-serif", "#dfe5f1", entre(t, .4)); cachet(W / 2, 1300, (t - .6) / .5); } },
+  ];
+  const total = scenes.reduce((s, x) => s + x.d, 0);
+  const dessiner = (temps) => {
+    let reste = temps, k = 0;
+    while (k < scenes.length - 1 && reste > scenes[k].d) { reste -= scenes[k].d; k++; }
+    ctx.save(); scenes[k].f(reste); ctx.restore();
+    // fondu entre deux scènes
+    const fin = scenes[k].d - reste; if (fin < .25 && k < scenes.length - 1) { ctx.fillStyle = `rgba(255,255,255,${((.25 - fin) / .25 * .55).toFixed(2)})`; ctx.fillRect(0, 0, W, H); }
+    if (reste < .2 && k > 0) { ctx.fillStyle = `rgba(255,255,255,${((.2 - reste) / .2 * .55).toFixed(2)})`; ctx.fillRect(0, 0, W, H); }
+    const v = ctx.createRadialGradient(W / 2, H * .45, W * .55, W / 2, H * .45, H * .75); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.28)"); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+    signature(k === 0 || k === scenes.length - 1);
+  };
+
+  // ---------- encodage ----------
+  const nbImages = Math.ceil((total + .3) * FPS);
+  // 1. WebCodecs : chaque image a son horodatage exact, la vidéo est parfaite même si le téléphone est lent.
+  if (webcodecs()) {
+    const config = { codec: "avc1.640028", width: W, height: H, bitrate: 6_000_000, framerate: FPS };
+    let ok = false;
+    try { ok = (await VideoEncoder.isConfigSupported(config)).supported; } catch (e) { ok = false; }
+    if (ok) {
+      const { Muxer, ArrayBufferTarget } = await import('./vendor/mp4-muxer.mjs');
+      const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: "avc", width: W, height: H }, fastStart: "in-memory" });
+      let erreur = null;
+      const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (e) => { erreur = e; } });
+      enc.configure(config);
+      for (let i = 0; i < nbImages; i++) {
+        dessiner(Math.min(i / FPS, total));
+        const image = new VideoFrame(c, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+        enc.encode(image, { keyFrame: i % (FPS * 2) === 0 });
+        image.close();
+        if (erreur) throw erreur;
+        surProgres(i / nbImages);
+        while (enc.encodeQueueSize > 4) await new Promise((t) => setTimeout(t, 0));
+        if (i % 6 === 0) await new Promise((t) => setTimeout(t, 0));
+      }
+      await enc.flush(); enc.close();
+      muxer.finalize();
+      return { blob: new Blob([muxer.target.buffer], { type: "video/mp4" }), ext: "mp4" };
+    }
+  }
+  // 2. Sinon, MediaRecorder (enregistrement en temps réel).
+  const type = formatVideo();
+  if (!type) throw new Error("format");
+  dessiner(0);
+  const flux = c.captureStream(FPS);
+  const morceaux = [];
+  const rec = new MediaRecorder(flux, { mimeType: type, videoBitsPerSecond: 8_000_000 });
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) morceaux.push(e.data); };
+  const fini = new Promise((ok) => { rec.onstop = ok; });
+  rec.start(250);
+  const debut = performance.now();
+  await new Promise((ok) => {
+    const pas = () => {
+      const t = (performance.now() - debut) / 1000;
+      dessiner(Math.min(t, total));
+      surProgres(Math.min(1, t / total));
+      if (t >= total + .3) ok(); else requestAnimationFrame(pas);
+    };
+    requestAnimationFrame(pas);
+  });
+  rec.stop();
+  await fini;
+  flux.getTracks().forEach((tr) => tr.stop());
+  const mime = type.split(";")[0];
+  return { blob: new Blob(morceaux, { type: mime }), ext: mime.includes("mp4") ? "mp4" : "webm" };
+}
+
+export async function partagerVideoRecap(b) {
+  if (!videoPossible()) { showToast("Ton navigateur ne sait pas créer de vidéo — partage plutôt l'image."); return; }
+  const barre = document.createElement("div");
+  barre.className = "rv-video-attente";
+  barre.innerHTML = `<div><p>🎬 Création de ta vidéo…</p><span><i></i></span><small>Quelques secondes, garde l'appli ouverte.</small></div>`;
+  document.body.appendChild(barre);
+  try {
+    const { blob, ext } = await creerVideoRecap(b, (p) => { const i = barre.querySelector("i"); if (i) i.style.width = `${Math.round(p * 100)}%`; });
+    const f = new File([blob], `mon-annee-kdrama-${b.annee}.${ext}`, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: `Mon année ${b.annee} en k-dramas` });
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); showToast("Vidéo enregistrée 📥 — ajoute-la à ta story Instagram"); }
+  } catch (e) {
+    if (e && e.name !== "AbortError") { console.error(e); showToast("Impossible de créer la vidéo."); }
+  } finally { barre.remove(); }
+}

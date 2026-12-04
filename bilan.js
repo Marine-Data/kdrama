@@ -234,7 +234,7 @@ export function renderBilan() {
   } else if (e.type === "fin") {
     milieu = `<div class="rv-voile-bloc"><h2 class="bilan-titre rv-cin rv-or">${lettres(e.titre)}</h2><p ${ent("bilan-texte")}>${esc(e.texte)}</p></div>${CACHET(b.annee)}`;
   }
-  const bouton = e.fin ? `<button class="primary-btn bilan-partager" data-bilan-partager="1">Partager mon récap</button>` : `<button class="bilan-partager-petit" data-bilan-partager="1">Partager cet écran</button>`;
+  const bouton = e.fin ? `<span class="rv-fin-boutons"><button class="primary-btn bilan-partager" data-bilan-video="1">🎬 Partager en vidéo</button><button class="bilan-partager-petit" data-bilan-partager="1">Partager en image</button></span>` : `<button class="bilan-partager-petit" data-bilan-partager="1">Partager cet écran</button>`;
   let decor = "";
   if (e.fond === "nuit") decor = DECORS.nuit() + RAYONS + bokeh(e.type === "fin" ? 10 : 9, e.type === "fin" ? 77 : 11) + envol(e.type === "fin" ? 16 : 5, e.type === "fin" ? 7 : 1);
   else if (e.fond === "prunier") decor = `<img class="rc-bas rc-branche ${e.type === "duos" ? "droite" : ""}" src="images/${e.type === "duos" ? "recap-prunier-2" : "recap-prunier"}.svg" alt="">${petales(e.type === "duos" ? 7 : 12)}${e.type === "drama" ? `<span class="rv-bokeh-rose">${bokeh(7, 41)}</span>` : ""}`;
@@ -393,6 +393,7 @@ export function installerBilan() {
     if (!state.bilan) return;
     if (e.target.closest("[data-bilan-fermer]")) { setState({ bilan: null }); return; }
     if (e.target.closest("[data-bilan-partager]")) { partager(); return; }
+    if (e.target.closest("[data-bilan-video]")) { const b = calculerBilan(state.bilan.annee); if (b) import('./recap-video.js').then((m) => m.partagerVideoRecap(b)); return; }
     const aller = e.target.closest("[data-bilan-aller]");
     if (aller) {
       if (navigator.vibrate) { try { navigator.vibrate(8); } catch (err) { /* rien */ } }
