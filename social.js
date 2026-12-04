@@ -1,5 +1,6 @@
 import { boutonAvisHtml, boutonAvisRecusHtml } from './avis.js';
 import { reglageSoirHtml } from './carnet-plus.js';
+import { banniereBilanHtml } from './bilan.js';
 import { avatarMedaillonHtml, miniRouleauHtml, PRUNIER_SVG, LUMIERE_SOIR_SVG } from './casting.js';
 // ============================================================
 // MODULE COMMUNAUTÉ — extrait de index.html (Kdramatrics)
@@ -1652,6 +1653,7 @@ export function renderProfilPublicView() {
 
   return `<div class="trends-wrap">
     ${state.profilRetourTab ? `<button class="text-btn" id="profilRetourBtn" style="margin-bottom:10px; font-weight:600;">← Retour</button>` : ""}
+    ${isMe ? banniereBilanHtml() : ""}
     <section class="tr-section">
       <div class="profil-header-card avec-lumiere">
         <div class="profil-lumiere">${LUMIERE_SOIR_SVG}</div>

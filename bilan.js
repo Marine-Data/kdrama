@@ -159,6 +159,30 @@ export function banniereBilanHtml() {
 }
 // Les animations d'entrée ne se jouent qu'à l'arrivée sur un écran, pas à chaque nouveau rendu de l'appli.
 let dernierEcran = null;
+// Une fois par an, à l'ouverture : « Ton récap est prêt ».
+const cleInvitation = (a) => `kdrama_recap_propose_${a}`;
+export function renderInvitationBilan() {
+  if (state.bilan || !state.invitationBilan) return "";
+  const a = state.invitationBilan;
+  return `<div class="modal-overlay rv-invit-fond" data-bilan-invit-fermer="1">
+    <div class="modal-sheet rv-invit" role="dialog" aria-label="Ton récap ${a} est prêt">
+      <div class="rv-invit-scene" aria-hidden="true">${RAYONS}${lanterne3d(64, 9)}</div>
+      <p class="rv-invit-sur">Ton récap est prêt</p>
+      <h2 class="rv-invit-titre rv-or">${lettres(`Ton année ${a}`)}</h2>
+      <p class="rv-invit-texte">Tes dramas, tes visages, tes duos et ton âme sœur de dramas, en lanternes et en relief.</p>
+      <button class="primary-btn" data-bilan-ouvrir="1">🏮 Voir mon récap</button>
+      <button class="text-btn" data-bilan-invit-fermer="1">Plus tard</button>
+    </div></div>`;
+}
+export function proposerBilan() {
+  const a = anneeDuBilan();
+  if (!a || !isLoggedIn() || state.bilan) return;
+  try { if (localStorage.getItem(cleInvitation(a))) return; } catch (e) { return; }
+  if (!calculerBilan(a)) return;
+  setState({ invitationBilan: a });
+}
+const vuInvitation = () => { try { localStorage.setItem(cleInvitation(state.invitationBilan || anneeDuBilan()), "1"); } catch (e) { /* rien */ } };
+
 export function renderBilan() {
   const r = state.bilan;
   if (!r) { dernierEcran = null; return ""; }
@@ -363,7 +387,9 @@ let installe = false;
 export function installerBilan() {
   if (installe) return; installe = true;
   document.addEventListener("click", (e) => {
-    if (e.target.closest("[data-bilan-ouvrir]")) { setState({ bilan: { annee: anneeDuBilan(), i: 0 } }); return; }
+    if (e.target.closest("[data-bilan-ouvrir]")) { vuInvitation(); setState({ bilan: { annee: anneeDuBilan(), i: 0 }, invitationBilan: null }); return; }
+    const fermerInvit = e.target.closest("[data-bilan-invit-fermer]");
+    if (fermerInvit && state.invitationBilan && (!fermerInvit.classList.contains("modal-overlay") || e.target === fermerInvit)) { vuInvitation(); setState({ invitationBilan: null }); return; }
     if (!state.bilan) return;
     if (e.target.closest("[data-bilan-fermer]")) { setState({ bilan: null }); return; }
     if (e.target.closest("[data-bilan-partager]")) { partager(); return; }

@@ -14,7 +14,7 @@ import { installerEcransVides } from './ambiances.js';
 import { renderAvis, installerAvis } from './avis.js';
 import { installerNavPlus, renderActionsRapides, nouveautesFil, quizAFaire, marquerFilVu } from './nav-plus.js';
 import { installerCarnetPlus, renderImport } from './carnet-plus.js';
-import { installerBilan, renderBilan } from './bilan.js';
+import { installerBilan, renderBilan, renderInvitationBilan, proposerBilan } from './bilan.js';
 import { suivreNavigation, installerNavigation, installerGlisserPourFermer, memoriserPositions, positionOnglet } from './navigation.js';
 import { renderRechercheGlobale, attachRechercheGlobaleListeners } from './recherche.js';
 import { renderChoixCasting, attachChoixCastingListeners, ouvrirChoixCasting, nomAffiche } from './casting.js';
@@ -434,6 +434,7 @@ export async function loadData() {
   state.chargementSocial = false;
   render();
   import('./catalogue.js').then((m) => m.corrigerAffichesFr()).then((change) => { if (change) render(); }).catch(() => {});
+  setTimeout(proposerBilan, 1200);
 }
 
 // ---- couche personnelle : visionnages (Modèle B) ----
@@ -1312,6 +1313,7 @@ export function render() {
     ${renderActionsRapides()}
     ${renderImport()}
     ${renderBilan()}
+    ${renderInvitationBilan()}
     ${renderMenuModeration()}
     ${renderPremierPas()}
     ${renderBulleImpression()}
