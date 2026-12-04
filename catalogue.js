@@ -387,7 +387,7 @@ export async function rechercherSurTmdb(titre) {
 
   setState({ tmdbSearchLoading: true });
   try {
-    const url = `https://api.themoviedb.org/3/search/tv?api_key=${apiKey}&query=${encodeURIComponent(titre.trim())}&language=fr-FR`;
+    const url = `https://api.themoviedb.org/3/search/tv?api_key=${apiKey}&query=${encodeURIComponent(titre.trim())}&language=en-US`;
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
@@ -408,7 +408,7 @@ export async function rechercherSurTmdb(titre) {
 export async function chargerDetailsTmdb(tvId) {
   const apiKey = getTmdbApiKey();
   try {
-    const url = `https://api.themoviedb.org/3/tv/${tvId}?api_key=${apiKey}&language=fr-FR&append_to_response=aggregate_credits`;
+    const url = `https://api.themoviedb.org/3/tv/${tvId}?api_key=${apiKey}&language=en-US&append_to_response=aggregate_credits`;
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
@@ -487,7 +487,7 @@ export async function importerCatalogueTmdb(nombrePages) {
   try {
     let tousLesResultats = [];
     for (let page = 1; page <= nombrePages; page++) {
-      const url = `https://api.themoviedb.org/3/discover/tv?api_key=${apiKey}&language=fr-FR&sort_by=popularity.desc&with_origin_country=KR&with_original_language=ko&page=${page}`;
+      const url = `https://api.themoviedb.org/3/discover/tv?api_key=${apiKey}&language=en-US&sort_by=popularity.desc&with_origin_country=KR&with_original_language=ko&page=${page}`;
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();

@@ -232,7 +232,7 @@ function resultatsHtml(q) {
     const liste = (state.entries || []).filter(passeFiltres).sort((a, b) => (b.annee || 0) - (a.annee || 0));
     return bloc(`Dramas · ${liste.length}`, "dramas", liste.map(ligneDrama), 12) || `<p class="tr-note">Aucun drama avec ces filtres.</p>`;
   }
-  const dramas = (state.entries || []).map((d) => ({ d, s: Math.max(score(q, d.titre), score(q, d.titre_kr)) }))
+  const dramas = (state.entries || []).map((d) => ({ d, s: Math.max(score(q, d.titre), score(q, d.titre_kr), score(q, d.titre_fr)) }))
     .filter((x) => x.s > 0 && passeFiltres(x.d)).sort((a, b) => b.s - a.s || (b.d.annee || 0) - (a.d.annee || 0)).map((x) => x.d);
   const personnes = filtresActifs() ? [] : personnesUniques().map((p) => ({ p, s: Math.max(score(q, p.nom), score(q, nomAffiche(p.nom))) }))
     .filter((x) => x.s > 0).sort((a, b) => b.s - a.s || ((a.p.role === "acteur" || a.p.role === "actrice") ? -1 : 1)).map((x) => x.p);
