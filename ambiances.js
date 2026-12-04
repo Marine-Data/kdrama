@@ -17,6 +17,7 @@ export function montagnesHtml(salut) {
       <g class="amb-m-lanternes" opacity="0"><path d="M60 96 h8 l2 10 h-12 z M250 88 h7 l2 9 h-11 z" fill="#f0a840"/><circle cx="64" cy="101" r="9" fill="#f6c45c" opacity=".25"/><circle cx="254" cy="93" r="8" fill="#f6c45c" opacity=".25"/></g>
       <path class="amb-m-oiseaux" d="M200 30 l7 -3 l7 3 M226 22 l6 -3 l6 3" stroke="#3d4a57" stroke-width="1.4" fill="none"/>
     </svg>
+    <img class="amb-nuit-img" src="images/nuit-montagnes.svg" alt="" aria-hidden="true">
     ${salut ? `<p class="amb-montagnes-salut">${esc(salut)}</p>` : ""}
   </div>`;
 }

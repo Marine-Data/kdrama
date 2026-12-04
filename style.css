@@ -1977,3 +1977,75 @@ html.mode-soir .rg-statut.avoir { background: var(--gold-soft); color: var(--ink
 html.mode-soir .quiz-bonus { background: var(--celadon-soft); color: var(--ink); }
 /* Illustrations de jour : on les passe au clair de lune */
 html.mode-soir .empty-state::before, html.mode-soir .auth-scene { filter: brightness(.6) saturate(.8) hue-rotate(-8deg) contrast(1.05); }
+
+/* =====================================================================
+   Mode soir — « la nuit aux lanternes » (direction validée sur le canevas)
+   ===================================================================== */
+html.mode-soir {
+  --ink: #f3ead6; --ink-soft: #b5bfd8; --ink-faint: #8f9ab8; --paper: #0e1830; --paper-raised: #1a2644; --paper-sunken: #121c37;
+  --line: #2c3b62; --seal-soft: #3a2340; --celadon-soft: #183539; --gold-soft: #2a2232; --blue-deep: #a9c1ec; --pink-deep: #f08aa6;
+  --nuit-or: #d9b866; --nuit-orf: rgba(217,184,102,.28);
+  --nuit-fibres: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .3' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .75 0 0 0 0 .8 0 0 0 0 .95 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)'/%3E%3C/svg%3E");
+  --nuit-coin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M.5 15.5 V.5 H15.5' fill='none' stroke='%23d9b866' stroke-width='.9' opacity='.8'/%3E%3Cpath d='M3 15.5 V3 H15.5' fill='none' stroke='%23b8433a' stroke-width='.7' opacity='.8'/%3E%3Ccircle cx='3.2' cy='3.2' r='1.6' fill='%23d9b866'/%3E%3Cpath d='M6 3 h4 M3 6 v4' stroke='%2386cdbb' stroke-width='.8' opacity='.8'/%3E%3C/svg%3E");
+  --nuit-coin-hd: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg transform='matrix(-1 0 0 1 16 0)'%3E%3Cpath d='M.5 15.5 V.5 H15.5' fill='none' stroke='%23d9b866' stroke-width='.9' opacity='.8'/%3E%3Cpath d='M3 15.5 V3 H15.5' fill='none' stroke='%23b8433a' stroke-width='.7' opacity='.8'/%3E%3Ccircle cx='3.2' cy='3.2' r='1.6' fill='%23d9b866'/%3E%3Cpath d='M6 3 h4 M3 6 v4' stroke='%2386cdbb' stroke-width='.8' opacity='.8'/%3E%3C/g%3E%3C/svg%3E");
+  --nuit-coin-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg transform='matrix(1 0 0 -1 0 16)'%3E%3Cpath d='M.5 15.5 V.5 H15.5' fill='none' stroke='%23d9b866' stroke-width='.9' opacity='.8'/%3E%3Cpath d='M3 15.5 V3 H15.5' fill='none' stroke='%23b8433a' stroke-width='.7' opacity='.8'/%3E%3Ccircle cx='3.2' cy='3.2' r='1.6' fill='%23d9b866'/%3E%3Cpath d='M6 3 h4 M3 6 v4' stroke='%2386cdbb' stroke-width='.8' opacity='.8'/%3E%3C/g%3E%3C/svg%3E");
+  --nuit-coin-bd: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg transform='matrix(-1 0 0 -1 16 16)'%3E%3Cpath d='M.5 15.5 V.5 H15.5' fill='none' stroke='%23d9b866' stroke-width='.9' opacity='.8'/%3E%3Cpath d='M3 15.5 V3 H15.5' fill='none' stroke='%23b8433a' stroke-width='.7' opacity='.8'/%3E%3Ccircle cx='3.2' cy='3.2' r='1.6' fill='%23d9b866'/%3E%3Cpath d='M6 3 h4 M3 6 v4' stroke='%2386cdbb' stroke-width='.8' opacity='.8'/%3E%3C/g%3E%3C/svg%3E");
+  --nuit-dancheong: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='4'%3E%3Crect width='24' height='4' fill='%23173037'/%3E%3Crect width='24' height='.8' fill='%23d9b866' opacity='.7'/%3E%3Cpath d='M2 2.4 h6' stroke='%23b8433a' stroke-width='1.2'/%3E%3Ccircle cx='12' cy='2.4' r='1.1' fill='%23f08aa6'/%3E%3Cpath d='M16 2.4 h6' stroke='%2386cdbb' stroke-width='1.2'/%3E%3C/svg%3E");
+  --nuit-nuages: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='70'%3E%3Cg fill='none' stroke='%23a9c1ec' stroke-width='1' opacity='.09'%3E%3Cpath d='M8 50 c0 -10 12 -14 18 -6 c2 -12 20 -12 22 0 c6 -6 16 -2 14 6 c-4 4 -10 2 -10 -2 M26 44 c4 -4 10 -2 10 2'/%3E%3Cpath d='M70 22 c0 -8 10 -11 14 -5 c2 -9 16 -9 17 0 c5 -4 12 -1 11 5 c-3 3 -8 2 -8 -2'/%3E%3C/g%3E%3C/svg%3E");
+  --nuit-losange: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M4 0 L8 4 L4 8 L0 4 Z' fill='%23d9b866'/%3E%3Cpath d='M4 2 L6 4 L4 6 L2 4 Z' fill='%230e1830'/%3E%3C/svg%3E");
+  background: #0e1830;
+}
+html.mode-soir body { background: radial-gradient(110% 50% at 85% -8%, rgba(246,196,92,.10), transparent 60%), radial-gradient(80% 40% at 0% 100%, rgba(169,193,236,.06), transparent 70%), linear-gradient(180deg, #0e1830, #121d39) fixed; }
+/* en-tête : nuages en filigrane, titre au clair de lune, frise dancheong */
+html.mode-soir .app-header { position: sticky; background: var(--nuit-nuages), radial-gradient(circle at 50% 0%, rgba(246,196,92,.10), transparent 60%), #0f1a33; border-bottom: 0; }
+html.mode-soir .app-header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 4px; background: var(--nuit-dancheong); opacity: .85; pointer-events: none; }
+html.mode-soir .app-header h1 { color: #a9c1ec; text-shadow: 0 0 12px rgba(169,193,236,.35); }
+html.mode-soir .app-header h1::after { content: ""; display: inline-block; width: 9px; height: 9px; margin-left: 6px; vertical-align: 1px; opacity: .85;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -5 10 10'%3E%3Cpath d='M0 -4 a4 4 0 1 0 3 6.8 a3.2 3.2 0 1 1 -3 -6.8z' fill='%23d9b866'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* cartes : papier hanji de nuit, filet d'or intérieur, coins dancheong */
+html.mode-soir .tr-section, html.mode-soir .profil-header-card, html.mode-soir .jeu-card, html.mode-soir .tp-papier {
+  background: var(--nuit-coin) left 3px top 3px / 16px no-repeat, var(--nuit-coin-hd) right 3px top 3px / 16px no-repeat, var(--nuit-coin-bg) left 3px bottom 3px / 16px no-repeat, var(--nuit-coin-bd) right 3px bottom 3px / 16px no-repeat,
+    var(--nuit-fibres), linear-gradient(180deg, #1a2644, #151f3a) !important;
+  border: 1px solid var(--line) !important; border-radius: 3px !important;
+  box-shadow: inset 0 0 0 4px rgba(14,24,48,.6), inset 0 0 0 5px var(--nuit-orf), 3px 3px 0 #0a1124 !important; }
+/* titres de section : losange d'or, filet, sous-titre coréen */
+html.mode-soir .profil-mini-titre { display: flex; align-items: center; gap: 8px; font-family: 'Press Start 2P', monospace; font-size: 9px; font-weight: 400; letter-spacing: .08em; color: #a9c1ec; text-transform: uppercase; }
+html.mode-soir .profil-mini-titre::before { content: ""; flex: 0 0 8px; height: 8px; background: var(--nuit-losange) center / contain no-repeat; }
+html.mode-soir .profil-mini-titre::after { content: attr(data-ko); flex: 1; min-width: 40px; text-align: right; font-family: 'Inter', sans-serif; font-size: 10px; letter-spacing: .2em; color: rgba(240,138,166,.6);
+  background: linear-gradient(90deg, var(--nuit-orf), transparent) left center / calc(100% - 4.5em) 1px no-repeat; }
+/* barre du bas */
+html.mode-soir .barre-nav { background: linear-gradient(180deg, #111b35, #0c1529) !important; border-top: 1px solid var(--line); box-shadow: 0 -1px 0 var(--nuit-orf); }
+html.mode-soir .barre-nav-btn { color: #8f9ab8; }
+html.mode-soir .barre-nav-btn.active { color: #a9c1ec; background: none; position: relative; }
+html.mode-soir .barre-nav-btn.active::before { content: ""; position: absolute; top: 3px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--nuit-or); box-shadow: 0 0 8px #f0a840; }
+/* boutons */
+html.mode-soir .primary-btn { background: linear-gradient(180deg, #f39ab3, #e07a96) !important; color: #fff !important; box-shadow: 3px 3px 0 #9e3a45, inset 0 1px 0 rgba(255,255,255,.35), 0 0 24px rgba(240,138,166,.18) !important; border: 0 !important; }
+html.mode-soir .tab-btn.active, html.mode-soir .subnav button.active, html.mode-soir .profil-segment button.active, html.mode-soir .subnav.profil-onglets button.active {
+  background: linear-gradient(180deg, #bcd0f2, #9fb8e6) !important; color: #0f1830 !important; border-color: #c9d8f5 !important; box-shadow: 3px 3px 0 var(--pink-deep), inset 0 1px 0 rgba(255,255,255,.5) !important; }
+/* médaillons et avatars : fin double cercle doré */
+html.mode-soir .profil-medaillon, html.mode-soir .tr-medaillon, html.mode-soir .fil-medaillon, html.mode-soir .quiz-medaillon, html.mode-soir .cf-principal-photo, html.mode-soir .header-avatar {
+  box-shadow: 0 0 0 1.5px #0e1830, 0 0 0 2.6px var(--nuit-or), 0 0 0 5px #0e1830, 0 0 0 5.6px rgba(217,184,102,.45), 0 8px 18px rgba(0,0,0,.45) !important; }
+/* illustrations redessinées pour la nuit */
+.amb-nuit-img, .vd-aube-nuit { display: none; }
+.amb-montagnes { position: relative; }
+html.mode-soir .amb-montagnes > svg { display: none; }
+html.mode-soir .amb-nuit-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+html.mode-soir .amb-montagnes { border: 0; border-radius: 12px; box-shadow: 0 0 0 1px var(--line), 0 0 0 4px #0e1830, 0 0 0 4.6px var(--nuit-orf), 0 14px 30px rgba(0,0,0,.45); }
+html.mode-soir .amb-montagnes-salut { color: #f6ecd3; text-shadow: 0 2px 10px rgba(0,0,0,.6); }
+html.mode-soir .vd-aube { display: none; }
+html.mode-soir .vd-aube-nuit { display: block; width: calc(100% + 8px); margin: -14px -4px 0; height: auto; aspect-ratio: 330 / 160; object-fit: cover; }
+html.mode-soir .vd-col { display: none; }
+html.mode-soir .empty-state.scene-roseaux::before { background-image: url('images/nuit-ombrelle.svg') !important; background-size: cover !important; aspect-ratio: 354 / 310; filter: none; border-radius: 12px; box-shadow: 0 0 0 1px var(--line), 0 0 0 4px #0e1830, 0 0 0 4.6px var(--nuit-orf), 0 16px 34px rgba(0,0,0,.5); }
+html.mode-soir .empty-state.scene-montagnes::before { background-image: url('images/nuit-montagnes.svg') !important; background-size: cover !important; filter: none; }
+html.mode-soir svg.lumiere-soir { opacity: 0; }
+html.mode-soir :has(> svg.lumiere-soir) { background: url('images/nuit-bandeau.svg') center top / cover no-repeat; }
+/* fiche drama : nœud maedeup suspendu à la poignée */
+html.mode-soir #dramaModalSheet { background: var(--nuit-fibres), linear-gradient(180deg, #1b2747, #131d38) !important; box-shadow: 0 -1px 0 var(--line), 0 -1px 0 1px rgba(217,184,102,.15) !important; }
+html.mode-soir #dramaModalSheet .modal-handle { position: relative; overflow: visible; }
+html.mode-soir #dramaModalSheet .modal-handle::after { content: ""; position: absolute; right: -150px; top: -2px; width: 18px; height: 44px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 80'%3E%3Cpath d='M17 0 v8' stroke='%23d9b866' stroke-width='1.4'/%3E%3Cg fill='none' stroke='%23b8433a' stroke-width='2.4'%3E%3Cpath d='M17 10 c-10 -2 -14 8 -6 11 c-9 3 -6 14 3 10 c2 -1 3 -2 3 -2 c0 0 1 1 3 2 c9 4 12 -7 3 -10 c8 -3 4 -13 -6 -11 z'/%3E%3Ccircle cx='17' cy='21' r='3.2' fill='%23d9b866' stroke='%23b8433a'/%3E%3C/g%3E%3Cpath d='M17 33 v6' stroke='%23b8433a' stroke-width='2'/%3E%3Crect x='13' y='39' width='8' height='5' rx='1.5' fill='%23d9b866'/%3E%3Cpath d='M13 44 h8 l3 30 h-14 z' fill='%23b8433a'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform-origin: 50% 0; animation: rc-balance 3s ease-in-out infinite; }
+/* le récap du mois : petite lettre scellée */
+html.mode-soir .recap-ouvrir { gap: 10px; font-size: 9.5px; color: #a9c1ec !important; }
+html.mode-soir .recap-ouvrir::before { content: ""; width: 30px; height: 22px; flex: 0 0 auto;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 22'%3E%3Crect x='1' y='1' width='28' height='20' rx='1.5' fill='%23efe3c6'/%3E%3Cpath d='M1 2 L15 12 L29 2' fill='none' stroke='%23b9a37a' stroke-width='1'/%3E%3Ccircle cx='15' cy='12' r='4' fill='%23b8433a'/%3E%3C/svg%3E") center / contain no-repeat; }

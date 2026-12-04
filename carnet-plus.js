@@ -229,6 +229,11 @@ async function validerImport() {
 }
 
 // ================= 5. Mode soir =================
+const SOUS_TITRES_KO = {
+  "tes visages": "얼굴", "ton résumé": "요약", "ton année en saisons": "사계절", "face à une amie": "친구와", "tout explorer": "탐험",
+  "tes coups de cœur": "최애", "ses coups de cœur": "최애", "ton dernier drama": "최근", "son dernier drama": "최근", "vous deux": "우리 둘",
+  "aujourd'hui": "오늘", "casting": "출연", "tes amies": "친구", "à regarder": "다음", "tes goûts": "취향", "humeurs": "기분",
+};
 const CLE_SOIR = "kdrama_mode_soir"; // "auto" | "toujours" | "jamais"
 export const reglageSoir = () => { try { return localStorage.getItem(CLE_SOIR) || "auto"; } catch (e) { return "auto"; } };
 export function appliquerModeSoir() {
@@ -252,6 +257,15 @@ export function installerCarnetPlus() {
   if (installe) return; installe = true;
   appliquerModeSoir();
   setInterval(appliquerModeSoir, 5 * 60 * 1000);
+  // La nuit, chaque titre de section porte un petit sous-titre coréen.
+  const etiqueter = () => {
+    document.querySelectorAll(".profil-mini-titre:not([data-ko])").forEach((t) => {
+      const k = Object.keys(SOUS_TITRES_KO).find((c) => t.textContent.trim().toLowerCase().startsWith(c));
+      t.dataset.ko = k ? SOUS_TITRES_KO[k] : "";
+    });
+  };
+  etiqueter();
+  new MutationObserver(etiqueter).observe(document.getElementById("app") || document.body, { childList: true, subtree: true });
   window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", appliquerModeSoir);
 
   // Fleurs : glisser ou toucher

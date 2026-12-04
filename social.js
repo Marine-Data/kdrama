@@ -1810,7 +1810,7 @@ function vousDeuxHtml(profil, sesVus, sesAVoir) {
   if (v.communs === 0) {
     return `<section class="tr-section profil-vous-deux vd-vide">
     ${entete}
-    <img class="vd-aube" src="./images/aube-mer.svg" alt="" aria-hidden="true">
+    <img class="vd-aube" src="./images/aube-mer.svg" alt="" aria-hidden="true"><img class="vd-aube-nuit" src="./images/nuit-mer.svg" alt="" aria-hidden="true">
     <div class="vd-vide-texte">
       <p class="vd-vide-titre">Pas encore de drama en commun.</p>
       <p>Le premier que vous regarderez toutes les deux apparaîtra ici, et vous pourrez en parler.</p>
