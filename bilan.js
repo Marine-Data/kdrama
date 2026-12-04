@@ -30,7 +30,8 @@ export function calculerBilan(annee) {
   };
   const parMois = Array.from({ length: 12 }, () => 0);
   vus.forEach((e) => { parMois[new Date(e.date_visionnage).getMonth()] += 1; });
-  const moisRecord = parMois.indexOf(Math.max(...parMois));
+  // À égalité, le mois le plus récent.
+  const moisRecord = parMois.lastIndexOf(Math.max(...parMois));
   const saison = SAISONS.map(([nom, mois]) => [nom, mois.reduce((s, m) => s + parMois[m], 0)]).sort((a, b) => b[1] - a[1])[0];
   const humeurs = new Map();
   vus.forEach((e) => (e.humeurs || []).forEach((h) => humeurs.set(h, (humeurs.get(h) || 0) + 1)));
@@ -53,7 +54,8 @@ function ecrans(b) {
   e.push({ fond: "nuit", sur: `Ton année ${b.annee}`, titre: "en k-dramas", texte: "Allume les lanternes : voici ce que tu as vécu cette année." });
   e.push({ fond: "couchant", grand: String(b.nb), titre: `drama${b.nb > 1 ? "s" : ""} terminé${b.nb > 1 ? "s" : ""}`, texte: b.heures ? `${b.heures} heures, ${b.episodes} épisodes. De quoi faire le tour de Séoul à pied… plusieurs fois.` : `${b.episodes} épisodes au total.` });
   if (b.prefere) e.push({ fond: "papier", sur: "Ton drama de l'année", titre: b.prefere.titre, image: b.prefere.poster_url, sceau: b.prefere.note ? fmtNote(Number(b.prefere.note)) : null, texte: b.prefere.chef_doeuvre ? "Un chef-d'œuvre, rien de moins." : "" });
-  if (b.actrice || b.acteur) e.push({ fond: "rose", sur: "Les visages de ton année", duo: [b.actrice, b.acteur].filter(Boolean) });
+  // Les visages : seulement s'ils reviennent dans au moins deux dramas de l'année.
+  if ((b.actrice && b.actrice.n >= 2) || (b.acteur && b.acteur.n >= 2)) e.push({ fond: "rose", sur: "Les visages de ton année", duo: [b.actrice, b.acteur].filter((x) => x && x.n >= 2) });
   e.push({ fond: b.saison[0] === "hiver" ? "neige" : b.saison[0] === "printemps" ? "rose" : b.saison[0] === "été" ? "pluie" : "couchant", sur: "Ta saison", titre: `Ton ${b.saison[0]}`, texte: `${b.saison[1]} drama${b.saison[1] > 1 ? "s" : ""} ${b.saison[0] === "printemps" ? "au" : "en"} ${b.saison[0]}. Ton mois record : ${MOIS[b.moisRecord]}, avec ${b.nbMois} drama${b.nbMois > 1 ? "s" : ""}.` });
   if (b.humeur || b.mots) e.push({ fond: "papier", sur: "Ton cœur", titre: b.humeur ? `« ${b.humeur[0]} »` : `${b.mots} impression${b.mots > 1 ? "s" : ""}`, texte: [b.humeur ? `C'est l'humeur que tu as le plus choisie (${b.humeur[1]} fois).` : null, b.mots ? `Tu as écrit ${b.mots} impression${b.mots > 1 ? "s" : ""} pendant tes épisodes.` : null].filter(Boolean).join(" ") });
   if (b.ame) e.push({ fond: "nuit", sur: "Ton âme sœur de dramas", titre: b.ame.pseudo, grandPetit: `${b.ame.accord} %`, texte: `d'accord sur ${b.ame.n} dramas que vous avez notés toutes les deux.` });
