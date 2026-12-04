@@ -64,7 +64,7 @@ function queRegarderHtml(trends) {
       ${c.envie ? `<span class="tp-badge">dans ta liste</span>` : ""}
     </div>`;
   };
-  return `<section class="tr-section tp-suite tp-papier">
+  return `<section id="tp-suite" class="tr-section tp-suite tp-papier">
     <span class="tp-branche" aria-hidden="true"></span>
     <p class="profil-mini-titre">Que regarder ensuite ?</p>
     <p class="tp-parce-que">${parceQue}</p>
@@ -112,7 +112,7 @@ export function evolutionGouts(entries, maintenant = new Date()) {
 function evolutionHtml(entries) {
   const p = evolutionGouts(entries);
   if (!p.length) return "";
-  return `<section class="tr-section tp-evolution">
+  return `<section id="tp-evolution" class="tr-section tp-evolution">
     <p class="profil-mini-titre">Tes goûts évoluent</p>
     ${p.map((t) => `<p class="tp-evolution-ligne">${esc(t)}</p>`).join("")}
   </section>`;
@@ -144,7 +144,7 @@ function anneeSaisonsHtml(entries) {
   }).join("");
   const detail = ouvert !== null && parMois[ouvert].length ? `<div class="saison-detail"><p class="saison-detail-titre">${MOIS[ouvert]} ${annee}</p>${parMois[ouvert]
     .map((e) => `<p class="saison-detail-ligne" data-drama-titre="${esc(e.titre)}"><span>${esc(e.titre)}</span><b>${num(e.note) !== null ? esc(fmtNote(num(e.note))) : "vu"}</b></p>`).join("")}</div>` : "";
-  return `<section class="tr-section tp-saisons">
+  return `<section id="tp-saisons" class="tr-section tp-saisons">
     <div class="saisons-entete">
       <p class="profil-mini-titre">Ton année en saisons</p>
       ${annees.length > 1 ? `<div class="saisons-annees">${annees.map((a) => `<button type="button" class="${a === annee ? "active" : ""}" data-saisons-annee="${a}">${a}</button>`).join("")}</div>` : ""}
@@ -204,7 +204,7 @@ function faceAmieHtml(entries) {
     ? Math.abs(c.moi - c.elle) < 0.3 ? "Vous notez pareil." : c.moi < c.elle ? "Tu es la plus sévère des deux." : `${esc(choisie.pseudo)} est la plus sévère des deux.` : "";
   const formats = c && c.mesEp && c.sesEp
     ? Math.abs(c.mesEp - c.sesEp) < 3 ? "Vous aimez les mêmes longueurs de dramas." : c.mesEp < c.sesEp ? `${esc(choisie.pseudo)} préfère les dramas plus longs (${Math.round(c.sesEp)} épisodes en moyenne, ${Math.round(c.mesEp)} pour toi).` : `Tu préfères les dramas plus longs (${Math.round(c.mesEp)} épisodes en moyenne, ${Math.round(c.sesEp)} pour ${esc(choisie.pseudo)}).` : "";
-  return `<section class="tr-section tp-face tp-papier">
+  return `<section id="tp-face" class="tr-section tp-face tp-papier">
     <p class="profil-mini-titre">Face à une amie</p>
     <div class="tp-amies">${amies.map((a) => `<button type="button" class="${choisie && a.id === choisie.id ? "active" : ""}" data-compare-amie="${esc(a.id)}">${esc(a.pseudo)}</button>`).join("")}</div>
     ${!choisie ? `<p class="tr-note" style="margin:8px 0 0;">Choisis une amie pour comparer vos tendances.</p>` : !c ? "" : `

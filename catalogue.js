@@ -17,6 +17,7 @@ import { BUCKET_AVATARS, cheminAvatar, valeurAvatar } from './avatars.js';
 import { idsSuivis, nouveauxMessagesConversation } from './communaute.js';
 import { progressionsAmiesHtml, reactionsHtml, boutonRecapHtml } from './ensemble.js';
 import { tendancesPlusHtml } from './tendances-plus.js';
+import { sommaireTendancesHtml, positionFicheHtml } from './nav-plus.js';
 import { journalHtml, proposerImpression, rappelImpressionsHtml, estSpoiler } from './impressions.js';
 import { EVENTAIL_MINI } from './icones.js';
 import { ouvrirAjoutRapide } from './ux.js';
@@ -1249,7 +1250,8 @@ export function renderTrendsView() {
     det.append(resume, ...sec.childNodes);
     sec.replaceWith(det);
   });
-  return `<div class="trends-wrap">${recap}${visagesPreferesHtml(trends, findPersonPhoto)}${resumeTendancesHtml(phrase)}${tendancesPlusHtml(trends, state.mesEntries)}<p class="profil-mini-titre tr-repli-titre">Tout explorer</p><div class="tr-repli-liste">${boite.innerHTML}</div></div>`;
+  const plus = tendancesPlusHtml(trends, state.mesEntries);
+  return `<div class="trends-wrap">${sommaireTendancesHtml(plus)}${recap}${visagesPreferesHtml(trends, findPersonPhoto)}${resumeTendancesHtml(phrase)}${plus}<p class="profil-mini-titre tr-repli-titre" id="tr-explorer">Tout explorer</p><div class="tr-repli-liste">${boite.innerHTML}</div></div>`;
 }
 
 function resumeTendancesHtml(phrase) {
@@ -1650,7 +1652,7 @@ export function renderPersonModal() {
     <div class="modal-sheet" id="personModalSheet">
       <div class="modal-handle"></div>
       <div class="modal-header pf-entete-boutons">
-        ${state.modalStack.length > 0 ? `<button class="icon-btn" id="personModalBack" aria-label="Retour">←</button>` : ""}
+        ${state.modalStack.length > 0 ? `<button class="retour-nomme" id="personModalBack" aria-label="Retour à ${esc(libelleRetour())}">‹ <span>${esc(libelleRetour())}</span></button>` : ""}
         <span style="flex:1;"></span>
         ${peutModifier ? `<button class="icon-btn" id="personModalEdit" aria-label="Modifier">✎</button>` : ""}
         <button class="icon-btn" id="personModalClose">✕</button>
@@ -1696,6 +1698,13 @@ export function renderPersonModal() {
 }
 
 // ---- modale drama (accessible depuis la vue Tendances) ----
+// Le bouton retour d'une fiche dit où il mène : le titre du drama ou le nom de la personne d'avant.
+function libelleRetour() {
+  const p = (state.modalStack || [])[state.modalStack.length - 1];
+  if (!p) return "";
+  return p.type === "drama" ? String(p.value) : nomAffiche((p.value && p.value.nom) || "");
+}
+
 export function renderDramaModal() {
   if (!state.dramaModal) return "";
   const d = state.entries.find((e) => e.titre === state.dramaModal);
@@ -1706,7 +1715,7 @@ export function renderDramaModal() {
     <div class="modal-sheet" id="dramaModalSheet">
       <div class="modal-handle"></div>
       <div class="modal-header">
-        ${state.modalStack.length > 0 ? `<button class="icon-btn" id="dramaModalBack" aria-label="Retour">←</button>` : ""}
+        ${state.modalStack.length > 0 ? `<button class="retour-nomme" id="dramaModalBack" aria-label="Retour à ${esc(libelleRetour())}">‹ <span>${esc(libelleRetour())}</span></button>` : positionFicheHtml()}
         <div style="flex:1;">
           <h3>${esc(d.titre)}</h3>
           ${d.titre_kr ? `<p class="modal-role kr" style="color:var(--pink-deep); font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;">${esc(d.titre_kr)}</p>` : ""}
