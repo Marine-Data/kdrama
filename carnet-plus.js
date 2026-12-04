@@ -230,7 +230,10 @@ async function validerImport() {
 
 // ================= 5. Mode soir =================
 const CLE_SOIR = "kdrama_mode_soir"; // "auto" | "toujours" | "jamais"
-export const reglageSoir = () => { try { return localStorage.getItem(CLE_SOIR) || "auto"; } catch (e) { return "auto"; } };
+// Le mode soir est désormais désactivé par défaut (en attente de sa vraie direction nuit).
+// Une fois, on remet « jamais » à celles qui étaient sur l'ancien réglage par défaut « auto ».
+try { if (!localStorage.getItem("kdrama_mode_soir_v2")) { if (localStorage.getItem(CLE_SOIR) === "auto") localStorage.removeItem(CLE_SOIR); localStorage.setItem("kdrama_mode_soir_v2", "1"); } } catch (e) { /* rien */ }
+export const reglageSoir = () => { try { return localStorage.getItem(CLE_SOIR) || "jamais"; } catch (e) { return "jamais"; } };
 export function appliquerModeSoir() {
   const r = reglageSoir();
   const h = new Date().getHours();
