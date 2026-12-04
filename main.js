@@ -433,6 +433,7 @@ export async function loadData() {
   ]);
   state.chargementSocial = false;
   render();
+  import('./catalogue.js').then((m) => m.corrigerAffichesFr()).then((change) => { if (change) render(); }).catch(() => {});
 }
 
 // ---- couche personnelle : visionnages (Modèle B) ----

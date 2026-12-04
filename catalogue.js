@@ -24,7 +24,7 @@ import { journalHtml, proposerImpression, rappelImpressionsHtml, estSpoiler } fr
 import { EVENTAIL_MINI } from './icones.js';
 import { ouvrirAjoutRapide } from './ux.js';
 import { lienDrama } from './navigation.js';
-import { nomLatinTmdb, nomAffiche, castingFicheHtml, visagesCarteHtml, PRUNIER_SVG, LUMIERE_SOIR_SVG, visagesPreferesHtml, filmographie, chiffresPersonneHtml, filmographieHtml, collegues, colleguesHtml, avatarMedaillonHtml } from './casting.js';
+import { tmdb, nomLatinTmdb, nomAffiche, castingFicheHtml, visagesCarteHtml, PRUNIER_SVG, LUMIERE_SOIR_SVG, visagesPreferesHtml, filmographie, chiffresPersonneHtml, filmographieHtml, collegues, colleguesHtml, avatarMedaillonHtml } from './casting.js';
 
 // ============== STAMP / AVATAR HELPERS ==============
 export function stampHtml(note, mini) {
@@ -471,6 +471,38 @@ export async function appliquerResultatTmdb(tvId, cible) {
   }
   setState({ tmdbSearchResults: [] });
   showToast("Casting récupéré depuis TMDB — vérifie et corrige si besoin.");
+}
+
+// ---- affiches en anglais ----
+// Les dramas importés au départ en français ont une affiche française (« COMME UN RAT » sous le titre « Mousetrap »).
+// Une fois, avec la clé TMDB de l'appareil, on les remplace par l'affiche anglaise (ou sans texte, ou coréenne).
+const CLE_AFFICHES_EN = "kdrama_affiches_en_v1";
+export async function corrigerAffichesFr() {
+  if (!isLoggedIn() || !getTmdbApiKey()) return false;
+  try { if (localStorage.getItem(CLE_AFFICHES_EN)) return false; } catch (e) { return false; }
+  const cibles = (state.entries || []).filter((d) => d.titre_fr && (!d.poster_url || d.poster_url.includes("image.tmdb.org")));
+  let change = false, erreur = false;
+  for (const d of cibles) {
+    try {
+      const r = await tmdb("/search/tv", { query: d.titre_kr || d.titre, language: "en-US" });
+      const res = r.results || [];
+      const an = (x) => Number(String(x.first_air_date || "").slice(0, 4));
+      const serie = res.find((x) => d.annee && Math.abs(an(x) - d.annee) <= 1) || res[0];
+      if (!serie) continue;
+      const im = await tmdb(`/tv/${serie.id}/images`, { include_image_language: "en,null,ko" });
+      const rang = { en: 0, null: 1, ko: 2 };
+      const affiche = (im.posters || []).slice().sort((a, b) => (rang[a.iso_639_1] ?? 3) - (rang[b.iso_639_1] ?? 3) || (b.vote_average || 0) - (a.vote_average || 0))[0];
+      if (!affiche) continue;
+      const url = `https://image.tmdb.org/t/p/w500${affiche.file_path}`;
+      if (url === d.poster_url) continue;
+      const { error } = await sb.from("dramas").update({ poster_url: url }).eq("id", d.id);
+      if (error) throw error;
+      [...(state.entries || []), ...(state.mesEntries || [])].filter((x) => x.id === d.id).forEach((x) => { x.poster_url = url; });
+      change = true;
+    } catch (e) { console.warn("Affiche anglaise", d.titre, e); erreur = true; }
+  }
+  if (!erreur) { try { localStorage.setItem(CLE_AFFICHES_EN, "1"); } catch (e) { /* tant pis */ } }
+  return change;
 }
 
 // ---- import en masse depuis TMDB (catalogue de départ) ----

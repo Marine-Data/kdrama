@@ -1938,3 +1938,13 @@ html.mode-soir img { filter: brightness(.92); }
 .rc-deja .rc-in, .rc-deja .rc-g, .rc-deja .rc-d, .rc-deja .rc-noeud, .rc-deja .rc-cachet { animation: none; }
 .rc-deja .rc-cachet { transform: rotate(-8deg); }
 .rc-deja .rc-compte { animation: none; --n: var(--fin); }
+
+/* Liens et fond en mode soir (plus de bleu de navigateur ni de bande claire sous la barre) */
+.tr-note a, .profil-card a { color: var(--blue-deep, #3f5f96); text-decoration-color: currentColor; text-underline-offset: 3px; }
+html.mode-soir { background: var(--paper); }
+html.mode-soir a:not([class]) { color: #a9c1ec; }
+html.mode-soir a:not([class]):visited { color: #c9b6e8; }
+html.mode-soir .subnav button.active, html.mode-soir .profil-segment button.active, html.mode-soir .subnav.profil-onglets button.active { color: #111a2e !important; }
+html.mode-soir .vd-entete { background: var(--paper-raised); border-color: var(--line); }
+html.mode-soir .vd-entete-sous { color: var(--ink-soft); }
+html.mode-soir .vd-col, html.mode-soir .vd-aube { filter: brightness(.55) saturate(.85) contrast(1.05); }
