@@ -2,7 +2,7 @@
 import { state, setState, esc, isLoggedIn, currentUserId, fmtNote, splitPeople, computeTrends } from './main.js';
 import { idsSuivis } from './communaute.js';
 import { quatreSaisonsHtml } from './ambiances.js';
-import { miniRouleauHtml, avatarMedaillonHtml } from './casting.js';
+import { avatarMedaillonHtml, PRUNIER_SVG } from './casting.js';
 
 const normTitre = (t) => String(t || "").trim().toLowerCase();
 const num = (n) => (n === null || n === undefined || n === "" ? null : Number(n));
@@ -48,12 +48,27 @@ function queRegarderHtml(trends) {
     ? `<button class="ghost-btn tp-action" data-commencer-id="${esc(c.envie.id)}">▶ Je commence</button>`
     : c.dramaId ? `<button class="ghost-btn tp-action" data-fiche-avoir="${esc(c.dramaId)}">+ À voir</button>` : "";
   const [premier, ...autres] = s;
-  return `<section class="tr-section tp-suite">
+  // La raison principale en une phrase, au-dessus des rouleaux.
+  const cle = premier.raisons.slice().sort((a, b) => b.avg_note - a.avg_note)[0];
+  const parceQue = `Parce que tu aimes ${esc(cle.name)} (${esc(fmtNote(Math.round(cle.avg_note * 10) / 10))} sur ${cle.count} drama${cle.count > 1 ? "s" : ""})`;
+  const rouleau = (c) => {
+    const d = (state.entries || []).find((e) => e.id === c.dramaId) || c.envie || {};
+    const affiche = d.poster_url || (c.envie && c.envie.poster_url) || null;
+    return `<div class="tp-rouleau-bloc">
+      <button type="button" class="tp-rouleau" ${c.dramaId ? `data-drama-titre="${esc(c.titre)}"` : ""} aria-label="${esc(c.titre)}">
+        <span class="tp-baton"></span>
+        <span class="tp-toile">${affiche ? `<img src="${esc(affiche)}" alt="" loading="lazy">` : PRUNIER_SVG}</span>
+        <span class="tp-baton bas"><i></i><i></i></span>
+      </button>
+      <p class="tp-rouleau-titre">${esc(c.titre)}</p>
+      ${c.envie ? `<span class="tp-badge">dans ta liste</span>` : ""}
+    </div>`;
+  };
+  return `<section class="tr-section tp-suite tp-papier">
+    <span class="tp-branche" aria-hidden="true"></span>
     <p class="profil-mini-titre">Que regarder ensuite ?</p>
-    <div class="tp-rouleaux">${s.map((c) => {
-      const d = (state.entries || []).find((e) => e.id === c.dramaId) || c.envie || { titre: c.titre };
-      return miniRouleauHtml({ titre: c.titre, poster_url: d.poster_url || (c.envie && c.envie.poster_url) || null }, { aVoir: !!c.envie });
-    }).join("")}</div>
+    <p class="tp-parce-que">${parceQue}</p>
+    <div class="tp-rouleaux-riches">${s.map(rouleau).join("")}</div>
     <div class="tp-premier">
       <p class="tp-titre" ${premier.dramaId ? `data-drama-titre="${esc(premier.titre)}"` : ""}>${esc(premier.titre)}${premier.envie ? ` <span class="tp-badge">dans ta liste</span>` : ""}</p>
       <p class="tp-raison">${raison(premier)}</p>
@@ -162,6 +177,19 @@ export function comparerAvecAmie(mesEntrees, amieId) {
   const accord = ecarts.length ? Math.max(0, Math.round(100 - (ecarts.reduce((s, x) => s + x, 0) / ecarts.length) * 10)) : null;
   return { accord, nbAccord: ecarts.length, moi: moy(mesEntrees), elle: moy(siennes), mesEp: ep(mesEntrees), sesEp: ep(siennes), communes, nbElle: siennes.length, communs: siennes.filter((e) => mesTitres.has(e.id)).length };
 }
+// Le fil rouge qui relie deux amies, au-dessus d'un petit pont : plus vous êtes d'accord, plus il est tendu.
+function filRougeSvg(accord) {
+  const creux = 12 + Math.round(((100 - (accord ?? 50)) / 100) * 34);
+  return `<svg viewBox="0 0 200 110" aria-hidden="true" class="tp-fil-rouge">
+    <path d="M0 98 C40 90 80 96 100 92 C130 86 170 96 200 90 L200 110 L0 110 Z" fill="#cfe0ef"/>
+    <path d="M44 100 q56 -44 112 0" stroke="#c4512e" stroke-width="4.5" fill="none"/>
+    <path d="M44 100 q56 -44 112 0" stroke="#e0a07c" stroke-width="1.3" fill="none" stroke-dasharray="2 6"/>
+    <path d="M60 92 v10 M80 82 v18 M100 78 v22 M120 82 v18 M140 92 v10" stroke="#c4512e" stroke-width="1.8"/>
+    <path d="M0 40 Q100 ${40 + creux * 2} 200 40" stroke="#d96585" stroke-width="2.2" fill="none"/>
+    <g class="tp-perle"><circle cx="100" cy="${40 + creux}" r="8" fill="#6fb8b0" stroke="#fff" stroke-width="2.5"/><path d="M100 ${48 + creux} l-4 9 h8 z" fill="#d96585"/></g>
+    ${accord === null ? "" : `<text x="100" y="${Math.max(18, 26 + creux - 30)}" text-anchor="middle" font-size="19" font-weight="700" fill="#2b3a55" font-family="Inter, sans-serif">${accord} %</text>`}
+  </svg>`;
+}
 function faceAmieHtml(entries) {
   if (!isLoggedIn()) return "";
   const suivis = idsSuivis();
@@ -174,18 +202,16 @@ function faceAmieHtml(entries) {
     ? Math.abs(c.moi - c.elle) < 0.3 ? "Vous notez pareil." : c.moi < c.elle ? "Tu es la plus sévère des deux." : `${esc(choisie.pseudo)} est la plus sévère des deux.` : "";
   const formats = c && c.mesEp && c.sesEp
     ? Math.abs(c.mesEp - c.sesEp) < 3 ? "Vous aimez les mêmes longueurs de dramas." : c.mesEp < c.sesEp ? `${esc(choisie.pseudo)} préfère les dramas plus longs (${Math.round(c.sesEp)} épisodes en moyenne, ${Math.round(c.mesEp)} pour toi).` : `Tu préfères les dramas plus longs (${Math.round(c.mesEp)} épisodes en moyenne, ${Math.round(c.sesEp)} pour ${esc(choisie.pseudo)}).` : "";
-  return `<section class="tr-section tp-face">
+  return `<section class="tr-section tp-face tp-papier">
     <p class="profil-mini-titre">Face à une amie</p>
     <div class="tp-amies">${amies.map((a) => `<button type="button" class="${choisie && a.id === choisie.id ? "active" : ""}" data-compare-amie="${esc(a.id)}">${esc(a.pseudo)}</button>`).join("")}</div>
     ${!choisie ? `<p class="tr-note" style="margin:8px 0 0;">Choisis une amie pour comparer vos tendances.</p>` : !c ? "" : `
     <div class="tp-vis-a-vis">
       <span class="tp-vis-moi">${avatarMedaillonHtml(state.profil, currentUserId())}<span>Toi</span></span>
-      <span class="tp-jauge" aria-label="${c.accord === null ? "Pas encore de drama noté en commun" : `${c.accord} % d'accord`}">
-        <span class="tp-jauge-fil"><span class="tp-jauge-perle" style="left:${c.accord === null ? 50 : c.accord}%"></span></span>
-        <span class="tp-jauge-txt">${c.accord === null ? "Notez un même drama pour voir votre accord" : `<b>${c.accord} %</b> d'accord sur ${c.nbAccord} drama${c.nbAccord > 1 ? "s" : ""}`}</span>
-      </span>
+      <span class="tp-jauge" aria-label="${c.accord === null ? "Pas encore de drama noté en commun" : `${c.accord} % d'accord`}">${filRougeSvg(c.accord)}</span>
       <span class="tp-vis-elle">${avatarMedaillonHtml(choisie, choisie.id)}<span>${esc(choisie.pseudo)}</span></span>
     </div>
+    <p class="tp-jauge-txt">${c.accord === null ? "Notez un même drama pour voir votre accord" : `d'accord sur ${c.nbAccord} drama${c.nbAccord > 1 ? "s" : ""} · le fil rouge vous relie`}</p>
     <div class="tp-duel">
       <div class="tp-duel-case"><span class="l">Toi</span><span class="v">${f(c.moi)}</span><span class="l">de moyenne</span></div>
       <div class="tp-duel-case"><span class="l">${esc(choisie.pseudo)}</span><span class="v">${f(c.elle)}</span><span class="l">de moyenne</span></div>
