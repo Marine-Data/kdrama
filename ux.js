@@ -1,4 +1,5 @@
 // Confort d'usage : premier pas guidé, ajout rapide depuis le catalogue, notifications groupées et cliquables.
+import { fleursHtml, humeursHtml } from './carnet-plus.js';
 import { state, setState, esc, sb, isLoggedIn, currentUserId, showToast, render, fmtNote, getNombreVus, loadData, FLOWER_MOTIF_SVG } from './main.js';
 import { estBloque } from './moderation.js';
 import { relancesAmies, relancesNonLues, marquerRelancesVues } from './communaute.js';
@@ -175,13 +176,16 @@ export function renderAjoutRapide() {
         <div class="ar-note"><span>Ta note : <b id="ar-note-valeur">${esc(fmtNote(a.note))}</b>/10</span>
           <input id="ar-note" type="range" min="0" max="10" step="0.5" value="${esc(a.note)}" aria-label="Ta note sur 10">
         </div>
+        ${fleursHtml("ar-note", a.note)}
+        ${humeursHtml(a.humeurs, "rapide")}
         <label class="impression-prive"><input type="checkbox" id="ar-chef" ${a.chef ? "checked" : ""}> ${EVENTAIL_MINI} Chef-d'œuvre</label>
         <button class="primary-btn" id="arAjouter" style="width:100%;">Ajouter à ma liste</button>`}
         `}
       ` : `
         <div class="search-box"><span>🔍</span><input id="ar-recherche" placeholder="Titre du drama…" value="${esc(a.q)}" autocomplete="off"></div>
         <div id="ar-resultats" class="ar-resultats">${resultatsHtml(a.q)}</div>
-        ${remplace ? "" : `<button class="text-btn" id="arComplet" style="font-weight:600;">Pas dans le catalogue ? Formulaire complet →</button>`}
+        ${remplace ? "" : `<button class="text-btn" id="arComplet" style="font-weight:600;">Pas dans le catalogue ? Formulaire complet →</button>
+        <button class="text-btn" data-import-ouvrir="1">📥 Tu as déjà une liste ? Importe-la d'un coup</button>`}
       `}
     </div>
   </div>`;
@@ -193,7 +197,7 @@ async function ajouterRapide() {
   if (!d) return;
   try {
     const { error } = await sb.from("mes_visionnages").upsert({
-      user_id: currentUserId(), drama_id: d.id, note: Number(a.note), chef_doeuvre: !!a.chef, date_visionnage: aujourdhui(),
+      user_id: currentUserId(), drama_id: d.id, note: Number(a.note), chef_doeuvre: !!a.chef, date_visionnage: aujourdhui(), humeurs: a.humeurs || [],
     }, { onConflict: "user_id,drama_id" });
     if (error) throw error;
     const etaitChef = [...(state.mesEntries || []), ...(state.entries || [])].some((e) => e.id === d.id && e.chef_doeuvre);

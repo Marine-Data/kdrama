@@ -238,6 +238,11 @@ function resultatsHtml(q) {
     .filter((x) => x.s > 0).sort((a, b) => b.s - a.s || ((a.p.role === "acteur" || a.p.role === "actrice") ? -1 : 1)).map((x) => x.p);
   const duo = filtresActifs() ? null : deuxNoms(q);
   const blocs = [];
+  // Une humeur (« émouvant », « j'ai pleuré »…) : tes dramas étiquetés ainsi.
+  if (isLoggedIn() && !filtresActifs()) {
+    const humeurs = [...new Set((state.mesEntries || []).flatMap((e) => e.humeurs || []))].filter((h) => score(q, h) >= 70);
+    humeurs.forEach((h) => blocs.push(bloc(`Tes dramas « ${esc(h)} »`, `humeur-${h}`, (state.mesEntries || []).filter((e) => (e.humeurs || []).includes(h)).map(ligneDrama))));
+  }
   if (duo) blocs.push(`<p class="rg-titre">${esc(nomAffiche(duo.a.nom))} et ${esc(nomAffiche(duo.b.nom))} ensemble</p>${duo.communs.length
     ? duo.communs.map(ligneDrama).join("") : `<p class="tr-note rg-note">Pas encore de drama en commun dans le catalogue.</p>`}`);
   blocs.push(bloc("Dramas", "dramas", dramas.map(ligneDrama)));
