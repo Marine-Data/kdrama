@@ -1564,3 +1564,7 @@
 .fiche-chef { font-size: 12px; font-weight: 600; color: var(--pink-deep); }
 .fiche-bulle { margin: 6px 0 6px; padding: 8px 10px; border-radius: 4px 12px 12px 12px; background: #fdf6ea; border: 1px solid #efe2c8; font-size: 13px; line-height: 1.45; }
 .fiche-amie-corps .reactions { margin-top: 4px; }
+
+/* Valeurs sûres en commun : chaque personne ouvre sa fiche */
+.vd-acteur-lien { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); cursor: pointer; font: inherit; color: var(--ink); min-height: 36px; }
+.vd-acteur-lien img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; margin-left: -4px; }
