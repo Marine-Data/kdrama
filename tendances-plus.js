@@ -1,5 +1,5 @@
 // Tendances utiles : que regarder ensuite, l'évolution de tes goûts, ton année en saisons, face à une amie.
-import { state, setState, esc, isLoggedIn, currentUserId, fmtNote, splitPeople, computeTrends } from './main.js';
+import { state, setState, esc, isLoggedIn, currentUserId, fmtNote, splitPeople, computeTrends, findPersonPhoto } from './main.js';
 import { idsSuivis } from './communaute.js';
 import { quatreSaisonsHtml } from './ambiances.js';
 import { avatarMedaillonHtml, PRUNIER_SVG } from './casting.js';
@@ -219,7 +219,7 @@ function faceAmieHtml(entries) {
     ${severite ? `<p class="tp-face-ligne">${severite}</p>` : ""}
     ${formats ? `<p class="tp-face-ligne">${formats}</p>` : ""}
     <p class="tp-face-ligne">${c.communs} drama${c.communs > 1 ? "s" : ""} en commun sur les ${c.nbElle} qu'elle a notés.</p>
-    ${c.communes.length ? `<p class="tp-face-ligne">Vos valeurs sûres en commun :</p><div class="vd-acteurs">${c.communes.slice(0, 6).map((p) => `<span class="vd-acteur">${esc(p.name)}</span>`).join("")}</div>` : `<p class="tp-face-ligne">Pas encore de valeur sûre en commun.</p>`}`}
+    ${c.communes.length ? `<p class="tp-face-ligne">Vos valeurs sûres en commun :</p><div class="vd-acteurs">${c.communes.slice(0, 6).map((p) => `<button type="button" class="vd-acteur vd-acteur-lien" data-person-name="${esc(p.name)}" data-person-role="${esc(p.role)}" aria-label="Voir la fiche de ${esc(p.name)}">${findPersonPhoto(p.name, p.role) ? `<img src="${esc(findPersonPhoto(p.name, p.role))}" alt="">` : ""}${esc(p.name)} ›</button>`).join("")}</div>` : `<p class="tp-face-ligne">Pas encore de valeur sûre en commun.</p>`}`}
   </section>`;
 }
 
