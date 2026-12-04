@@ -7,12 +7,15 @@ import { esc } from './main.js';
 export function montagnesHtml(salut) {
   return `<div class="amb-montagnes">
     <svg viewBox="0 0 352 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <circle cx="290" cy="38" r="15" fill="#e3b94f" opacity=".8"/>
-      <path d="M0 90 C40 62 70 48 100 72 C130 36 160 26 200 62 C230 46 260 34 300 68 C320 56 340 60 352 66 L352 150 L0 150 Z" fill="#c9d0d4"/>
-      <path d="M0 112 C50 86 90 80 130 106 C170 76 210 72 250 104 C290 88 330 90 352 104 L352 150 L0 150 Z" fill="#8d9aa3" opacity=".85"/>
-      <g class="amb-brume"><rect x="-20" y="106" width="400" height="20" rx="10" fill="#f4f6f6" opacity=".75"/></g>
-      <path d="M0 134 C60 116 110 120 160 130 C220 112 280 116 352 128 L352 150 L0 150 Z" fill="#3d4a57"/>
-      <path d="M200 30 l7 -3 l7 3 M226 22 l6 -3 l6 3" stroke="#3d4a57" stroke-width="1.4" fill="none"/>
+      <circle class="amb-m-halo" cx="290" cy="38" r="30" fill="#f6ecd3" opacity="0"/>
+      <circle class="amb-m-astre" cx="290" cy="38" r="15" fill="#e3b94f" opacity=".8"/>
+      <g class="amb-m-etoiles" opacity="0" fill="#f6ecd3"><circle cx="40" cy="22" r="1"/><circle cx="96" cy="40" r=".8"/><circle cx="150" cy="16" r="1.1"/><circle cx="238" cy="52" r=".8"/><circle cx="330" cy="70" r="1"/><circle cx="20" cy="56" r=".7"/></g>
+      <path class="amb-m-1" d="M0 90 C40 62 70 48 100 72 C130 36 160 26 200 62 C230 46 260 34 300 68 C320 56 340 60 352 66 L352 150 L0 150 Z" fill="#c9d0d4"/>
+      <path class="amb-m-2" d="M0 112 C50 86 90 80 130 106 C170 76 210 72 250 104 C290 88 330 90 352 104 L352 150 L0 150 Z" fill="#8d9aa3" opacity=".85"/>
+      <g class="amb-brume"><rect class="amb-m-brume" x="-20" y="106" width="400" height="20" rx="10" fill="#f4f6f6" opacity=".75"/></g>
+      <path class="amb-m-3" d="M0 134 C60 116 110 120 160 130 C220 112 280 116 352 128 L352 150 L0 150 Z" fill="#3d4a57"/>
+      <g class="amb-m-lanternes" opacity="0"><path d="M60 96 h8 l2 10 h-12 z M250 88 h7 l2 9 h-11 z" fill="#f0a840"/><circle cx="64" cy="101" r="9" fill="#f6c45c" opacity=".25"/><circle cx="254" cy="93" r="8" fill="#f6c45c" opacity=".25"/></g>
+      <path class="amb-m-oiseaux" d="M200 30 l7 -3 l7 3 M226 22 l6 -3 l6 3" stroke="#3d4a57" stroke-width="1.4" fill="none"/>
     </svg>
     ${salut ? `<p class="amb-montagnes-salut">${esc(salut)}</p>` : ""}
   </div>`;
