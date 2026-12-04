@@ -88,6 +88,15 @@ async function construireMessages(table: string, r: Record<string, any>): Promis
     const titre = r.titre || (await titreDrama(r.drama_id)) || "ton drama";
     return [{ toUserId: r.user_id, body: `📺 ${titre} : l'épisode ${r.episode} est sorti !`, tag: `episode-${r.drama_id}-${r.episode}` }];
   }
+  if (table === "avis_appli") {
+    // Une membre a envoyé un avis sur l'appli : on prévient l'administration.
+    const { data: admins } = await supabaseAdmin.from("kdrama_admins").select("user_id");
+    const qui = await pseudo(r.user_id);
+    const extrait = String(r.message || "").slice(0, 80);
+    return (admins || []).filter((a) => a.user_id !== r.user_id).map((a) => ({
+      toUserId: a.user_id, body: `💬 Avis de ${qui} : « ${extrait}${String(r.message || "").length > 80 ? "…" : ""} »`, tag: `avis-${r.id}`,
+    }));
+  }
   if (table === "mes_visionnages") {
     // Une amie vient de finir un drama : on prévient celles qui la suivent et l'ont vu aussi.
     const titre = await titreDrama(r.drama_id);

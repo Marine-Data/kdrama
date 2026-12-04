@@ -88,3 +88,13 @@ export function cachetHtml(pseudo) {
     <text x="29" y="36" text-anchor="middle" font-size="19" font-weight="700" fill="#fff" font-family="Inter, sans-serif">${esc(initiale)}</text></g>
   </svg>`;
 }
+
+// ---------- Écrans vides : boutons qui déclenchent l'action habituelle ----------
+let ecoutesVides = false;
+export function installerEcransVides() {
+  if (ecoutesVides) return; ecoutesVides = true;
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-vide-ajout]")) { document.getElementById("openNewBtn")?.click(); return; }
+    if (e.target.closest("[data-vide-tierlist]")) document.getElementById("openNewTierlistBtn")?.click();
+  });
+}

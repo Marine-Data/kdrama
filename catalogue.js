@@ -21,7 +21,7 @@ import { journalHtml, proposerImpression, rappelImpressionsHtml, estSpoiler } fr
 import { EVENTAIL_MINI } from './icones.js';
 import { ouvrirAjoutRapide } from './ux.js';
 import { lienDrama } from './navigation.js';
-import { nomLatinTmdb, nomAffiche, castingFicheHtml, visagesCarteHtml, PRUNIER_SVG, LUMIERE_SOIR_SVG, visagesPreferesHtml, filmographie, chiffresPersonneHtml, filmographieHtml, collegues, colleguesHtml } from './casting.js';
+import { nomLatinTmdb, nomAffiche, castingFicheHtml, visagesCarteHtml, PRUNIER_SVG, LUMIERE_SOIR_SVG, visagesPreferesHtml, filmographie, chiffresPersonneHtml, filmographieHtml, collegues, colleguesHtml, avatarMedaillonHtml } from './casting.js';
 
 // ============== STAMP / AVATAR HELPERS ==============
 export function stampHtml(note, mini) {
@@ -1220,14 +1220,14 @@ export function attachTrendsNavDrawerListeners() {
 
 export function renderTrendsView() {
   if (!isLoggedIn()) {
-    return `<div class="trends-wrap"><div class="empty-state">
+    return `<div class="trends-wrap"><div class="empty-state scene-lanterne">
       <p>Connecte-toi pour voir tes tendances personnelles : tes records, tes valeurs sûres, tes habitudes de visionnage.</p>
       <button class="primary-btn" id="goToAuthFromTrendsBtn" style="margin-top:6px;">Se connecter / S'inscrire</button>
     </div></div>`;
   }
   const trends = computeTrends(state.mesEntries);
   if (!trends || !trends.records) {
-    return `<div class="trends-wrap"><div class="empty-state"><p>Note au moins un drama pour voir apparaître tes tendances.</p></div></div>`;
+    return `<div class="trends-wrap"><div class="empty-state scene-lanterne"><p>Note au moins un drama pour voir apparaître tes tendances.</p><button class="primary-btn" data-tab="liste">Noter un drama</button></div></div>`;
   }
   // Résumé en tête, puis chaque section repliée (on garde les id pour le menu des tendances).
   const recap = boutonRecapHtml();
@@ -1483,7 +1483,7 @@ export function renderAVoirView() {
   }
 
   if (liste.length === 0) {
-    html += `<div class="empty-state"><p>${connecte ? "Ta liste à voir est vide. Ajoute un drama avec le sceau + en bas de l'écran, ou marque-le depuis le catalogue." : "Aucune suggestion dans le catalogue pour l'instant."}</p></div>`;
+    html += `<div class="empty-state scene-montagnes"><p>${connecte ? "Ta liste à voir est vide. Ajoute un drama avec le sceau + en bas de l'écran, ou marque-le depuis le catalogue." : "Aucune suggestion dans le catalogue pour l'instant."}</p>${connecte ? `<button class="primary-btn" data-vide-ajout="1">Ajouter un drama à voir</button>` : ""}</div>`;
     const suggestions = (state.entries || []).slice(0, 3);
     if (connecte && suggestions.length) {
       html += `<section class="empty-suggest" style="padding:0 16px 12px;">
@@ -1820,13 +1820,22 @@ function amiesSurCarteHtml(d) {
 function ficheAmiesHtml(d) {
   const suivis = idsSuivis();
   const pseudo = new Map((state.membres || []).map((m) => [m.id, m.pseudo]));
+  const membres = new Map((state.membres || []).map((m) => [m.id, m]));
   const notes = (state.notesMembres || []).filter((n) => suivis.has(n.user_id) && n.drama_id === d.id);
+  // En un coup d'œil : combien d'amies l'ont vu, leur moyenne, et la mienne à côté.
+  const notees = notes.filter((n) => n.note !== null && n.note !== undefined).map((n) => Number(n.note)).filter((x) => !Number.isNaN(x) && x > 0);
+  const moyAmies = notees.length ? Math.round((notees.reduce((s, x) => s + x, 0) / notees.length) * 10) / 10 : null;
+  const maNote = (state.mesEntries || []).find((e) => e.id === d.id)?.note;
+  const resumeAmies = notes.length ? `<p class="fiche-amies-resume">${notes.length === 1 ? "1 amie l'a vu" : `${notes.length} amies l'ont vu`}${moyAmies !== null ? ` · moyenne <b>${esc(fmtNote(moyAmies))}</b>` : ""}${moyAmies !== null && maNote ? ` · toi <b>${esc(fmtNote(Number(maNote)))}</b>` : ""}</p>` : "";
   const avis = (state.avis || []).filter((a) => suivis.has(a.user_id) && a.drama_id === d.id && a.commentaire);
   const impressions = (state.impressions || []).filter((i) => !i.prive && suivis.has(i.user_id) && memeTitre(i.a_voir?.titre, d.titre)).slice(0, 4);
   if (!notes.length && !avis.length && !impressions.length) return "";
   return `<section class="fiche-amies">
     <p class="profil-mini-titre">Tes amies</p>
-    ${notes.length ? `<div class="fiche-notes">${notes.map((n) => `<span class="fiche-note-groupe"><span class="fiche-note" data-open-profil="${esc(n.user_id)}">${esc(pseudo.get(n.user_id) || "Une amie")} <b>${n.note === null ? "vu" : esc(fmtNote(n.note))}</b>${n.chef_doeuvre ? " " + EVENTAIL_MINI : ""}</span>${reactionsHtml("visionnage", n.id, { compact: true })}</span>`).join("")}</div>` : ""}
+    ${resumeAmies}
+    ${notes.length ? `<div class="fiche-notes fiche-notes-visages">${notes.map((n) => `<span class="fiche-note-groupe">
+      <span class="fiche-visage">${avatarMedaillonHtml(membres.get(n.user_id), n.user_id)}<span class="pf-sceau sceau-vu">${n.note === null ? "vu" : esc(fmtNote(n.note))}</span></span>
+      <span class="fiche-note" data-open-profil="${esc(n.user_id)}">${esc(pseudo.get(n.user_id) || "Une amie")}${n.chef_doeuvre ? " " + EVENTAIL_MINI : ""}</span>${reactionsHtml("visionnage", n.id, { compact: true })}</span>`).join("")}</div>` : ""}
     ${notes.length && !(state.mesEntries || []).some((e) => e.id === d.id) ? `<div class="fiche-actions">${boutonConversation(d)}</div>` : ""}
     ${avis.map((a) => `<p class="fiche-citation"><b>${esc(a.profils?.pseudo || "Une amie")}</b> « ${esc(a.commentaire)} »</p>`).join("")}
     ${impressions.map((i) => estSpoiler(i)
