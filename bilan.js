@@ -102,6 +102,27 @@ function initiale(nom, role, taille, classe = "") {
 function rouleau(d, grand = false) {
   return `<span class="rc-rouleau ${grand ? "grand" : ""}"><span class="rc-rouleau-titre">${esc(d.titre)}</span>${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" onerror="this.remove()">` : ""}${aNote(d.note) ? `<i class="rc-sceau">${esc(fmtNote(Number(d.note)))}</i>` : ""}</span>`;
 }
+// ---------- relief : lanternes 3D, lettres cinétiques, lumière ----------
+function lanterne3d(w, t = 9, style = "") {
+  const h = Math.round(w * 1.25);
+  return `<span class="rv-lt" style="--w:${w}px;--h:${h}px;--t:${t}s;${style}" aria-hidden="true"><span class="rv-lt-fil"></span><span class="rv-lt-corps"></span><span class="rv-lt-cotes">${Array.from({ length: 12 }, (_, k) => `<i style="--k:${k}"></i>`).join("")}</span><span class="rv-lt-cap h"></span><span class="rv-lt-cap b"></span><span class="rv-lt-gland"></span></span>`;
+}
+const lettres = (txt, cls = "") => [...String(txt)].map((c, k) => `<span class="rv-l ${cls}" style="--i:${k}">${c === " " ? "&nbsp;" : esc(c)}</span>`).join("");
+function bokeh(n, graine) {
+  let x = graine * 7919 + 13; const a = () => { x = (x * 9301 + 49297) % 233280; return x / 233280; };
+  return Array.from({ length: n }, () => `<span class="rv-bokeh" style="left:${(a() * 100).toFixed(1)}%;top:${(8 + a() * 80).toFixed(1)}%;--s:${Math.round(10 + a() * 36)}px;--d:${(9 + a() * 8).toFixed(1)}s;--bx:${Math.round((a() - .5) * 30)}px;animation-delay:${(-a() * 10).toFixed(1)}s"></span>`).join("");
+}
+function envol(n, graine) {
+  let x = graine * 4243 + 7; const a = () => { x = (x * 9301 + 49297) % 233280; return x / 233280; };
+  return `<div class="rv-scene">${Array.from({ length: n }, () => {
+    const z = [-420, -300, -200, -120, -40, 0, 40][Math.floor(a() * 7)], w = [16, 20, 24, 28, 34][Math.floor(a() * 5)];
+    return `<span class="rv-envol" style="left:${(a() * 92).toFixed(1)}%;--d:${(11 + a() * 9).toFixed(1)}s;--dx:${Math.round((a() - .5) * 60)}px;--z:${z}px;animation-delay:${(-a() * 18).toFixed(1)}s;filter:blur(${Math.max(0, -z / 160).toFixed(1)}px);opacity:${Math.min(1, 1 + z / 700).toFixed(2)}">${lanterne3d(w, 6 + w / 8)}</span>`;
+  }).join("")}</div>`;
+}
+const feuillesOr = (n) => Array.from({ length: n }, (_, k) => `<span class="rv-feuille" style="left:${(k * 37) % 96 + 2}%;--d:${7 + (k % 5)}s;--fx:${((k % 5) - 2) * 24}px;animation-delay:${(-k * .9).toFixed(1)}s"></span>`).join("");
+const eclats = () => [[12, 14, .2], [75, 25, 1.1], [30, 68, 1.7], [88, 78, .7], [50, 8, 2.1]].map(([x, y, d]) => `<span class="rv-eclat" style="left:${x}%;top:${y}%;animation-delay:${d}s"></span>`).join("");
+const RAYONS = `<span class="rv-rayons-pivot"><span class="rv-rayons"></span></span>`;
+
 // Apparition échelonnée.
 let ordre = 0;
 const ent = (cls = "") => `class="rc-in ${cls}" style="--d:${(ordre++ * 0.14).toFixed(2)}s"`;
@@ -152,54 +173,51 @@ export function renderBilan() {
   const sur = `<p ${ent("bilan-sur")}>${esc(e.sur)}</p>`;
   let milieu = "";
   if (e.type === "intro") {
-    milieu = `<p ${ent("rc-pix rc-annee")}>${esc(e.annee)}</p><h2 ${ent("bilan-titre")}>${esc(e.titre)}</h2><p ${ent("bilan-texte rc-loin")}>${esc(e.texte)}</p>`;
+    milieu = `<p class="rc-pix rc-annee rv-cin rv-or">${lettres(e.annee)}</p><h2 class="bilan-titre rv-cin">${lettres(e.titre)}</h2>
+      <div class="rv-lanterne-centre">${lanterne3d(72, 10)}</div><p ${ent("bilan-texte rv-voile")}>${esc(e.texte)}</p>`;
   } else if (e.type === "chiffres") {
-    milieu = `<div ${ent("rc-papier rc-chiffres")}>${coins()}
-      <p class="rc-pix rc-compte grand" style="--fin:${e.nb}" aria-label="${e.nb}"></p>
-      <p class="rc-chiffres-nom">drama${e.nb > 1 ? "s" : ""} terminé${e.nb > 1 ? "s" : ""}</p>
-      <span class="rc-filet"></span>
-      <p class="rc-pix rc-compte moyen" style="--fin:${e.episodes}" aria-label="${e.episodes}"></p>
-      <p class="rc-chiffres-sous">épisodes regardés${e.heures ? `, soit ${e.heures} heures` : ""}</p>
-      <p class="rc-chiffres-note">De quoi faire le tour de Séoul à pied… plusieurs fois.</p>
-    </div>`;
+    const nb = String(e.nb).padStart(2, "0");
+    milieu = `<div class="rv-volets" aria-label="${e.nb} dramas">${[...nb].map((c, k) => `<span class="rv-volet" style="--i:${k}"><b class="rc-pix rv-relief">${c}</b></span>`).join("")}</div>
+      <p ${ent("rc-chiffres-nom")}>drama${e.nb > 1 ? "s" : ""} terminé${e.nb > 1 ? "s" : ""}</p>
+      <div class="rv-volets petits" aria-label="${e.episodes} épisodes">${[...String(e.episodes)].map((c, k) => `<span class="rv-volet jade" style="--i:${k + 3}"><b class="rc-pix">${c}</b></span>`).join("")}</div>
+      <p ${ent("rc-chiffres-sous")}>épisodes regardés${e.heures ? `, soit ${e.heures} heures` : ""}</p>
+      <p ${ent("rc-chiffres-note")}>De quoi faire le tour de Séoul à pied… plusieurs fois.</p>`;
   } else if (e.type === "grille") {
-    const [premier, ...autres] = e.grille.slice().sort((x, y) => (Number(y.note) || 0) - (Number(x.note) || 0));
-    const reste = autres.slice(0, 10);
-    milieu = `<div class="rc-papier rc-grille">${coins()}
-      <p ${ent("rc-etiquette")}>Drama de l'année</p>
-      <div class="rc-grille-haut"><span ${ent()}>${rouleau(premier, true)}</span>
-        <div class="rc-grille-quatre">${reste.slice(0, 4).map((d) => `<span ${ent()}>${rouleau(d)}</span>`).join("")}</div></div>
-      ${reste.length > 4 ? `<div class="rc-grille-bas">${reste.slice(4).map((d) => `<span ${ent()}>${rouleau(d)}</span>`).join("")}</div>` : ""}
-      ${e.grille.length > 11 ? `<p class="rc-reste">et ${e.grille.length - 11} autres…</p>` : ""}
-    </div>`;
+    const liste = e.grille.slice().sort((x, y) => (Number(y.note) || 0) - (Number(x.note) || 0)).slice(0, 12);
+    const pas = 360 / liste.length, rayon = Math.round(Math.max(150, liste.length * 19));
+    milieu = `<div class="rv-projecteur" aria-hidden="true"></div>
+      <div class="rv-carrousel-zone" data-carrousel="1"><div class="rv-sol"></div><div class="rv-carrousel" style="--r:${rayon}px">${liste.map((d, k) => `<span class="rv-face" style="--a:${(k * pas).toFixed(1)}deg">${rouleau(d)}</span>`).join("")}</div></div>
+      <p ${ent("rc-etiquette centre")}>Drama de l'année</p><h2 ${ent("bilan-titre")}>${esc(liste[0].titre)}</h2><p ${ent("rv-aide")}>Glisse pour faire tourner le carrousel</p>`;
   } else if (e.type === "drama") {
-    milieu = `<span ${ent()}>${rouleau(e.drama, true)}</span><h2 ${ent("bilan-titre")}>${esc(e.titre)}</h2>${e.texte ? `<p ${ent("bilan-texte rc-italique")}>${esc(e.texte)}</p>` : ""}`;
+    milieu = `<div class="rv-incline-cadre"><div class="rv-incline">${rouleau(e.drama, true)}<span class="rv-reflet"></span>${eclats()}</div>${e.drama.chef_doeuvre ? `<span class="rv-sceau-rond">CHEF-<br>D'ŒUVRE<br><b>${b.annee}</b></span>` : ""}<span class="rv-ombre-sol"></span></div>
+      <h2 class="bilan-titre rv-cin">${lettres(e.titre)}</h2>${e.texte ? `<p ${ent("bilan-texte rc-italique")}>${esc(e.texte)}</p>` : ""}`;
   } else if (e.type === "visages-annee") {
-    milieu = `<div class="rc-duo-annee">${e.duo.map((p, k) => `<div class="${k ? "rc-d" : "rc-g"}">${medaillon(p, p === b.acteur ? "acteur" : "actrice", 116)}<b>${esc(nomAffiche(p.nom))}</b><small>${p.n} drama${p.n > 1 ? "s" : ""}</small></div>`).join("")}</div>`;
+    milieu = `<div class="rc-duo-annee rv-duo"><span class="rv-aura"></span>${e.duo.map((p, k) => `<div><span class="rv-piece rv-spec" style="--i:${k}">${medaillon(p, p === b.acteur ? "acteur" : "actrice", 116)}</span><b>${esc(nomAffiche(p.nom))}</b><small>${p.n} drama${p.n > 1 ? "s" : ""}</small></div>`).join("")}</div>`;
   } else if (e.type === "visages") {
     milieu = `<div class="rc-papier rc-visages">${coins()}<div class="rc-visages-grille">${e.visages.map((p) => `<div ${ent("rc-visage")}>${medaillon(p, p.role, 58)}${p.n > 1 ? `<i class="rc-fois">${p.n}</i>` : ""}<b>${esc(nomAffiche(p.nom))}</b><small>${esc(p.titres[0])}</small></div>`).join("")}</div>${e.reste ? `<p class="rc-reste">et ${e.reste} autres visages</p>` : ""}</div>`;
   } else if (e.type === "duos") {
     const [p0, ...autres] = e.duos;
-    milieu = `<div class="rc-papier rc-duos">${coins()}
-      <p ${ent("rc-etiquette centre")}>Ton duo préféré</p>
-      <div class="rc-scene">${medaillon(p0.elle, "actrice", 92, "rc-g")}${NOEUD}${medaillon(p0.lui, "acteur", 92, "rc-d")}</div>
-      <p ${ent("rc-duo-noms")}>${esc(nomAffiche(p0.elle.nom))} &amp; ${esc(nomAffiche(p0.lui.nom))}</p>
+    milieu = `<p ${ent("rc-etiquette centre")}>Ton duo préféré</p>
+      <div class="rc-scene rv-duo"><span class="rv-aura"></span><span class="rv-piece rv-spec" style="--i:0">${medaillon(p0.elle, "actrice", 100)}</span>${NOEUD}<span class="rv-piece rv-spec" style="--i:1">${medaillon(p0.lui, "acteur", 100)}</span></div>
+      <p class="rc-duo-noms rv-cin">${lettres(`${nomAffiche(p0.elle.nom)} & ${nomAffiche(p0.lui.nom)}`)}</p>
       <p ${ent("rc-duo-titre")}>${esc(p0.titre)}${aNote(p0.note) ? ` · <b class="rc-pix">${esc(fmtNote(Number(p0.note)))}</b>` : ""}</p>
-      ${autres.length ? `<span class="rc-filet"></span><div class="rc-duos-autres">${autres.map((x) => `<div ${ent("rc-couple")}><div class="rc-couple-visages">${medaillon(x.elle, "actrice", 38)}${NOEUD_PETIT}${medaillon(x.lui, "acteur", 38)}</div><b>${esc(nomAffiche(x.elle.nom))} &amp;<br>${esc(nomAffiche(x.lui.nom))}</b><small>${esc(x.titre)}${aNote(x.note) ? ` · ${esc(fmtNote(Number(x.note)))}` : ""}</small></div>`).join("")}</div>` : ""}
-    </div>`;
+      ${autres.length ? `<div class="rv-duos-liste">${autres.map((x) => `<div ${ent("rv-couple")}><span class="rv-couple-visages">${medaillon(x.elle, "actrice", 28)}${medaillon(x.lui, "acteur", 28)}</span><span class="rv-couple-texte"><b>${esc(nomAffiche(x.elle.nom))} &amp; ${esc(nomAffiche(x.lui.nom))}</b><small>${esc(x.titre)}</small></span>${aNote(x.note) ? `<b class="rc-pix rv-couple-note">${esc(fmtNote(Number(x.note)))}</b>` : ""}</div>`).join("")}</div>` : ""}`;
   } else if (e.type === "ame") {
-    milieu = `<div class="rc-scene ame">${initiale(state.profil?.pseudo, "elle", 96, "rc-g")}${initiale(e.ame.pseudo, "lui", 96, "rc-d")}</div>
-      <h2 ${ent("bilan-titre")}>${esc(e.titre)}</h2><p ${ent("rc-pix rc-accord")}>${esc(e.ame.accord)} %</p><p ${ent("bilan-texte")}>${esc(e.texte)}</p>`;
+    milieu = `<div class="rv-orbite-scene"><span class="rv-anneau grand"></span><span class="rv-anneau"></span>
+        <div class="rv-orbite"><span class="rv-orbiteur a">${lanterne3d(34, 6)}</span><span class="rv-orbiteur b">${lanterne3d(34, 7)}</span></div>
+        <p class="rc-pix rv-relief jade">${esc(e.ame.accord)}%</p></div>
+      <p ${ent("rc-etiquette centre jade")}>D'accord avec</p><h2 class="bilan-titre rv-cin">${lettres(e.titre)}</h2><p ${ent("bilan-texte")}>sur les ${esc(e.ame.n)} dramas que vous avez notés toutes les deux.</p>`;
   } else if (e.type === "fin") {
-    milieu = `<h2 ${ent("bilan-titre")}>${esc(e.titre)}</h2><p ${ent("bilan-texte")}>${esc(e.texte)}</p>${CACHET(b.annee)}`;
+    milieu = `<div class="rv-voile-bloc"><h2 class="bilan-titre rv-cin rv-or">${lettres(e.titre)}</h2><p ${ent("bilan-texte")}>${esc(e.texte)}</p></div>${CACHET(b.annee)}`;
   }
   const bouton = e.fin ? `<button class="primary-btn bilan-partager" data-bilan-partager="1">Partager mon récap</button>` : `<button class="bilan-partager-petit" data-bilan-partager="1">Partager cet écran</button>`;
   let decor = "";
-  if (e.fond === "nuit") decor = DECORS.nuit() + lanternes(e.type === "fin" ? 16 : 8, e.type === "fin" ? 7 : 1);
-  else if (e.fond === "prunier") decor = `<img class="rc-bas rc-branche ${e.type === "duos" ? "droite" : ""}" src="images/${e.type === "duos" ? "recap-prunier-2" : "recap-prunier"}.svg" alt="">${petales(e.type === "duos" ? 7 : 12)}`;
+  if (e.fond === "nuit") decor = DECORS.nuit() + RAYONS + bokeh(e.type === "fin" ? 10 : 9, e.type === "fin" ? 77 : 11) + envol(e.type === "fin" ? 16 : 5, e.type === "fin" ? 7 : 1);
+  else if (e.fond === "prunier") decor = `<img class="rc-bas rc-branche ${e.type === "duos" ? "droite" : ""}" src="images/${e.type === "duos" ? "recap-prunier-2" : "recap-prunier"}.svg" alt="">${petales(e.type === "duos" ? 7 : 12)}${e.type === "drama" ? `<span class="rv-bokeh-rose">${bokeh(7, 41)}</span>` : ""}`;
+  else if (e.fond === "ocre") decor = DECORS.ocre() + feuillesOr(16);
   else decor = DECORS[e.fond] ? DECORS[e.fond]() : "";
   return `<div class="bilan-ecran rc-${e.fond} rc-type-${e.type}${deja ? " rc-deja" : ""}" id="bilanEcran" data-type="${e.type}" role="dialog" aria-label="Ton année ${b.annee} en k-dramas, écran ${i + 1} sur ${liste.length}">
-    <span class="rc-grain" aria-hidden="true"></span>
+    <span class="rc-grain" aria-hidden="true"></span><span class="rv-vignette" aria-hidden="true"></span>
     <div class="rc-decor" aria-hidden="true">${decor}</div>
     <div class="bilan-progres">${liste.map((_, k) => `<span class="${k < i ? "fait" : k === i ? "actif" : ""}"></span>`).join("")}</div>
     <button class="bilan-fermer" data-bilan-fermer="1" aria-label="Fermer">✕</button>
@@ -350,7 +368,45 @@ export function installerBilan() {
     if (e.target.closest("[data-bilan-fermer]")) { setState({ bilan: null }); return; }
     if (e.target.closest("[data-bilan-partager]")) { partager(); return; }
     const aller = e.target.closest("[data-bilan-aller]");
-    if (aller) setState({ bilan: { ...state.bilan, i: Math.max(0, (state.bilan.i || 0) + Number(aller.dataset.bilanAller)) } });
+    if (aller) {
+      if (navigator.vibrate) { try { navigator.vibrate(8); } catch (err) { /* rien */ } }
+      setState({ bilan: { ...state.bilan, i: Math.max(0, (state.bilan.i || 0) + Number(aller.dataset.bilanAller)) } });
+    }
+  });
+  // Carrousel : on le fait tourner du doigt.
+  let glisse = null;
+  document.addEventListener("pointerdown", (e) => {
+    const z = e.target.closest("[data-carrousel]");
+    if (!z) return;
+    const c = z.querySelector(".rv-carrousel");
+    const actuel = Number(c.dataset.angle || 0);
+    c.style.animation = "none";
+    glisse = { x: e.clientX, depart: actuel, c, bouge: false };
+    z.setPointerCapture?.(e.pointerId);
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (!glisse) return;
+    if (Math.abs(e.clientX - glisse.x) > 6) glisse.bouge = true;
+    const a = glisse.depart + (e.clientX - glisse.x) * 0.6;
+    glisse.c.dataset.angle = a;
+    glisse.c.style.transform = `rotateX(-8deg) rotateY(${a}deg)`;
+  });
+  // Un simple toucher (sans glisser) sur le carrousel fait passer d'écran, comme ailleurs.
+  const lacher = (e) => {
+    if (glisse && !glisse.bouge && e.type === "pointerup" && state.bilan) {
+      const sens = e.clientX > window.innerWidth * 0.35 ? 1 : -1;
+      setState({ bilan: { ...state.bilan, i: Math.max(0, (state.bilan.i || 0) + sens) } });
+    }
+    glisse = null;
+  };
+  document.addEventListener("pointerup", lacher);
+  document.addEventListener("pointercancel", lacher);
+  // Parallaxe : le décor suit l'inclinaison du téléphone.
+  window.addEventListener("deviceorientation", (e) => {
+    const el = document.getElementById("bilanEcran");
+    if (!el || e.gamma === null) return;
+    el.style.setProperty("--px", `${Math.max(-1, Math.min(1, e.gamma / 30)).toFixed(3)}`);
+    el.style.setProperty("--py", `${Math.max(-1, Math.min(1, (e.beta - 45) / 30)).toFixed(3)}`);
   });
   document.addEventListener("keydown", (e) => {
     if (!state.bilan) return;
