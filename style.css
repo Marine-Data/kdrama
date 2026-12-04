@@ -1476,7 +1476,7 @@
 /* Écrans vides : une scène My Dearest par écran, et un bouton clair */
 .empty-state.scene-lanterne::before, .empty-state.scene-montagnes::before, .empty-state.scene-rouleau::before, .empty-state.scene-roseaux::before {
   width: 200px; height: 108px; opacity: 1; margin-bottom: 14px; }
-.empty-state.scene-lanterne::before { background-image: url('images/vide-lanterne.svg'); }
+.empty-state.scene-lanterne::before { background-image: url('images/vide-lanterne.svg'); border-radius: 14px; }
 .empty-state.scene-montagnes::before { background-image: url('images/vide-montagnes.svg'); border-radius: 14px; }
 .empty-state.scene-rouleau::before { background-image: url('images/vide-rouleau.svg'); }
 .empty-state.scene-roseaux::before { background: url('images/roseaux-couchant.svg') center / cover; border-radius: 14px; border: 1px solid var(--line); }
