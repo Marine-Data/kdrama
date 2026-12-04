@@ -56,25 +56,74 @@ export function calculerBilan(annee) {
       visages.set(p.nom, v);
     }));
   const tousVisages = [...visages.values()].sort((a, b) => b.n - a.n);
+  // Les duos à l'écran : l'actrice et l'acteur principaux de chaque drama, les mieux notés d'abord.
+  const photoDe = (p) => p.photo_url || (state.people || []).find((x) => x.nom === p.nom)?.photo_url || null;
+  const duos = vus.slice().sort((a, b) => (Number(b.note) || 0) - (Number(a.note) || 0)).map((d) => {
+    const prem = (role) => (d.personnes_liees || []).filter((p) => p.role === role && p.principal !== false).sort((a, b) => (a.ordre ?? 99) - (b.ordre ?? 99))[0];
+    const elle = prem("actrice"), lui = prem("acteur");
+    return elle && lui ? { titre: d.titre, note: d.note, elle: { nom: elle.nom, photo: photoDe(elle) }, lui: { nom: lui.nom, photo: photoDe(lui) } } : null;
+  }).filter(Boolean);
   const liste = vus.slice().sort((a, b) => String(a.date_visionnage).localeCompare(String(b.date_visionnage)));
-  return { annee, nb: vus.length, liste, tousVisages, heures, episodes, prefere, actrice: compte("actrice"), acteur: compte("acteur"), moisRecord, nbMois: parMois[moisRecord], saison, humeur, mots, ame };
+  return { annee, nb: vus.length, liste, tousVisages, duos, heures, episodes, prefere, actrice: compte("actrice"), acteur: compte("acteur"), moisRecord, nbMois: parMois[moisRecord], saison, humeur, mots, ame };
 }
 
 function ecrans(b) {
   const e = [];
-  e.push({ fond: "nuit", sur: `Ton année ${b.annee}`, titre: "en k-dramas", texte: "Allume les lanternes : voici ce que tu as vécu cette année." });
-  e.push({ fond: "couchant", grand: String(b.nb), titre: `drama${b.nb > 1 ? "s" : ""} terminé${b.nb > 1 ? "s" : ""}`, texte: b.heures ? `${b.heures} heures, ${b.episodes} épisodes. De quoi faire le tour de Séoul à pied… plusieurs fois.` : `${b.episodes} épisodes au total.` });
-  e.push({ fond: "papier", sur: `Tes ${b.nb} drama${b.nb > 1 ? "s" : ""} de ${b.annee}`, grille: b.liste });
-  if (b.prefere) e.push({ fond: "papier", sur: "Ton drama de l'année", titre: b.prefere.titre, image: b.prefere.poster_url, sceau: b.prefere.note ? fmtNote(Number(b.prefere.note)) : null, texte: b.prefere.chef_doeuvre ? "Un chef-d'œuvre, rien de moins." : "" });
+  e.push({ type: "intro", fond: "nuit", sur: "Ton année", annee: b.annee, titre: "en k-dramas", texte: "Allume les lanternes : voici ce que tu as vécu cette année." });
+  e.push({ type: "chiffres", fond: "ocre", sur: "Ton année en chiffres", nb: b.nb, episodes: b.episodes, heures: b.heures });
+  e.push({ type: "grille", fond: "papier", sur: `Tes ${b.nb} drama${b.nb > 1 ? "s" : ""} de ${b.annee}`, grille: b.liste });
+  if (b.prefere) e.push({ type: "drama", fond: "prunier", sur: "Ton drama de l'année", drama: b.prefere, titre: b.prefere.titre, texte: b.prefere.chef_doeuvre ? "Un chef-d'œuvre, rien de moins." : "" });
   // Les visages : seulement s'ils reviennent dans au moins deux dramas de l'année.
-  if ((b.actrice && b.actrice.n >= 2) || (b.acteur && b.acteur.n >= 2)) e.push({ fond: "rose", sur: "Les visages de ton année", duo: [b.actrice, b.acteur].filter((x) => x && x.n >= 2) });
-  if (b.tousVisages.length) e.push({ fond: "rose", sur: "Tous les visages de ton année", visages: b.tousVisages.slice(0, 16), reste: Math.max(0, b.tousVisages.length - 16) });
-  e.push({ fond: b.saison[0] === "hiver" ? "neige" : b.saison[0] === "printemps" ? "rose" : b.saison[0] === "été" ? "pluie" : "couchant", sur: "Ta saison", titre: `Ton ${b.saison[0]}`, texte: `${b.saison[1]} drama${b.saison[1] > 1 ? "s" : ""} ${b.saison[0] === "printemps" ? "au" : "en"} ${b.saison[0]}. Ton mois record : ${MOIS[b.moisRecord]}, avec ${b.nbMois} drama${b.nbMois > 1 ? "s" : ""}.` });
-  if (b.humeur || b.mots) e.push({ fond: "papier", sur: "Ton cœur", titre: b.humeur ? `« ${b.humeur[0]} »` : `${b.mots} impression${b.mots > 1 ? "s" : ""}`, texte: [b.humeur ? `C'est l'humeur que tu as le plus choisie (${b.humeur[1]} fois).` : null, b.mots ? `Tu as écrit ${b.mots} impression${b.mots > 1 ? "s" : ""} pendant tes épisodes.` : null].filter(Boolean).join(" ") });
-  if (b.ame) e.push({ fond: "nuit", sur: "Ton âme sœur de dramas", titre: b.ame.pseudo, grandPetit: `${b.ame.accord} %`, texte: `d'accord sur ${b.ame.n} dramas que vous avez notés toutes les deux.` });
-  e.push({ fond: "couchant", sur: `${b.annee}, c'était ton année`, titre: "À l'année prochaine", texte: "Partage ton récap à tes amies, et allume d'autres lanternes en " + (b.annee + 1) + ".", fin: true });
+  if ((b.actrice && b.actrice.n >= 2) || (b.acteur && b.acteur.n >= 2)) e.push({ type: "visages-annee", fond: "jade", sur: "Les visages de ton année", duo: [b.actrice, b.acteur].filter((x) => x && x.n >= 2) });
+  if (b.tousVisages.length) e.push({ type: "visages", fond: "papier", sur: "Tous les visages de ton année", visages: b.tousVisages.slice(0, 16), reste: Math.max(0, b.tousVisages.length - 16) });
+  if (b.duos.length) e.push({ type: "duos", fond: "prunier", sur: "Les duos de ton année", duos: b.duos.slice(0, 5) });
+  if (b.ame) e.push({ type: "ame", fond: "jade", sur: "Ton âme sœur de dramas", ame: b.ame, titre: b.ame.pseudo, texte: `d'accord sur ${b.ame.n} dramas que vous avez notés toutes les deux.` });
+  e.push({ type: "fin", fond: "nuit", sur: `${b.annee}, c'était ton année`, titre: "À l'année prochaine", texte: "Partage ton récap à tes amies, et allume d'autres lanternes en " + (b.annee + 1) + ".", fin: true });
   return e;
 }
+
+// ---------- éléments graphiques ----------
+// Coin de papier façon dancheong (jade, rouge, or).
+const COIN = `<svg viewBox="0 0 30 30" aria-hidden="true"><path d="M1 29 V1 H29" fill="none" stroke="#2f7466" stroke-width="2.4"/><path d="M5 29 V5 H29" fill="none" stroke="#b8433a" stroke-width="1.2"/><path d="M8 29 V8 H29" fill="none" stroke="#c9a24a" stroke-width=".8"/><circle cx="8" cy="8" r="4.2" fill="#b8433a"/><circle cx="8" cy="8" r="2" fill="#c9a24a"/><path d="M14 8 h6 M8 14 v6" stroke="#2f7466" stroke-width="1.4"/></svg>`;
+const coins = () => ["hg", "hd", "bg", "bd"].map((p) => `<span class="rc-coin ${p}">${COIN}</span>`).join("");
+// Nœud maedeup avec son gland qui se balance.
+const NOEUD = `<svg class="rc-noeud" viewBox="0 0 34 72" aria-hidden="true"><path d="M17 0 v6" stroke="#b8433a" stroke-width="2"/><g fill="none" stroke="#b8433a" stroke-width="2.4"><path d="M17 8 c-10 -2 -14 8 -6 11 c-9 3 -6 14 3 10 c2 -1 3 -2 3 -2 c0 0 1 1 3 2 c9 4 12 -7 3 -10 c8 -3 4 -13 -6 -11 z"/><circle cx="17" cy="19" r="3.2" fill="#e3b94f" stroke="#b8433a"/></g><g class="rc-gland"><path d="M17 31 v6" stroke="#b8433a" stroke-width="2"/><rect x="13" y="37" width="8" height="5" rx="1.5" fill="#c9a24a"/><path d="M13 42 h8 l3 26 h-14 z" fill="#b8433a"/><path d="M14 46 l-1 21 M17 46 v22 M20 46 l1 21" stroke="#8e2f28" stroke-width=".7"/></g></svg>`;
+const NOEUD_PETIT = `<svg class="rc-noeud-petit" viewBox="0 0 10 12" aria-hidden="true"><path d="M5 0 c-4 0 -5 4 -2 5 c-3 1 -1 5 2 4 c3 1 5 -3 2 -4 c3 -1 2 -5 -2 -5z" fill="#b8433a"/></svg>`;
+const CACHET = (annee) => `<span class="rc-cachet" aria-hidden="true"><b>KDRAMA</b><b>TIC</b><b>${annee}</b></span>`;
+const aNote = (n) => n !== null && n !== undefined && n !== "";
+// Médaillon : fin double cercle doré, teinte rose (actrice) ou jade (acteur).
+function medaillon(p, role, taille, classe = "") {
+  return `<span class="rc-med ${role === "acteur" ? "lui" : "elle"} ${classe}" style="--t:${taille}px"><span class="bilan-prunier">${PRUNIER_SVG}</span>${p && p.photo ? `<img src="${esc(p.photo)}" alt="" onerror="this.remove()">` : ""}</span>`;
+}
+function initiale(nom, role, taille, classe = "") {
+  return `<span class="rc-med ${role} ${classe}" style="--t:${taille}px"><span class="rc-initiale">${esc(String(nom || "?").trim().charAt(0).toUpperCase())}</span></span>`;
+}
+// Affiche en rouleau, avec le sceau de la note.
+function rouleau(d, grand = false) {
+  return `<span class="rc-rouleau ${grand ? "grand" : ""}"><span class="rc-rouleau-titre">${esc(d.titre)}</span>${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" onerror="this.remove()">` : ""}${aNote(d.note) ? `<i class="rc-sceau">${esc(fmtNote(Number(d.note)))}</i>` : ""}</span>`;
+}
+// Apparition échelonnée.
+let ordre = 0;
+const ent = (cls = "") => `class="rc-in ${cls}" style="--d:${(ordre++ * 0.14).toFixed(2)}s"`;
+
+function lanternes(n, graine) {
+  let x = graine * 9301 + 49297, h = "";
+  const alea = () => { x = (x * 9301 + 49297) % 233280; return x / 233280; };
+  for (let k = 0; k < n; k++) {
+    const gauche = alea() < 0.5, pos = gauche ? 3 + alea() * 9 : 88 + alea() * 9;
+    h += `<span class="rc-lanterne" style="left:${pos.toFixed(1)}%;--e:${(0.7 + alea() * 0.5).toFixed(2)};animation-delay:${(-alea() * 12).toFixed(1)}s"></span>`;
+  }
+  return h;
+}
+function petales(n) {
+  return Array.from({ length: n }, (_, k) => `<span class="rc-petale" style="left:${(8 + (k * 37) % 90)}%;animation-delay:${(-(k * 1.3) % 9).toFixed(1)}s;--r:${(k * 47) % 360}deg"></span>`).join("");
+}
+const DECORS = {
+  nuit: () => `<span class="rc-ciel" aria-hidden="true"></span><span class="rc-lune" aria-hidden="true"></span><img class="rc-bas" src="images/recap-nuit.svg" alt="">`,
+  ocre: () => `<img class="rc-bas" src="images/recap-hanok.svg" alt="">`,
+  papier: () => `<img class="rc-bas" src="images/recap-encre.svg" alt="">`,
+  jade: () => `<img class="rc-bas" src="images/recap-bambou.svg" alt="">`,
+};
 
 // ---------- rendu ----------
 export function banniereBilanHtml() {
@@ -87,100 +136,200 @@ export function banniereBilanHtml() {
     <span><b>Ton année ${annee} en k-dramas</b><small>${b.nb} drama${b.nb > 1 ? "s" : ""}, ton drama de l'année, tes visages… Regarde ton récap ›</small></span>
   </button>`;
 }
+// Les animations d'entrée ne se jouent qu'à l'arrivée sur un écran, pas à chaque nouveau rendu de l'appli.
+let dernierEcran = null;
 export function renderBilan() {
   const r = state.bilan;
-  if (!r) return "";
+  if (!r) { dernierEcran = null; return ""; }
   const b = calculerBilan(r.annee);
   if (!b) return "";
   const liste = ecrans(b);
   const i = Math.min(r.i || 0, liste.length - 1);
   const e = liste[i];
-  return `<div class="bilan-ecran bilan-${e.fond}" id="bilanEcran" role="dialog" aria-label="Ton année ${b.annee} en k-dramas, écran ${i + 1} sur ${liste.length}">
+  ordre = 0;
+  const cle = `${b.annee}-${i}`, deja = cle === dernierEcran;
+  dernierEcran = cle;
+  const sur = `<p ${ent("bilan-sur")}>${esc(e.sur)}</p>`;
+  let milieu = "";
+  if (e.type === "intro") {
+    milieu = `<p ${ent("rc-pix rc-annee")}>${esc(e.annee)}</p><h2 ${ent("bilan-titre")}>${esc(e.titre)}</h2><p ${ent("bilan-texte rc-loin")}>${esc(e.texte)}</p>`;
+  } else if (e.type === "chiffres") {
+    milieu = `<div ${ent("rc-papier rc-chiffres")}>${coins()}
+      <p class="rc-pix rc-compte grand" style="--fin:${e.nb}" aria-label="${e.nb}"></p>
+      <p class="rc-chiffres-nom">drama${e.nb > 1 ? "s" : ""} terminé${e.nb > 1 ? "s" : ""}</p>
+      <span class="rc-filet"></span>
+      <p class="rc-pix rc-compte moyen" style="--fin:${e.episodes}" aria-label="${e.episodes}"></p>
+      <p class="rc-chiffres-sous">épisodes regardés${e.heures ? `, soit ${e.heures} heures` : ""}</p>
+      <p class="rc-chiffres-note">De quoi faire le tour de Séoul à pied… plusieurs fois.</p>
+    </div>`;
+  } else if (e.type === "grille") {
+    const [premier, ...autres] = e.grille.slice().sort((x, y) => (Number(y.note) || 0) - (Number(x.note) || 0));
+    const reste = autres.slice(0, 10);
+    milieu = `<div class="rc-papier rc-grille">${coins()}
+      <p ${ent("rc-etiquette")}>Drama de l'année</p>
+      <div class="rc-grille-haut"><span ${ent()}>${rouleau(premier, true)}</span>
+        <div class="rc-grille-quatre">${reste.slice(0, 4).map((d) => `<span ${ent()}>${rouleau(d)}</span>`).join("")}</div></div>
+      ${reste.length > 4 ? `<div class="rc-grille-bas">${reste.slice(4).map((d) => `<span ${ent()}>${rouleau(d)}</span>`).join("")}</div>` : ""}
+      ${e.grille.length > 11 ? `<p class="rc-reste">et ${e.grille.length - 11} autres…</p>` : ""}
+    </div>`;
+  } else if (e.type === "drama") {
+    milieu = `<span ${ent()}>${rouleau(e.drama, true)}</span><h2 ${ent("bilan-titre")}>${esc(e.titre)}</h2>${e.texte ? `<p ${ent("bilan-texte rc-italique")}>${esc(e.texte)}</p>` : ""}`;
+  } else if (e.type === "visages-annee") {
+    milieu = `<div class="rc-duo-annee">${e.duo.map((p, k) => `<div class="${k ? "rc-d" : "rc-g"}">${medaillon(p, p === b.acteur ? "acteur" : "actrice", 116)}<b>${esc(nomAffiche(p.nom))}</b><small>${p.n} drama${p.n > 1 ? "s" : ""}</small></div>`).join("")}</div>`;
+  } else if (e.type === "visages") {
+    milieu = `<div class="rc-papier rc-visages">${coins()}<div class="rc-visages-grille">${e.visages.map((p) => `<div ${ent("rc-visage")}>${medaillon(p, p.role, 58)}${p.n > 1 ? `<i class="rc-fois">${p.n}</i>` : ""}<b>${esc(nomAffiche(p.nom))}</b><small>${esc(p.titres[0])}</small></div>`).join("")}</div>${e.reste ? `<p class="rc-reste">et ${e.reste} autres visages</p>` : ""}</div>`;
+  } else if (e.type === "duos") {
+    const [p0, ...autres] = e.duos;
+    milieu = `<div class="rc-papier rc-duos">${coins()}
+      <p ${ent("rc-etiquette centre")}>Ton duo préféré</p>
+      <div class="rc-scene">${medaillon(p0.elle, "actrice", 92, "rc-g")}${NOEUD}${medaillon(p0.lui, "acteur", 92, "rc-d")}</div>
+      <p ${ent("rc-duo-noms")}>${esc(nomAffiche(p0.elle.nom))} &amp; ${esc(nomAffiche(p0.lui.nom))}</p>
+      <p ${ent("rc-duo-titre")}>${esc(p0.titre)}${aNote(p0.note) ? ` · <b class="rc-pix">${esc(fmtNote(Number(p0.note)))}</b>` : ""}</p>
+      ${autres.length ? `<span class="rc-filet"></span><div class="rc-duos-autres">${autres.map((x) => `<div ${ent("rc-couple")}><div class="rc-couple-visages">${medaillon(x.elle, "actrice", 38)}${NOEUD_PETIT}${medaillon(x.lui, "acteur", 38)}</div><b>${esc(nomAffiche(x.elle.nom))} &amp;<br>${esc(nomAffiche(x.lui.nom))}</b><small>${esc(x.titre)}${aNote(x.note) ? ` · ${esc(fmtNote(Number(x.note)))}` : ""}</small></div>`).join("")}</div>` : ""}
+    </div>`;
+  } else if (e.type === "ame") {
+    milieu = `<div class="rc-scene ame">${initiale(state.profil?.pseudo, "elle", 96, "rc-g")}${initiale(e.ame.pseudo, "lui", 96, "rc-d")}</div>
+      <h2 ${ent("bilan-titre")}>${esc(e.titre)}</h2><p ${ent("rc-pix rc-accord")}>${esc(e.ame.accord)} %</p><p ${ent("bilan-texte")}>${esc(e.texte)}</p>`;
+  } else if (e.type === "fin") {
+    milieu = `<h2 ${ent("bilan-titre")}>${esc(e.titre)}</h2><p ${ent("bilan-texte")}>${esc(e.texte)}</p>${CACHET(b.annee)}`;
+  }
+  const bouton = e.fin ? `<button class="primary-btn bilan-partager" data-bilan-partager="1">Partager mon récap</button>` : `<button class="bilan-partager-petit" data-bilan-partager="1">Partager cet écran</button>`;
+  let decor = "";
+  if (e.fond === "nuit") decor = DECORS.nuit() + lanternes(e.type === "fin" ? 16 : 8, e.type === "fin" ? 7 : 1);
+  else if (e.fond === "prunier") decor = `<img class="rc-bas rc-branche ${e.type === "duos" ? "droite" : ""}" src="images/${e.type === "duos" ? "recap-prunier-2" : "recap-prunier"}.svg" alt="">${petales(e.type === "duos" ? 7 : 12)}`;
+  else decor = DECORS[e.fond] ? DECORS[e.fond]() : "";
+  return `<div class="bilan-ecran rc-${e.fond} rc-type-${e.type}${deja ? " rc-deja" : ""}" id="bilanEcran" data-type="${e.type}" role="dialog" aria-label="Ton année ${b.annee} en k-dramas, écran ${i + 1} sur ${liste.length}">
+    <span class="rc-grain" aria-hidden="true"></span>
+    <div class="rc-decor" aria-hidden="true">${decor}</div>
     <div class="bilan-progres">${liste.map((_, k) => `<span class="${k < i ? "fait" : k === i ? "actif" : ""}"></span>`).join("")}</div>
     <button class="bilan-fermer" data-bilan-fermer="1" aria-label="Fermer">✕</button>
-    <div class="bilan-decor" aria-hidden="true"></div>
-    <div class="bilan-contenu">
-      ${e.sur ? `<p class="bilan-sur">${esc(e.sur)}</p>` : ""}
-      ${e.grand ? `<p class="bilan-grand">${esc(e.grand)}</p>` : ""}
-      ${e.image ? `<div class="bilan-rouleau"><img src="${esc(e.image)}" alt="">${e.sceau ? `<span class="bilan-sceau">${esc(e.sceau)}</span>` : ""}</div>` : ""}
-      ${e.grille ? `<div class="bilan-grille">${e.grille.slice(0, 12).map((d) => `<div class="bilan-mini">
-        <span class="bilan-mini-rouleau"><span class="bilan-mini-titre">${esc(d.titre)}</span>${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" onerror="this.remove()">` : ""}${d.note !== null && d.note !== undefined && d.note !== "" ? `<i class="bilan-mini-sceau">${esc(fmtNote(Number(d.note)))}</i>` : ""}</span>
-        <small>${esc(d.titre)}</small></div>`).join("")}</div>${e.grille.length > 12 ? `<p class="bilan-texte">et ${e.grille.length - 12} autres…</p>` : ""}` : ""}
-      ${e.visages ? `<div class="bilan-visages">${e.visages.map((p) => `<div class="bilan-visage">
-        <span class="bilan-medaillon petit ${p.role}"><span class="bilan-prunier">${PRUNIER_SVG}</span>${p.photo ? `<img src="${esc(p.photo)}" alt="" onerror="this.remove()">` : ""}${p.n > 1 ? `<i>${p.n}</i>` : ""}</span>
-        <b>${esc(nomAffiche(p.nom))}</b><small>${esc(p.titres[0])}</small></div>`).join("")}</div>${e.reste ? `<p class="bilan-texte">et ${e.reste} autres visages</p>` : ""}` : ""}
-      ${e.duo ? `<div class="bilan-duo">${e.duo.map((p) => `<div><span class="bilan-medaillon">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : ""}</span><b>${esc(nomAffiche(p.nom))}</b><small>${p.n} drama${p.n > 1 ? "s" : ""}</small></div>`).join("")}</div>` : ""}
-      ${e.titre ? `<h2 class="bilan-titre">${esc(e.titre)}</h2>` : ""}
-      ${e.grandPetit ? `<p class="bilan-grand petit">${esc(e.grandPetit)}</p>` : ""}
-      ${e.texte ? `<p class="bilan-texte">${esc(e.texte)}</p>` : ""}
-      ${e.fin ? `<button class="primary-btn bilan-partager" data-bilan-partager="1">Partager mon récap</button>` : `<button class="bilan-partager-petit" data-bilan-partager="1">Partager cet écran</button>`}
-    </div>
+    <div class="rc-haut">${sur}</div>
+    <div class="bilan-contenu">${milieu}<span ${ent("rc-bouton")}>${bouton}</span></div>
     <button class="bilan-zone prec" data-bilan-aller="-1" aria-label="Écran précédent" ${i === 0 ? "disabled" : ""}></button>
     <button class="bilan-zone suiv" data-bilan-aller="1" aria-label="Écran suivant" ${i === liste.length - 1 ? "disabled" : ""}></button>
   </div>`;
 }
 
-// ---------- image à partager ----------
-const FONDS = { nuit: ["#14213d", "#2b3f6e"], couchant: ["#f3d9a8", "#b9785a"], papier: ["#fdf6ea", "#f4e6cf"], rose: ["#fbe9ea", "#f4c3cd"], neige: ["#eef2f7", "#c8d1df"], pluie: ["#e3efe9", "#9fc7bb"] };
-async function imageEcran() {
-  const el = document.getElementById("bilanEcran");
-  if (!el) return null;
-  const W = 1080, H = 1920;
-  const c = document.createElement("canvas"); c.width = W; c.height = H;
-  const ctx = c.getContext("2d");
-  const fond = [...el.classList].find((k) => k.startsWith("bilan-") && FONDS[k.slice(6)])?.slice(6) || "papier";
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, FONDS[fond][0]); g.addColorStop(1, FONDS[fond][1]);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  const clair = fond === "nuit";
-  if (clair) { for (let k = 0; k < 60; k++) { ctx.fillStyle = `rgba(243,234,216,${Math.random() * 0.8})`; ctx.beginPath(); ctx.arc(Math.random() * W, Math.random() * H * 0.6, Math.random() * 2.5, 0, Math.PI * 2); ctx.fill(); } }
-  [[220, 260], [540, 200], [860, 280]].forEach(([x, y]) => {
-    const h = ctx.createRadialGradient(x, y + 50, 4, x, y + 50, 120); h.addColorStop(0, "rgba(255,227,163,.55)"); h.addColorStop(1, "rgba(255,227,163,0)");
-    ctx.fillStyle = h; ctx.beginPath(); ctx.arc(x, y + 50, 120, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#e9a54a"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 34, y, 68, 96, 28) : ctx.rect(x - 34, y, 68, 96); ctx.fill();
-    ctx.fillStyle = "#5a2d10"; ctx.fillRect(x - 24, y - 8, 48, 12); ctx.fillRect(x - 24, y + 92, 48, 12);
+// ---------- image à partager (format story 9:16) ----------
+const PALETTES = { nuit: ["#121c38", "#2b3f6e"], ocre: ["#fbeed6", "#e7b082"], papier: ["#f6efe0", "#ece0c8"], prunier: ["#fdf1f1", "#f1c3cd"], jade: ["#eef7f3", "#b4d9cd"] };
+const ENCRE = { nuit: "#f6ecd3", ocre: "#3a2318", papier: "#3a2a20", prunier: "#4a2333", jade: "#1f4a41" };
+const DECOR_IMG = { nuit: "images/recap-nuit.svg", ocre: "images/recap-hanok.svg", papier: "images/recap-encre.svg", jade: "images/recap-bambou.svg", prunier: "images/recap-prunier-2.svg" };
+function chargerImage(src) {
+  return new Promise((ok) => {
+    if (!src) { ok(null); return; }
+    const im = new Image(); im.crossOrigin = "anonymous";
+    const fin = setTimeout(() => ok(null), 3000);
+    im.onload = () => { clearTimeout(fin); ok(im); }; im.onerror = () => { clearTimeout(fin); ok(null); };
+    im.src = src;
   });
-  const couleur = clair ? "#f6ecd3" : "#2b3a55";
-  ctx.textAlign = "center";
-  let y = 620;
-  const texte = (t, police, col, pas) => {
-    ctx.font = police; ctx.fillStyle = col;
-    const mots = String(t).split(/\s+/); let l = "";
-    mots.forEach((m) => { const essai = l ? `${l} ${m}` : m; if (ctx.measureText(essai).width > W - 200 && l) { ctx.fillText(l, W / 2, y); y += pas; l = m; } else l = essai; });
+}
+async function dessinerStory(e, b, resume) {
+  const W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const ctx = c.getContext("2d");
+  try { await document.fonts.load("40px 'Press Start 2P'"); } catch (err) { /* police de secours */ }
+  const fond = resume ? "prunier" : e.fond, encre = ENCRE[fond];
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, PALETTES[fond][0]); g.addColorStop(1, PALETTES[fond][1]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (fond === "nuit") { for (let k = 0; k < 70; k++) { ctx.fillStyle = `rgba(246,236,211,${(0.2 + (k % 5) * 0.15).toFixed(2)})`; ctx.beginPath(); ctx.arc((k * 197) % W, (k * 113) % 800 + 40, 1.5 + (k % 3), 0, Math.PI * 2); ctx.fill(); } }
+  const decor = await chargerImage(DECOR_IMG[fond]);
+  if (decor) {
+    { const h = W * decor.height / decor.width; ctx.drawImage(decor, 0, H - h, W, h); }
+  }
+  // lanternes
+  if (fond === "nuit") [[120, 520], [960, 380], [90, 1100], [990, 900], [180, 260]].forEach(([x, y]) => {
+    const h = ctx.createRadialGradient(x, y, 4, x, y, 70); h.addColorStop(0, "rgba(246,196,92,.45)"); h.addColorStop(1, "rgba(246,196,92,0)");
+    ctx.fillStyle = h; ctx.beginPath(); ctx.arc(x, y, 70, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f0a840"; ctx.beginPath(); ctx.moveTo(x - 22, y - 28); ctx.lineTo(x + 22, y - 28); ctx.lineTo(x + 30, y + 28); ctx.lineTo(x - 30, y + 28); ctx.fill();
+    ctx.fillStyle = "#b8433a"; ctx.fillRect(x - 22, y - 32, 44, 10); ctx.fillRect(x - 30, y + 26, 60, 6);
+  });
+  const centre = (t, police, col, y) => { ctx.font = police; ctx.fillStyle = col; ctx.textAlign = "center"; ctx.fillText(t, W / 2, y); };
+  const lignes = (t, police, col, y, pas, larg = W - 260) => {
+    ctx.font = police; ctx.fillStyle = col; ctx.textAlign = "center";
+    let l = ""; String(t).split(/\s+/).forEach((m) => { const e2 = l ? `${l} ${m}` : m; if (ctx.measureText(e2).width > larg && l) { ctx.fillText(l, W / 2, y); y += pas; l = m; } else l = e2; });
     if (l) { ctx.fillText(l, W / 2, y); y += pas; }
+    return y;
   };
-  const q = (s) => el.querySelector(s)?.textContent?.trim();
-  if (q(".bilan-sur")) texte(q(".bilan-sur").toUpperCase(), "700 44px Inter, sans-serif", clair ? "#c9d3e6" : "#8a5a3b", 70);
-  const img = el.querySelector(".bilan-rouleau img, .bilan-medaillon img");
-  if (img && img.complete && img.naturalWidth) {
-    try { const w = 420, h = img.classList && el.querySelector(".bilan-rouleau") ? 600 : 420; ctx.drawImage(img, W / 2 - w / 2, y, w, h); y += h + 60; } catch (err) { /* image non partageable */ }
-  }
-  const grilleImgs = [...el.querySelectorAll(".bilan-grille img, .bilan-visages img")].filter((i) => i.complete && i.naturalWidth);
-  const cases = [...el.querySelectorAll(".bilan-mini, .bilan-visage")];
-  if (cases.length) {
-    const rond = !!el.querySelector(".bilan-visages");
-    const cols = rond ? 4 : 3, w = rond ? 190 : 250, h = rond ? 190 : 350, gap = 34;
-    const x0 = (W - (cols * w + (cols - 1) * gap)) / 2;
-    cases.slice(0, 16).forEach((c, k) => {
-      const x = x0 + (k % cols) * (w + gap), yy = y + Math.floor(k / cols) * (h + 110);
-      const im = c.querySelector("img");
-      ctx.save(); ctx.beginPath();
-      if (rond) ctx.arc(x + w / 2, yy + h / 2, w / 2, 0, Math.PI * 2); else ctx.rect(x, yy, w, h);
-      ctx.fillStyle = "#f7f1e3"; ctx.fill(); ctx.clip();
-      if (im && grilleImgs.includes(im)) { try { const r = Math.max(w / im.naturalWidth, h / im.naturalHeight); ctx.drawImage(im, x + (w - im.naturalWidth * r) / 2, yy + (h - im.naturalHeight * r) / 2, im.naturalWidth * r, im.naturalHeight * r); } catch (err) { /* image non partageable */ } }
-      ctx.restore();
-      ctx.fillStyle = couleur; ctx.font = "600 30px Inter, sans-serif"; ctx.textAlign = "center";
-      const nom = (c.querySelector("b, small")?.textContent || "").slice(0, 18);
-      ctx.fillText(nom, x + w / 2, yy + h + 44);
+  const papier = (x, y, w, h) => {
+    ctx.save(); ctx.shadowColor = "rgba(74,46,31,.22)"; ctx.shadowBlur = 50; ctx.shadowOffsetY = 20;
+    ctx.fillStyle = "#f8f0dd"; ctx.fillRect(x, y, w, h); ctx.restore();
+    [[x + 18, y + 18, 1, 1], [x + w - 18, y + 18, -1, 1], [x + 18, y + h - 18, 1, -1], [x + w - 18, y + h - 18, -1, -1]].forEach(([cx, cy, sx, sy]) => {
+      [["#2f7466", 6, 0], ["#b8433a", 3, 12], ["#c9a24a", 2, 21]].forEach(([col, lw, o]) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(cx + sx * o, cy + sy * 84); ctx.lineTo(cx + sx * o, cy + sy * o); ctx.lineTo(cx + sx * 84, cy + sy * o); ctx.stroke(); });
+      ctx.fillStyle = "#b8433a"; ctx.beginPath(); ctx.arc(cx + sx * 21, cy + sy * 21, 11, 0, Math.PI * 2); ctx.fill();
     });
-    y += Math.ceil(Math.min(cases.length, 16) / cols) * (h + 110);
+  };
+  const medaillonC = async (cx, cy, r, photo, role, lettre) => {
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = role === "lui" ? "#cfe8e1" : "#f6d5dc"; ctx.fill(); ctx.clip();
+    const im = await chargerImage(photo);
+    if (im) { const s2 = Math.max(2 * r / im.width, 2 * r / im.height); ctx.drawImage(im, cx - im.width * s2 / 2, cy - im.height * s2 * 0.35, im.width * s2, im.height * s2); }
+    else if (lettre) { ctx.fillStyle = role === "lui" ? "#2f7466" : "#a8475f"; ctx.font = `700 ${Math.round(r * 0.9)}px Inter, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(lettre, cx, cy + 4); ctx.textBaseline = "alphabetic"; }
+    ctx.restore();
+    [[r + 5, "#fffaf0", 5], [r + 8, "#c9a24a", 3], [r + 15, "#fffaf0", 8], [r + 19, "#c9a24a", 2.5]].forEach(([rr, col, lw]) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.stroke(); });
+  };
+  const affiche = async (x, y, w, h, d) => {
+    ctx.save(); ctx.shadowColor = "rgba(74,46,31,.25)"; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10;
+    ctx.fillStyle = "#efe2c4"; ctx.fillRect(x - 5, y - 5, w + 10, h + 10); ctx.restore();
+    const im = await chargerImage(d.poster_url);
+    if (im) { ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); const s2 = Math.max(w / im.width, h / im.height); ctx.drawImage(im, x + (w - im.width * s2) / 2, y + (h - im.height * s2) / 2, im.width * s2, im.height * s2); ctx.restore(); }
+    else { ctx.fillStyle = "#6b4a3a"; ctx.fillRect(x, y, w, h); ctx.fillStyle = "#fff"; ctx.font = `700 ${Math.round(w / 9)}px Inter, sans-serif`; ctx.textAlign = "center"; ctx.fillText(String(d.titre).slice(0, 16), x + w / 2, y + h - 20); }
+    ctx.fillStyle = "#6b4430"; ctx.fillRect(x, y - 12, w, 12); ctx.fillRect(x, y + h, w, 12);
+    if (aNote(d.note)) { const t = Math.round(w / 4); ctx.save(); ctx.translate(x + w - t * 0.3, y + h - t * 0.2); ctx.rotate(-0.12); ctx.fillStyle = "#b8433a"; ctx.fillRect(-t / 2, -t / 2, t, t); ctx.fillStyle = "#fff8e6"; ctx.font = `${Math.round(t * 0.34)}px 'Press Start 2P', monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(fmtNote(Number(d.note)), 0, 2); ctx.restore(); ctx.textBaseline = "alphabetic"; }
+  };
+  const etiquette = (t, y, col = encre) => { ctx.font = "700 36px Inter, sans-serif"; ctx.fillStyle = col; ctx.textAlign = "center"; if (ctx.letterSpacing !== undefined) ctx.letterSpacing = "8px"; ctx.fillText(t.toUpperCase(), W / 2, y); if (ctx.letterSpacing !== undefined) ctx.letterSpacing = "0px"; };
+  const p0 = b.duos[0];
+  if (resume) {
+    etiquette(`Mon année ${b.annee} en k-dramas`, 200);
+    papier(130, 480, 820, p0 ? 1000 : 560);
+    let y = 600;
+    if (p0) {
+      etiquette("Mon duo préféré", y, "#b8433a"); y += 200;
+      await medaillonC(W / 2 - 150, y, 115, p0.elle.photo, "elle"); await medaillonC(W / 2 + 150, y, 115, p0.lui.photo, "lui");
+      y += 230; centre(`${nomAffiche(p0.elle.nom)} & ${nomAffiche(p0.lui.nom)}`, "800 50px Inter, sans-serif", "#3a2a20", y);
+      y += 60; centre(`${p0.titre}${aNote(p0.note) ? ` · ${fmtNote(Number(p0.note))}` : ""}`, "500 36px Inter, sans-serif", "#6b5a4a", y);
+      y += 70;
+    }
+    if (b.prefere) { centre("Mon drama de l'année", "700 30px Inter, sans-serif", "#b8433a", y); y += 56; centre(b.prefere.titre, "800 46px Inter, sans-serif", "#3a2a20", y); y += 60; }
+    ctx.fillStyle = "#c9a24a"; ctx.fillRect(W / 2 - 160, y, 320, 3); y += 80;
+    centre(`${b.nb} dramas · ${b.episodes} épisodes`, "700 42px Inter, sans-serif", "#3a2a20", y);
+  } else {
+    etiquette(e.sur, 230);
+    if (e.type === "intro") { centre(String(e.annee), "110px 'Press Start 2P', monospace", "#e3c06a", 640); centre(e.titre, "800 76px Inter, sans-serif", encre, 780); lignes(e.texte, "500 44px Inter, sans-serif", encre, 1000, 64); }
+    else if (e.type === "chiffres") { papier(160, 500, 760, 900); centre(String(e.nb), "220px 'Press Start 2P', monospace", "#b8433a", 860); centre(`drama${e.nb > 1 ? "s" : ""} terminé${e.nb > 1 ? "s" : ""}`, "800 56px Inter, sans-serif", "#3a2318", 980); ctx.fillStyle = "#c9a24a"; ctx.fillRect(W / 2 - 160, 1040, 320, 3); centre(String(e.episodes), "80px 'Press Start 2P', monospace", "#2f7466", 1180); centre("épisodes regardés", "600 40px Inter, sans-serif", "#3a2318", 1250); }
+    else if (e.type === "grille") {
+      const l = e.grille.slice().sort((x, y) => (Number(y.note) || 0) - (Number(x.note) || 0));
+      papier(90, 380, 900, l.length > 5 ? 1120 : 780);
+      etiquette("Drama de l'année", 470, "#b8433a");
+      await affiche(150, 530, 380, 530, l[0]);
+      for (let k = 1; k < Math.min(l.length, 11); k++) {
+        const w = 170, h = 238;
+        const [x, y] = k <= 4 ? [580 + ((k - 1) % 2) * 200, 530 + Math.floor((k - 1) / 2) * 290] : [150 + ((k - 5) % 4) * 200, 1130 + Math.floor((k - 5) / 4) * 290];
+        if (y + h < 1600) await affiche(x, y, w, h, l[k]);
+      }
+    } else if (e.type === "drama") { await affiche(W / 2 - 250, 400, 500, 700, e.drama); centre(e.titre, "800 72px Inter, sans-serif", encre, 1250); if (e.texte) centre(e.texte, "italic 500 42px Inter, sans-serif", encre, 1330); }
+    else if (e.type === "visages-annee") { for (const [k, p] of e.duo.entries()) { const cx = e.duo.length > 1 ? W / 2 + (k ? 210 : -210) : W / 2; await medaillonC(cx, 820, 160, p.photo, p === b.acteur ? "lui" : "elle"); centre(nomAffiche(p.nom), "800 46px Inter, sans-serif", encre, 1080); ctx.textAlign = "center"; } e.duo.forEach((p, k) => { const cx = e.duo.length > 1 ? W / 2 + (k ? 210 : -210) : W / 2; ctx.fillStyle = encre; ctx.font = "800 46px Inter, sans-serif"; ctx.fillText(nomAffiche(p.nom), cx, 1080); ctx.font = "500 36px Inter, sans-serif"; ctx.fillText(`${p.n} dramas`, cx, 1140); }); }
+    else if (e.type === "visages") { papier(70, 360, 940, 1300); for (const [k, p] of e.visages.slice(0, 16).entries()) { const cx = 200 + (k % 4) * 227, cy = 500 + Math.floor(k / 4) * 290; await medaillonC(cx, cy, 72, p.photo, p.role === "acteur" ? "lui" : "elle"); ctx.fillStyle = "#3a2a20"; ctx.font = "700 28px Inter, sans-serif"; ctx.textAlign = "center"; ctx.fillText(nomAffiche(p.nom).slice(0, 16), cx, cy + 130); } }
+    else if (e.type === "duos") {
+      papier(90, 380, 900, 1240); etiquette("Ton duo préféré", 480, "#b8433a");
+      await medaillonC(W / 2 - 150, 680, 115, p0.elle.photo, "elle"); await medaillonC(W / 2 + 150, 680, 115, p0.lui.photo, "lui");
+      centre(`${nomAffiche(p0.elle.nom)} & ${nomAffiche(p0.lui.nom)}`, "800 50px Inter, sans-serif", "#3a2a20", 910);
+      centre(`${p0.titre}${aNote(p0.note) ? ` · ${fmtNote(Number(p0.note))}` : ""}`, "500 36px Inter, sans-serif", "#6b5a4a", 966);
+      for (const [k, x] of e.duos.slice(1, 5).entries()) { const cx = k % 2 ? 760 : 320, cy = 1110 + Math.floor(k / 2) * 250; await medaillonC(cx - 62, cy, 50, x.elle.photo, "elle"); await medaillonC(cx + 62, cy, 50, x.lui.photo, "lui"); ctx.fillStyle = "#3a2a20"; ctx.font = "700 28px Inter, sans-serif"; ctx.textAlign = "center"; ctx.fillText(`${nomAffiche(x.elle.nom)} & ${nomAffiche(x.lui.nom)}`.slice(0, 32), cx, cy + 110); }
+    } else if (e.type === "ame") { await medaillonC(W / 2 - 170, 760, 140, null, "elle", String(state.profil?.pseudo || "?").charAt(0).toUpperCase()); await medaillonC(W / 2 + 170, 760, 140, null, "lui", String(e.ame.pseudo).charAt(0).toUpperCase()); centre(e.titre, "800 70px Inter, sans-serif", encre, 1040); centre(`${e.ame.accord} %`, "96px 'Press Start 2P', monospace", "#2f7466", 1200); lignes(e.texte, "500 40px Inter, sans-serif", encre, 1300, 58); }
+    else if (e.type === "fin") { centre(e.titre, "800 80px Inter, sans-serif", encre, 820); lignes(e.texte, "500 42px Inter, sans-serif", encre, 920, 62); }
   }
-  if (q(".bilan-grand:not(.petit)")) texte(q(".bilan-grand:not(.petit)"), "800 260px Inter, sans-serif", couleur, 240);
-  if (q(".bilan-titre")) texte(q(".bilan-titre"), "800 96px Inter, sans-serif", couleur, 110);
-  if (el.querySelector(".bilan-duo")) el.querySelectorAll(".bilan-duo b").forEach((b) => texte(b.textContent, "800 80px Inter, sans-serif", couleur, 100));
-  if (q(".bilan-grand.petit")) texte(q(".bilan-grand.petit"), "800 160px Inter, sans-serif", "#e3b94f", 170);
-  if (q(".bilan-texte")) { y += 20; texte(q(".bilan-texte"), "500 46px Inter, sans-serif", clair ? "#dfe5f1" : "#5b6c8a", 64); }
-  ctx.font = "700 40px Inter, sans-serif"; ctx.fillStyle = "#d96585"; ctx.fillText(`${state.profil?.pseudo || ""} · KDRAMAtic`, W / 2, H - 120);
-  return new Promise((ok) => c.toBlob(ok, "image/png"));
+  // cachet + signature
+  ctx.save(); ctx.translate(W - 150, H - 170); ctx.rotate(-0.14); ctx.fillStyle = "#b8433a"; ctx.fillRect(-95, -95, 190, 190);
+  ctx.strokeStyle = "#fff3e0"; ctx.lineWidth = 4; ctx.strokeRect(-82, -82, 164, 164); ctx.fillStyle = "#fff3e0"; ctx.textAlign = "center";
+  ctx.font = "22px 'Press Start 2P', monospace"; ctx.fillText("KDRAMA", 0, -30); ctx.fillText("TIC", 0, 8); ctx.font = "30px 'Press Start 2P', monospace"; ctx.fillText(String(b.annee), 0, 58); ctx.restore();
+  ctx.textAlign = "left"; ctx.font = "600 32px Inter, sans-serif"; ctx.fillStyle = fond === "nuit" ? "rgba(246,236,211,.7)" : "rgba(58,42,32,.6)";
+  ctx.fillText(`${state.profil?.pseudo ? state.profil.pseudo + " · " : ""}KDRAMAtic · récap ${b.annee}`, 70, H - 90);
+  return new Promise((ok) => { try { c.toBlob(ok, "image/png"); } catch (err) { ok(null); } });
+}
+async function imageEcran() {
+  const r = state.bilan; if (!r) return null;
+  const b = calculerBilan(r.annee); if (!b) return null;
+  const liste = ecrans(b), e = liste[Math.min(r.i || 0, liste.length - 1)];
+  return dessinerStory(e, b, e.type === "fin");
 }
 async function partager() {
   try {

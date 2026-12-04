@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 300"><defs><linearGradient id="eau" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22325a"/><stop offset="1" stop-color="#121c36"/></linearGradient></defs>
+<path d="M0 150 C40 110 70 96 110 120 C140 70 180 60 210 104 C240 84 280 76 320 108 C350 96 375 100 390 106 V300 H0 Z" fill="#33467a" opacity=".7"/>
+<path d="M0 178 C50 150 100 160 150 140 C200 124 250 156 300 140 C340 128 370 140 390 136 V300 H0 Z" fill="#26375f"/>
+<rect y="196" width="390" height="104" fill="url(#eau)"/>
+<g stroke="#f6c45c" stroke-width="1.4" opacity=".5"><path d="M70 214 h20 M66 222 h28 M74 230 h12"/><path d="M250 210 h16 M246 218 h24 M252 226 h10"/><path d="M170 240 h18 M166 248 h26"/></g>
+<g fill="#0e1730"><path d="M0 300 V250 c30 -4 50 -16 70 -12 c20 4 26 18 50 18 c30 0 40 -10 70 -8 V300 z"/><path d="M300 300 c10 -30 30 -44 50 -46 c20 0 30 10 40 8 V300 z"/></g>
+<g stroke="#0e1730" stroke-width="1.6" fill="none"><path d="M26 252 c0 -20 4 -34 10 -48 M34 252 c2 -16 6 -28 14 -38 M346 256 c-2 -22 -6 -36 -12 -48"/></g></svg>
