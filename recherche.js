@@ -1,59 +1,277 @@
-// Recherche unique, depuis la loupe de la barre du bas : dramas, actrices et acteurs, amies.
+// Recherche unique, depuis la loupe de la barre du bas : dramas, actrices et acteurs, amies, et tes propres mots.
 // Les résultats se mettent à jour sans reconstruire l'écran (le champ garde le focus).
-import { state, setState, esc, sb, currentUserId, isLoggedIn, FLOWER_MOTIF_SVG } from './main.js';
+//  - tolère les fautes et les variantes de romanisation (Namgung / Namgoong, Yi / Lee, Jun-ki / Joon-gi…) ;
+//  - écran de départ quand le champ est vide (récentes, tes visages, ce que regardent tes amies, ta liste à voir) ;
+//  - résultats parlants (ton statut, la moyenne de tes amies, deux dramas connus pour une personne) ;
+//  - filtres en un toucher ; deux noms ensemble ; jamais de cul-de-sac.
+import { state, setState, esc, sb, currentUserId, isLoggedIn, FLOWER_MOTIF_SVG, fmtNote } from './main.js';
 import { nomAffiche, PRUNIER_SVG } from './casting.js';
 import { openProfilPublic } from './social.js';
+import { idsSuivis } from './communaute.js';
+import { ouvrirAjoutRapide } from './ux.js';
 
 const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9가-힣]+/g, "");
+const mots = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9가-힣]+/).filter(Boolean);
+const memeTitre = (a, b) => norm(a) === norm(b);
 const ROLES = { acteur: "Acteur", actrice: "Actrice", realisateur: "Réalisation", scenariste: "Scénario" };
 let minuteur = null;
 let amies = [];
 let amiesQ = "";
 
-export function ouvrirRechercheGlobale() {
-  amies = []; amiesQ = "";
-  setState({ rechercheGlobale: { q: "" } });
-  setTimeout(() => document.getElementById("rgInput")?.focus(), 60);
+// ---------- romanisation : une forme commune pour comparer ----------
+const NOMS = {
+  yi: "lee", rhee: "lee", ri: "lee", i: "lee", lee: "lee", pak: "park", bak: "park", choe: "choi", jeong: "jung", chung: "jung", cheong: "jung",
+  gang: "kang", cho: "jo", sin: "shin", yun: "yoon", im: "lim", suh: "seo", gwon: "kwon", an: "ahn", chang: "jang", ryu: "yoo", yu: "yoo",
+  you: "yoo", namgung: "namgoong", gim: "kim", hong: "hong", ko: "go", oh: "o",
+};
+function canonMot(m, premier) {
+  let w = m;
+  if (premier && NOMS[w]) w = NOMS[w];
+  return w.replace(/oo/g, "u").replace(/eo/g, "o").replace(/ae/g, "e").replace(/ee/g, "i").replace(/ch/g, "j").replace(/sh/g, "s")
+    .replace(/wh/g, "h").replace(/k/g, "g").replace(/p/g, "b").replace(/t/g, "d").replace(/r/g, "l").replace(/(.)\1+/g, "$1");
+}
+const canon = (t) => mots(t).map((m, i, l) => canonMot(m, i === 0 || l.length <= 3)).join(" ");
+// Distance d'édition minimale entre q et un morceau de t (algorithme de Sellers).
+function distanceDansTexte(q, t) {
+  let prec = new Array(q.length + 1).fill(0).map((_, i) => i);
+  let mini = prec[q.length];
+  for (let j = 1; j <= t.length; j++) {
+    const cour = [0];
+    for (let i = 1; i <= q.length; i++) {
+      cour[i] = Math.min(prec[i] + 1, cour[i - 1] + 1, prec[i - 1] + (q[i - 1] === t[j - 1] ? 0 : 1));
+    }
+    mini = Math.min(mini, cour[q.length]);
+    prec = cour;
+  }
+  return mini;
+}
+// Score de pertinence d'un texte pour une requête (0 = pas trouvé).
+export function score(requete, texte) {
+  const qn = norm(requete), tn = norm(texte);
+  if (qn.length < 2 || !tn) return 0;
+  if (tn === qn) return 120;
+  if (tn.startsWith(qn)) return 100;
+  if (mots(texte).some((m) => m.startsWith(mots(requete)[0] || qn)) && tn.includes(qn)) return 85;
+  // Requête très courte : seulement en début de mot (« my » ne doit pas trouver « Lim Yoon-ah »).
+  if (qn.length <= 3) return mots(texte).some((m) => m.startsWith(qn)) ? 75 : 0;
+  if (tn.includes(qn)) return 70;
+  const qc = canon(requete).replace(/ /g, ""), tc = canon(texte).replace(/ /g, "");
+  if (qc.length >= 2 && tc.startsWith(qc)) return 65;
+  if (qc.length >= 3 && tc.includes(qc)) return 55;
+  if (qc.length < 4) return 0;
+  const tolerance = qc.length >= 8 ? 2 : 1;
+  const d = distanceDansTexte(qc, tc);
+  return d <= tolerance ? 40 - d * 8 : 0;
 }
 
-function resultatsHtml(q) {
-  const t = norm(q);
-  if (t.length < 2) return `<p class="tr-note">Un titre, une actrice, un acteur, une amie… au moins deux lettres.</p>`;
-  const dramas = (state.entries || []).filter((d) => norm(d.titre).includes(t) || norm(d.titre_kr).includes(t)).slice(0, 6);
+// ---------- ce que je sais d'un drama ----------
+function statutDrama(d) {
+  const vu = (state.mesEntries || []).find((e) => e.id === d.id);
+  if (vu) return { cle: "vu", html: `<span class="rg-statut vu">vu${vu.note ? ` · ${esc(fmtNote(Number(vu.note)))}` : ""}</span>` };
+  const envie = (state.aVoir || []).find((a) => memeTitre(a.titre, d.titre));
+  if (envie && envie.episode_en_cours !== null && envie.episode_en_cours !== undefined) return { cle: "avoir", html: `<span class="rg-statut encours">ép. ${esc(envie.episode_en_cours)}${envie.episodes_total ? `/${esc(envie.episodes_total)}` : ""}</span>` };
+  if (envie) return { cle: "avoir", html: `<span class="rg-statut avoir">à voir</span>` };
+  return { cle: "pasvu", html: "" };
+}
+function moyenneAmies(d) {
+  if (!isLoggedIn()) return "";
+  const suivis = idsSuivis();
+  const n = (state.notesMembres || []).filter((x) => x.drama_id === d.id && suivis.has(x.user_id) && x.note !== null && x.note !== undefined && Number(x.note) > 0).map((x) => Number(x.note));
+  if (!n.length) return "";
+  return `amies ${esc(fmtNote(Math.round((n.reduce((s, x) => s + x, 0) / n.length) * 10) / 10))}${n.length > 1 ? ` (${n.length})` : ""}`;
+}
+const personnesDuDrama = (d) => (d.personnes_liees || []).map((p) => p.nom)
+  .concat([d.acteur, d.actrice].join(",").split(",").map((x) => x.trim())).filter(Boolean);
+function dramasDe(nom) {
+  const vus = new Set((state.mesEntries || []).map((e) => e.id));
+  return (state.entries || []).filter((d) => personnesDuDrama(d).includes(nom))
+    .sort((a, b) => (vus.has(b.id) - vus.has(a.id)) || ((b.annee || 0) - (a.annee || 0)));
+}
+
+// ---------- filtres ----------
+const FILTRES = [
+  ["statut", "vu", "Vus"], ["statut", "avoir", "À voir"], ["statut", "pasvu", "Pas encore vus"],
+  ["decennie", "2000", "2000s"], ["decennie", "2010", "2010s"], ["decennie", "2020", "2020s"], ["note", "8", "Note 8+"],
+];
+const filtres = () => (state.rechercheGlobale && state.rechercheGlobale.filtres) || {};
+const filtresActifs = () => Object.values(filtres()).some(Boolean);
+function passeFiltres(d) {
+  const f = filtres();
+  if (f.statut && statutDrama(d).cle !== f.statut) return false;
+  if (f.decennie && !(d.annee >= Number(f.decennie) && d.annee < Number(f.decennie) + 10)) return false;
+  if (f.note) {
+    const vu = (state.mesEntries || []).find((e) => e.id === d.id);
+    if (!vu || !(Number(vu.note) >= Number(f.note))) return false;
+  }
+  return true;
+}
+function filtresHtml() {
+  const f = filtres();
+  return FILTRES.map(([cle, val, nom]) => `<button type="button" class="rg-filtre ${f[cle] === val ? "actif" : ""}" data-rg-filtre="${cle}:${val}" aria-pressed="${f[cle] === val}">${nom}</button>`).join("");
+}
+
+// ---------- lignes de résultat ----------
+function ligneDrama(d) {
+  const st = statutDrama(d);
+  const amiesTxt = moyenneAmies(d);
+  return `<button type="button" class="rg-ligne" data-rg-drama="${esc(d.titre)}">
+      ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" class="rg-affiche" loading="lazy">` : `<span class="rg-affiche motif-flower">${FLOWER_MOTIF_SVG}</span>`}
+      <span class="rg-texte"><b>${esc(d.titre)}</b><small>${[d.annee, d.episodes ? `${d.episodes} ép.` : null, amiesTxt || null].filter(Boolean).map((x) => (x === amiesTxt ? x : esc(x))).join(" · ")}</small></span>
+      ${st.html}
+    </button>`;
+}
+function lignePersonne(p) {
+  const connus = dramasDe(p.nom).slice(0, 2).map((d) => d.titre);
+  return `<button type="button" class="rg-ligne" data-rg-personne="${esc(p.nom)}" data-rg-role="${esc(p.role)}">
+      ${p.photo_url ? `<img src="${esc(p.photo_url)}" alt="" class="rg-visage" loading="lazy">` : `<span class="rg-visage">${PRUNIER_SVG}</span>`}
+      <span class="rg-texte"><b>${esc(nomAffiche(p.nom))}</b><small>${[ROLES[p.role], connus.join(", ")].filter(Boolean).map(esc).join(" · ")}</small></span>
+    </button>`;
+}
+function bloc(titre, cle, lignes, max = 6) {
+  if (!lignes.length) return "";
+  const tout = state.rechercheGlobale && state.rechercheGlobale.tout === cle;
+  const visibles = tout ? lignes : lignes.slice(0, max);
+  return `<p class="rg-titre">${titre}</p>${visibles.join("")}${lignes.length > max && !tout ? `<button type="button" class="rg-voir-tout" data-rg-tout="${cle}">Voir les ${lignes.length} résultats ›</button>` : ""}`;
+}
+
+// ---------- personnes uniques ----------
+function personnesUniques() {
   const vus = new Set();
-  const personnes = (state.people || []).filter((p) => {
-    if (!ROLES[p.role] || !(norm(p.nom).includes(t) || norm(nomAffiche(p.nom)).includes(t))) return false;
+  return (state.people || []).filter((p) => {
+    if (!ROLES[p.role]) return false;
     const k = `${p.role}|${p.nom}`;
     if (vus.has(k)) return false;
     vus.add(k); return true;
-  }).slice(0, 8);
+  });
+}
+function meilleurePersonne(texte) {
+  let best = null, bestScore = 0;
+  for (const p of personnesUniques()) {
+    if (p.role !== "acteur" && p.role !== "actrice") continue;
+    const s = Math.max(score(texte, p.nom), score(texte, nomAffiche(p.nom)));
+    if (s > bestScore) { best = p; bestScore = s; }
+  }
+  return bestScore >= 55 ? best : null;
+}
+// « Song Kang Kim Yoo-jung » : on essaie chaque coupure en deux noms.
+function deuxNoms(q) {
+  const m = mots(q);
+  if (m.length < 3) return null;
+  for (let i = 1; i < m.length; i++) {
+    const a = meilleurePersonne(m.slice(0, i).join(" ")), b = meilleurePersonne(m.slice(i).join(" "));
+    if (a && b && a.nom !== b.nom) {
+      const communs = (state.entries || []).filter((d) => { const l = personnesDuDrama(d); return l.includes(a.nom) && l.includes(b.nom); });
+      return { a, b, communs };
+    }
+  }
+  return null;
+}
+
+// ---------- dans tes mots ----------
+function dansTesMots(q) {
+  const qn = norm(q);
+  if (qn.length < 3 || !isLoggedIn()) return [];
+  const moi = currentUserId();
+  const extrait = (texte) => {
+    const t = String(texte || "");
+    const i = t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").indexOf(String(q).trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""));
+    if (i < 0) return esc(t.slice(0, 90)) + (t.length > 90 ? "…" : "");
+    const debut = Math.max(0, i - 30), fin = Math.min(t.length, i + q.trim().length + 50);
+    return `${debut > 0 ? "…" : ""}${esc(t.slice(debut, i))}<mark>${esc(t.slice(i, i + q.trim().length))}</mark>${esc(t.slice(i + q.trim().length, fin))}${fin < t.length ? "…" : ""}`;
+  };
+  const res = [];
+  (state.impressions || []).filter((i) => i.user_id === moi && norm(i.contenu).includes(qn)).forEach((i) =>
+    res.push({ titre: i.a_voir?.titre || "", quoi: i.episode ? `ép. ${i.episode}` : "impression", texte: extrait(i.contenu) }));
+  (state.avis || []).filter((a) => a.user_id === moi && norm(a.commentaire).includes(qn)).forEach((a) => {
+    const d = (state.entries || []).find((x) => x.id === a.drama_id);
+    res.push({ titre: d ? d.titre : "", quoi: "avis", texte: extrait(a.commentaire) });
+  });
+  return res.filter((r) => r.titre).slice(0, 8);
+}
+
+// ---------- écran de départ ----------
+const CLE_RECENTES = "kdrama_recherches_recentes";
+const recentes = () => { try { return JSON.parse(localStorage.getItem(CLE_RECENTES) || "[]"); } catch (e) { return []; } };
+function memoriserRecherche(q) {
+  const t = String(q || "").trim();
+  if (norm(t).length < 2) return;
+  try { localStorage.setItem(CLE_RECENTES, JSON.stringify([t, ...recentes().filter((x) => norm(x) !== norm(t))].slice(0, 8))); } catch (e) { /* tant pis */ }
+}
+function mesVisages() {
+  const compte = new Map();
+  (state.mesEntries || []).forEach((d) => (d.personnes_liees || []).filter((p) => (p.role === "acteur" || p.role === "actrice") && p.principal !== false)
+    .forEach((p) => compte.set(p.nom, (compte.get(p.nom) || 0) + 1)));
+  const parNom = new Map(personnesUniques().map((p) => [p.nom, p]));
+  return [...compte.entries()].sort((a, b) => b[1] - a[1]).map(([nom]) => parNom.get(nom)).filter(Boolean).slice(0, 8);
+}
+function accueilHtml() {
   const blocs = [];
-  if (dramas.length) blocs.push(`<p class="rg-titre">Dramas</p>${dramas.map((d) => `
-    <button type="button" class="rg-ligne" data-rg-drama="${esc(d.titre)}">
-      ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" class="rg-affiche" loading="lazy">` : `<span class="rg-affiche motif-flower">${FLOWER_MOTIF_SVG}</span>`}
-      <span class="rg-texte"><b>${esc(d.titre)}</b><small>${[d.annee, d.episodes ? `${d.episodes} ép.` : null].filter(Boolean).map(esc).join(" · ")}</small></span>
-    </button>`).join("")}`);
-  if (personnes.length) blocs.push(`<p class="rg-titre">Actrices, acteurs, équipe</p>${personnes.map((p) => `
-    <button type="button" class="rg-ligne" data-rg-personne="${esc(p.nom)}" data-rg-role="${esc(p.role)}">
-      ${p.photo_url ? `<img src="${esc(p.photo_url)}" alt="" class="rg-visage" loading="lazy">` : `<span class="rg-visage">${PRUNIER_SVG}</span>`}
-      <span class="rg-texte"><b>${esc(nomAffiche(p.nom))}</b><small>${ROLES[p.role]}</small></span>
-    </button>`).join("")}`);
+  const r = recentes();
+  if (r.length) blocs.push(`<div class="rg-entete-bloc"><p class="rg-titre">Recherches récentes</p><button type="button" class="text-btn" data-rg-effacer="1">Effacer</button></div>
+    <div class="rg-puces">${r.map((x) => `<button type="button" class="rg-puce" data-rg-recente="${esc(x)}">🕘 ${esc(x)}</button>`).join("")}</div>`);
+  const visages = mesVisages();
+  if (visages.length) blocs.push(`<p class="rg-titre">Tes visages</p><div class="rg-visages">${visages.map((p) => `<button type="button" class="rg-visage-btn" data-rg-personne="${esc(p.nom)}" data-rg-role="${esc(p.role)}">
+      ${p.photo_url ? `<img src="${esc(p.photo_url)}" alt="" class="rg-visage" loading="lazy">` : `<span class="rg-visage">${PRUNIER_SVG}</span>`}<span>${esc(nomAffiche(p.nom))}</span></button>`).join("")}</div>`);
   if (isLoggedIn()) {
+    const suivis = idsSuivis();
+    const titres = new Map((state.aVoirCatalogue || []).map((a) => [a.id, a.titre]));
+    const enCours = [...new Set((state.progressionsAmies || []).filter((p) => suivis.has(p.user_id)).map((p) => titres.get(p.a_voir_id)).filter(Boolean))];
+    const dramas = enCours.map((t) => (state.entries || []).find((d) => memeTitre(d.titre, t))).filter(Boolean).slice(0, 4);
+    if (dramas.length) blocs.push(`<p class="rg-titre">Tes amies regardent</p>${dramas.map(ligneDrama).join("")}`);
+    const avoir = (state.aVoir || []).map((a) => (state.entries || []).find((d) => memeTitre(d.titre, a.titre))).filter(Boolean).slice(0, 4);
+    if (avoir.length) blocs.push(`<p class="rg-titre">Ta liste à voir</p>${avoir.map(ligneDrama).join("")}`);
+  }
+  return blocs.join("") || `<p class="tr-note">Un titre, une actrice, un acteur, une amie, ou un mot que tu as écrit…</p>`;
+}
+
+// ---------- résultats ----------
+function resultatsHtml(q) {
+  const t = norm(q);
+  if (t.length < 2) {
+    if (!filtresActifs()) return accueilHtml();
+    const liste = (state.entries || []).filter(passeFiltres).sort((a, b) => (b.annee || 0) - (a.annee || 0));
+    return bloc(`Dramas · ${liste.length}`, "dramas", liste.map(ligneDrama), 12) || `<p class="tr-note">Aucun drama avec ces filtres.</p>`;
+  }
+  const dramas = (state.entries || []).map((d) => ({ d, s: Math.max(score(q, d.titre), score(q, d.titre_kr)) }))
+    .filter((x) => x.s > 0 && passeFiltres(x.d)).sort((a, b) => b.s - a.s || (b.d.annee || 0) - (a.d.annee || 0)).map((x) => x.d);
+  const personnes = filtresActifs() ? [] : personnesUniques().map((p) => ({ p, s: Math.max(score(q, p.nom), score(q, nomAffiche(p.nom))) }))
+    .filter((x) => x.s > 0).sort((a, b) => b.s - a.s || ((a.p.role === "acteur" || a.p.role === "actrice") ? -1 : 1)).map((x) => x.p);
+  const duo = filtresActifs() ? null : deuxNoms(q);
+  const blocs = [];
+  if (duo) blocs.push(`<p class="rg-titre">${esc(nomAffiche(duo.a.nom))} et ${esc(nomAffiche(duo.b.nom))} ensemble</p>${duo.communs.length
+    ? duo.communs.map(ligneDrama).join("") : `<p class="tr-note rg-note">Pas encore de drama en commun dans le catalogue.</p>`}`);
+  blocs.push(bloc("Dramas", "dramas", dramas.map(ligneDrama)));
+  blocs.push(bloc("Actrices, acteurs, équipe", "personnes", personnes.map(lignePersonne)));
+  if (isLoggedIn() && !filtresActifs()) {
     const liste = amiesQ === q ? amies : [];
     if (liste.length) blocs.push(`<p class="rg-titre">Amies</p>${liste.map((a) => `
       <button type="button" class="rg-ligne" data-rg-amie="${esc(a.id)}">
         ${a.avatar_url ? `<img src="${esc(a.avatar_url)}" alt="" class="rg-visage" loading="lazy">` : `<span class="rg-visage motif-flower">${FLOWER_MOTIF_SVG}</span>`}
         <span class="rg-texte"><b>${esc(a.pseudo)}</b><small>Voir son profil</small></span>
       </button>`).join("")}`);
+    const tesMots = dansTesMots(q);
+    if (tesMots.length) blocs.push(`<p class="rg-titre">Dans tes mots</p>${tesMots.map((m) => `
+      <button type="button" class="rg-ligne rg-mot" data-rg-drama="${esc(m.titre)}">
+        <span class="rg-texte"><b>${esc(m.titre)} <em>· ${esc(m.quoi)}</em></b><small class="rg-extrait">« ${m.texte} »</small></span>
+      </button>`).join("")}`);
   }
-  return blocs.join("") || `<p class="tr-note">Rien trouvé pour « ${esc(q)} ».</p>`;
+  const html = blocs.join("");
+  if (html) return html;
+  // Jamais de cul-de-sac : on propose d'ajouter le drama ou de chercher en ligne.
+  return `<div class="rg-rien">
+    <p class="tr-note">Rien trouvé pour « ${esc(q)} »${filtresActifs() ? " avec ces filtres" : ""}.</p>
+    ${filtresActifs() ? `<button type="button" class="ghost-btn" data-rg-sans-filtre="1">Chercher sans les filtres</button>` : ""}
+    ${isLoggedIn() ? `<button type="button" class="primary-btn" data-rg-ajouter="${esc(q)}">➕ Ajouter « ${esc(q)} » au catalogue</button>` : ""}
+    <a class="ghost-btn rg-en-ligne" href="https://fr.wikipedia.org/w/index.php?search=${encodeURIComponent(q)}" target="_blank" rel="noopener">🌐 Chercher « ${esc(q)} » en ligne</a>
+  </div>`;
 }
 
 function majResultats() {
   const zone = document.getElementById("rgResultats");
   if (!zone || !state.rechercheGlobale) return;
   zone.innerHTML = resultatsHtml(state.rechercheGlobale.q);
-  brancherResultats();
+  const f = document.getElementById("rgFiltres");
+  if (f) f.innerHTML = filtresHtml();
 }
 
 async function chercherAmies(q) {
@@ -63,6 +281,12 @@ async function chercherAmies(q) {
       .ilike("pseudo", `%${q.trim()}%`).neq("id", currentUserId()).limit(6);
     if (state.rechercheGlobale && state.rechercheGlobale.q === q) { amies = data || []; amiesQ = q; majResultats(); }
   } catch (e) { /* hors ligne : on garde les résultats locaux */ }
+}
+
+export function ouvrirRechercheGlobale() {
+  amies = []; amiesQ = "";
+  setState({ rechercheGlobale: { q: "", filtres: {}, tout: null } });
+  setTimeout(() => document.getElementById("rgInput")?.focus(), 60);
 }
 
 export function renderRechercheGlobale() {
@@ -77,26 +301,62 @@ export function renderRechercheGlobale() {
       </div>
       <div class="modal-body">
         <div class="search-box"><span aria-hidden="true">🔍</span>
-          <input id="rgInput" type="search" value="${esc(r.q)}" placeholder="Titre, actrice, acteur, amie…" autocomplete="off" aria-label="Chercher">
+          <input id="rgInput" type="search" value="${esc(r.q)}" placeholder="Titre, actrice, acteur, amie, un mot…" autocomplete="off" aria-label="Chercher">
         </div>
-        <div id="rgResultats" class="rg-resultats">${resultatsHtml(r.q)}</div>
+        <div id="rgFiltres" class="rg-filtres" role="group" aria-label="Filtres">${filtresHtml()}</div>
+        <div id="rgResultats" class="rg-resultats" aria-live="polite">${resultatsHtml(r.q)}</div>
       </div>
     </div>
   </div>`;
 }
 
-function brancherResultats() {
-  document.querySelectorAll("[data-rg-drama]").forEach((b) => b.addEventListener("click", () =>
-    setState({ rechercheGlobale: null, dramaModal: b.dataset.rgDrama, personModal: null, modalStack: [] })));
-  document.querySelectorAll("[data-rg-personne]").forEach((b) => b.addEventListener("click", () =>
-    setState({ rechercheGlobale: null, personModal: { nom: b.dataset.rgPersonne, role: b.dataset.rgRole }, dramaModal: null, modalStack: [] })));
-  document.querySelectorAll("[data-rg-amie]").forEach((b) => b.addEventListener("click", () => {
-    state.rechercheGlobale = null;
-    openProfilPublic(b.dataset.rgAmie);
-  }));
+// Un seul écouteur, posé une fois sur le document (les résultats changent sans re-rendu).
+let installe = false;
+function installer() {
+  if (installe) return; installe = true;
+  document.addEventListener("click", (e) => {
+    if (!state.rechercheGlobale) return;
+    const q = state.rechercheGlobale.q;
+    const drama = e.target.closest("[data-rg-drama]");
+    if (drama) { memoriserRecherche(q); setState({ rechercheGlobale: null, dramaModal: drama.dataset.rgDrama, personModal: null, modalStack: [] }); return; }
+    const pers = e.target.closest("[data-rg-personne]");
+    if (pers) { memoriserRecherche(q); setState({ rechercheGlobale: null, personModal: { nom: pers.dataset.rgPersonne, role: pers.dataset.rgRole }, dramaModal: null, modalStack: [] }); return; }
+    const amie = e.target.closest("[data-rg-amie]");
+    if (amie) { memoriserRecherche(q); state.rechercheGlobale = null; openProfilPublic(amie.dataset.rgAmie); return; }
+    const filtre = e.target.closest("[data-rg-filtre]");
+    if (filtre) {
+      const [cle, val] = filtre.dataset.rgFiltre.split(":");
+      const f = { ...filtres() };
+      f[cle] = f[cle] === val ? null : val;
+      state.rechercheGlobale.filtres = f; state.rechercheGlobale.tout = null;
+      majResultats(); return;
+    }
+    const tout = e.target.closest("[data-rg-tout]");
+    if (tout) { state.rechercheGlobale.tout = tout.dataset.rgTout; majResultats(); return; }
+    const recente = e.target.closest("[data-rg-recente]");
+    if (recente) {
+      const champ = document.getElementById("rgInput");
+      state.rechercheGlobale.q = recente.dataset.rgRecente;
+      if (champ) { champ.value = state.rechercheGlobale.q; champ.focus(); }
+      majResultats(); chercherAmies(state.rechercheGlobale.q); return;
+    }
+    if (e.target.closest("[data-rg-effacer]")) { try { localStorage.removeItem(CLE_RECENTES); } catch (err) { /* rien */ } majResultats(); return; }
+    if (e.target.closest("[data-rg-sans-filtre]")) { state.rechercheGlobale.filtres = {}; majResultats(); return; }
+    const ajouter = e.target.closest("[data-rg-ajouter]");
+    if (ajouter) {
+      const titre = ajouter.dataset.rgAjouter;
+      setState({ rechercheGlobale: null });
+      ouvrirAjoutRapide();
+      setTimeout(() => {
+        const champ = document.getElementById("ar-recherche");
+        if (champ) { champ.value = titre; champ.dispatchEvent(new Event("input", { bubbles: true })); }
+      }, 80);
+    }
+  });
 }
 
 export function attachRechercheGlobaleListeners() {
+  installer();
   document.getElementById("rechercheGlobaleBtn")?.addEventListener("click", ouvrirRechercheGlobale);
   const overlay = document.getElementById("rechercheGlobaleOverlay");
   if (!overlay) return;
@@ -105,10 +365,10 @@ export function attachRechercheGlobaleListeners() {
   document.getElementById("rechercheGlobaleClose")?.addEventListener("click", fermer);
   document.getElementById("rgInput")?.addEventListener("input", (e) => {
     state.rechercheGlobale.q = e.target.value;
+    state.rechercheGlobale.tout = null;
     majResultats();
     clearTimeout(minuteur);
     const q = e.target.value;
     minuteur = setTimeout(() => chercherAmies(q), 350);
   });
-  brancherResultats();
 }
