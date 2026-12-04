@@ -1938,3 +1938,42 @@ html.mode-soir img { filter: brightness(.92); }
 .rc-deja .rc-in, .rc-deja .rc-g, .rc-deja .rc-d, .rc-deja .rc-noeud, .rc-deja .rc-cachet { animation: none; }
 .rc-deja .rc-cachet { transform: rotate(-8deg); }
 .rc-deja .rc-compte { animation: none; --n: var(--fin); }
+
+/* Liens et fond en mode soir (plus de bleu de navigateur ni de bande claire sous la barre) */
+.tr-note a, .profil-card a { color: var(--blue-deep, #3f5f96); text-decoration-color: currentColor; text-underline-offset: 3px; }
+html.mode-soir { background: var(--paper); }
+html.mode-soir a:not([class]) { color: #a9c1ec; }
+html.mode-soir a:not([class]):visited { color: #c9b6e8; }
+html.mode-soir .subnav button.active, html.mode-soir .profil-segment button.active, html.mode-soir .subnav.profil-onglets button.active { color: #111a2e !important; }
+html.mode-soir .vd-entete { background: var(--paper-raised); border-color: var(--line); }
+html.mode-soir .vd-entete-sous { color: var(--ink-soft); }
+html.mode-soir .vd-col, html.mode-soir .vd-aube { filter: brightness(.55) saturate(.85) contrast(1.05); }
+
+/* ===== Mode soir : finir la nuit partout ===== */
+/* Les montagnes du « Bonjour » passent à la nuit : lune, étoiles, lanternes. */
+html.mode-soir .amb-montagnes { background: linear-gradient(180deg, #16213f 0%, #24345e 100%); }
+html.mode-soir .amb-m-astre { fill: #f6ecd3; opacity: .95; }
+html.mode-soir .amb-m-halo { opacity: .08; }
+html.mode-soir .amb-m-etoiles, html.mode-soir .amb-m-lanternes { opacity: 1; }
+html.mode-soir .amb-m-1 { fill: #33467a; }
+html.mode-soir .amb-m-2 { fill: #26375f; opacity: 1; }
+html.mode-soir .amb-m-brume { fill: #8fa3cf; opacity: .18; }
+html.mode-soir .amb-m-3 { fill: #0e1730; }
+html.mode-soir .amb-m-oiseaux { opacity: 0; }
+html.mode-soir .amb-montagnes-salut { color: #f6ecd3; }
+/* Surfaces restées blanches */
+html.mode-soir .recap-ouvrir, html.mode-soir .recap-fermer, html.mode-soir .tp-premier, html.mode-soir .saisons-annees button,
+html.mode-soir .saison-detail, html.mode-soir .tp-amies button, html.mode-soir .ar-mode, html.mode-soir .ar-pas, html.mode-soir .frise-ep,
+html.mode-soir .cc-choisir, html.mode-soir .cc-role, html.mode-soir .onb-points li, html.mode-soir .conversation-fermer, html.mode-soir .bulle,
+html.mode-soir .reaction, html.mode-soir .conversation-saisie input, html.mode-soir .tp-ev-pourcent, html.mode-soir .fiche-bulle, html.mode-soir .pf-etiquette,
+html.mode-soir .nv-barre { background: var(--paper-raised) !important; color: var(--ink) !important; border-color: var(--line) !important; }
+html.mode-soir .saison-case { background: var(--paper-sunken); border-color: var(--line); color: var(--ink-faint); }
+html.mode-soir .saison-case.pleine { color: var(--ink); background: rgba(240,138,166, calc(var(--intensite, 0) * .35)); border-color: rgba(240,138,166, calc(.25 + var(--intensite, 0) * .6)); }
+html.mode-soir .saison-case.ouverte { box-shadow: 0 0 0 2px #a9c1ec; }
+html.mode-soir .recap-ouvrir { box-shadow: 3px 3px 0 var(--pink-deep) !important; }
+html.mode-soir .mienne .bulle, html.mode-soir .reaction.mienne, html.mode-soir .tp-amies button.active { background: var(--seal-soft) !important; border-color: var(--pink-deep) !important; }
+html.mode-soir .conversation-saisie, html.mode-soir .conversation-avancement { background: var(--paper-sunken) !important; }
+html.mode-soir .rg-statut.avoir { background: var(--gold-soft); color: var(--ink); }
+html.mode-soir .quiz-bonus { background: var(--celadon-soft); color: var(--ink); }
+/* Illustrations de jour : on les passe au clair de lune */
+html.mode-soir .empty-state::before, html.mode-soir .auth-scene { filter: brightness(.6) saturate(.8) hue-rotate(-8deg) contrast(1.05); }
