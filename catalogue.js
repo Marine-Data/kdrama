@@ -18,6 +18,8 @@ import { idsSuivis, nouveauxMessagesConversation } from './communaute.js';
 import { progressionsAmiesHtml, reactionsHtml, boutonRecapHtml } from './ensemble.js';
 import { tendancesPlusHtml } from './tendances-plus.js';
 import { sommaireTendancesHtml, positionFicheHtml } from './nav-plus.js';
+import { fleursHtml, humeursHtml, cetteSemaineHtml } from './carnet-plus.js';
+import { banniereBilanHtml } from './bilan.js';
 import { journalHtml, proposerImpression, rappelImpressionsHtml, estSpoiler } from './impressions.js';
 import { EVENTAIL_MINI } from './icones.js';
 import { ouvrirAjoutRapide } from './ux.js';
@@ -76,7 +78,7 @@ export function openEdit(d) {
       id: d.id, visionnage_id: d.visionnage_id || null, titre: d.titre || "", titre_kr: d.titre_kr || "", annee: d.annee ?? "",
       scenariste: d.scenariste || "", realisateur: d.realisateur || "", acteur: d.acteur || "", actrice: d.actrice || "",
       note: d.note ?? "", episodes: d.episodes ?? "", duree: d.duree ?? "", poster_url: d.poster_url || "",
-      date_visionnage: d.date_visionnage || "", chef_doeuvre: !!d.chef_doeuvre,
+      date_visionnage: d.date_visionnage || "", chef_doeuvre: !!d.chef_doeuvre, humeurs: d.humeurs || [],
       castingSelection: castingSelectionDepuisDrama(d),
     },
     editingId: d.id, showForm: true, confirmDuplicateAdd: false, castingSearchQuery: { acteur: "", actrice: "", scenariste: "", realisateur: "" },
@@ -313,6 +315,7 @@ export async function saveDraft() {
       note: noteValue,
       date_visionnage: dateValue,
       chef_doeuvre: !!d.chef_doeuvre,
+      humeurs: Array.isArray(d.humeurs) ? d.humeurs : [],
     }, { onConflict: "user_id,drama_id" });
     if (errVisionnage) throw errVisionnage;
 
@@ -959,6 +962,7 @@ export function renderListView() {
   let html = `${!connecte ? `<div class="kt-controls" style="padding:14px 16px 0;">
     <div class="tr-insight" style="margin:0; flex:1;">📖 Tu consultes le catalogue commun en lecture seule (notes = moyenne de la communauté). <button class="text-btn" id="goToAuthFromListBtn" style="display:inline; color:var(--seal); font-weight:700; padding:0;">Connecte-toi</button> pour avoir ta propre liste et tes propres notes.</div>
   </div>` : ""}
+  ${connecte ? cetteSemaineHtml() : ""}
   ${connecte ? enCoursHtml() : ""}
   <div class="kt-controls">
     <div class="search-box">
@@ -1251,7 +1255,7 @@ export function renderTrendsView() {
     sec.replaceWith(det);
   });
   const plus = tendancesPlusHtml(trends, state.mesEntries);
-  return `<div class="trends-wrap">${sommaireTendancesHtml(plus)}${recap}${visagesPreferesHtml(trends, findPersonPhoto)}${resumeTendancesHtml(phrase)}${plus}<p class="profil-mini-titre tr-repli-titre" id="tr-explorer">Tout explorer</p><div class="tr-repli-liste">${boite.innerHTML}</div></div>`;
+  return `<div class="trends-wrap">${sommaireTendancesHtml(plus)}${banniereBilanHtml()}${recap}${visagesPreferesHtml(trends, findPersonPhoto)}${resumeTendancesHtml(phrase)}${plus}<p class="profil-mini-titre tr-repli-titre" id="tr-explorer">Tout explorer</p><div class="tr-repli-liste">${boite.innerHTML}</div></div>`;
 }
 
 function resumeTendancesHtml(phrase) {
@@ -1614,6 +1618,8 @@ export function renderFormSheet() {
           <label>Année<input id="f-annee" type="number" inputmode="numeric" value="${esc(d.annee)}" placeholder="2024"></label>
           <label>Note /10<input id="f-note" type="number" inputmode="decimal" step="0.5" min="0" max="10" value="${esc(d.note)}" placeholder="8 ou 8.5"></label>
         </div>
+        ${fleursHtml("f-note", d.note)}
+        ${humeursHtml(d.humeurs, "draft")}
         <label>Vu le<input id="f-date_visionnage" type="date" value="${esc(d.date_visionnage)}"></label>
         <label class="champ-chef"><input id="f-chef_doeuvre" type="checkbox" ${d.chef_doeuvre ? "checked" : ""}><span>${EVENTAIL_MINI} Chef-d'œuvre<small>Ta mention spéciale, visible sur ton profil</small></span></label>
         ${rappelImpressionsHtml(d.titre)}
@@ -1758,9 +1764,11 @@ function ficheStatutHtml(d) {
   let corps;
   if (vu) {
     corps = `<p class="fiche-statut-titre">✓ Vu${vu.note !== null && vu.note !== undefined && vu.note !== "" ? ` · ${esc(fmtNote(vu.note))}/10` : ""}${vu.chef_doeuvre ? " " + EVENTAIL_MINI : ""}</p>
+      ${(vu.humeurs || []).length ? `<p class="fiche-humeurs">${vu.humeurs.map((h) => `<span class="humeur actif">${esc(h)}</span>`).join("")}</p>` : ""}
       <div class="fiche-actions"><button class="ghost-btn" data-fiche-noter="${esc(vu.id)}">✎ Ma note et mon avis</button>${boutonConversation(d)}</div>
       <div class="fiche-actions fiche-actions-discretes">
         <button class="text-btn" data-share-id="${esc(vu.id)}">🔗 Partager</button>
+        <button class="text-btn" data-carte-image="${esc(vu.id)}">🖼 Partager en image</button>
         ${state.confirmDeleteId === vu.id
           ? `<button class="text-btn danger confirm" data-confirm-delete-id="${esc(vu.id)}">✓ Confirmer : retirer de mes vus</button>`
           : `<button class="text-btn danger" data-ask-delete-id="${esc(vu.id)}">🗑 Retirer de mes vus</button>`}

@@ -1,0 +1,171 @@
+// « Ton année en k-dramas » : un récit plein écran en quelques écrans, à partager en image.
+// Proposé en décembre et en janvier (pour l'année qui se termine ou vient de se terminer).
+import { state, setState, esc, isLoggedIn, currentUserId, fmtNote, showToast } from './main.js';
+import { idsSuivis } from './communaute.js';
+import { comparerAvecAmie } from './tendances-plus.js';
+import { nomAffiche } from './casting.js';
+
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const SAISONS = [["hiver", [11, 0, 1]], ["printemps", [2, 3, 4]], ["été", [5, 6, 7]], ["automne", [8, 9, 10]]];
+
+export function anneeDuBilan(maintenant = new Date()) {
+  const m = maintenant.getMonth();
+  if (m === 11) return maintenant.getFullYear();
+  if (m === 0) return maintenant.getFullYear() - 1;
+  return null;
+}
+export function calculerBilan(annee) {
+  const vus = (state.mesEntries || []).filter((e) => e.date_visionnage && new Date(e.date_visionnage).getFullYear() === annee);
+  if (!vus.length) return null;
+  const heures = Math.round(vus.reduce((s, e) => s + (Number(e.episodes) || 0) * (Number(e.duree) || 0), 0) / 60);
+  const episodes = vus.reduce((s, e) => s + (Number(e.episodes) || 0), 0);
+  const prefere = vus.slice().sort((a, b) => (Number(b.note) || 0) - (Number(a.note) || 0) || (b.chef_doeuvre - a.chef_doeuvre))[0];
+  const compte = (role) => {
+    const c = new Map();
+    vus.forEach((d) => (d.personnes_liees || []).filter((p) => p.role === role && p.principal !== false).forEach((p) => c.set(p.nom, (c.get(p.nom) || 0) + 1)));
+    const [nom, n] = [...c.entries()].sort((a, b) => b[1] - a[1])[0] || [];
+    if (!nom) return null;
+    const p = (state.people || []).find((x) => x.nom === nom && x.role === role);
+    return { nom, n, photo: p?.photo_url || null };
+  };
+  const parMois = Array.from({ length: 12 }, () => 0);
+  vus.forEach((e) => { parMois[new Date(e.date_visionnage).getMonth()] += 1; });
+  const moisRecord = parMois.indexOf(Math.max(...parMois));
+  const saison = SAISONS.map(([nom, mois]) => [nom, mois.reduce((s, m) => s + parMois[m], 0)]).sort((a, b) => b[1] - a[1])[0];
+  const humeurs = new Map();
+  vus.forEach((e) => (e.humeurs || []).forEach((h) => humeurs.set(h, (humeurs.get(h) || 0) + 1)));
+  const humeur = [...humeurs.entries()].sort((a, b) => b[1] - a[1])[0] || null;
+  const moi = currentUserId();
+  const mots = (state.impressions || []).filter((i) => i.user_id === moi && i.created_at && new Date(i.created_at).getFullYear() === annee).length;
+  let ame = null;
+  if (isLoggedIn()) {
+    const suivis = idsSuivis();
+    (state.membres || []).filter((m) => suivis.has(m.id)).forEach((m) => {
+      const c = comparerAvecAmie(state.mesEntries || [], m.id);
+      if (c && c.accord !== null && c.nbAccord >= 2 && (!ame || c.accord > ame.accord)) ame = { pseudo: m.pseudo, accord: c.accord, n: c.nbAccord };
+    });
+  }
+  return { annee, nb: vus.length, heures, episodes, prefere, actrice: compte("actrice"), acteur: compte("acteur"), moisRecord, nbMois: parMois[moisRecord], saison, humeur, mots, ame };
+}
+
+function ecrans(b) {
+  const e = [];
+  e.push({ fond: "nuit", sur: `Ton année ${b.annee}`, titre: "en k-dramas", texte: "Allume les lanternes : voici ce que tu as vécu cette année." });
+  e.push({ fond: "couchant", grand: String(b.nb), titre: `drama${b.nb > 1 ? "s" : ""} terminé${b.nb > 1 ? "s" : ""}`, texte: b.heures ? `${b.heures} heures, ${b.episodes} épisodes. De quoi faire le tour de Séoul à pied… plusieurs fois.` : `${b.episodes} épisodes au total.` });
+  if (b.prefere) e.push({ fond: "papier", sur: "Ton drama de l'année", titre: b.prefere.titre, image: b.prefere.poster_url, sceau: b.prefere.note ? fmtNote(Number(b.prefere.note)) : null, texte: b.prefere.chef_doeuvre ? "Un chef-d'œuvre, rien de moins." : "" });
+  if (b.actrice || b.acteur) e.push({ fond: "rose", sur: "Les visages de ton année", duo: [b.actrice, b.acteur].filter(Boolean) });
+  e.push({ fond: b.saison[0] === "hiver" ? "neige" : b.saison[0] === "printemps" ? "rose" : b.saison[0] === "été" ? "pluie" : "couchant", sur: "Ta saison", titre: `Ton ${b.saison[0]}`, texte: `${b.saison[1]} drama${b.saison[1] > 1 ? "s" : ""} ${b.saison[0] === "printemps" ? "au" : "en"} ${b.saison[0]}. Ton mois record : ${MOIS[b.moisRecord]}, avec ${b.nbMois} drama${b.nbMois > 1 ? "s" : ""}.` });
+  if (b.humeur || b.mots) e.push({ fond: "papier", sur: "Ton cœur", titre: b.humeur ? `« ${b.humeur[0]} »` : `${b.mots} impression${b.mots > 1 ? "s" : ""}`, texte: [b.humeur ? `C'est l'humeur que tu as le plus choisie (${b.humeur[1]} fois).` : null, b.mots ? `Tu as écrit ${b.mots} impression${b.mots > 1 ? "s" : ""} pendant tes épisodes.` : null].filter(Boolean).join(" ") });
+  if (b.ame) e.push({ fond: "nuit", sur: "Ton âme sœur de dramas", titre: b.ame.pseudo, grandPetit: `${b.ame.accord} %`, texte: `d'accord sur ${b.ame.n} dramas que vous avez notés toutes les deux.` });
+  e.push({ fond: "couchant", sur: `${b.annee}, c'était ton année`, titre: "À l'année prochaine", texte: "Partage ton récap à tes amies, et allume d'autres lanternes en " + (b.annee + 1) + ".", fin: true });
+  return e;
+}
+
+// ---------- rendu ----------
+export function banniereBilanHtml() {
+  const annee = anneeDuBilan();
+  if (!annee || !isLoggedIn()) return "";
+  const b = calculerBilan(annee);
+  if (!b) return "";
+  return `<button type="button" class="bilan-banniere" data-bilan-ouvrir="1">
+    <span class="bilan-banniere-lanternes" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span><b>Ton année ${annee} en k-dramas</b><small>${b.nb} drama${b.nb > 1 ? "s" : ""}, ton drama de l'année, tes visages… Regarde ton récap ›</small></span>
+  </button>`;
+}
+export function renderBilan() {
+  const r = state.bilan;
+  if (!r) return "";
+  const b = calculerBilan(r.annee);
+  if (!b) return "";
+  const liste = ecrans(b);
+  const i = Math.min(r.i || 0, liste.length - 1);
+  const e = liste[i];
+  return `<div class="bilan-ecran bilan-${e.fond}" id="bilanEcran" role="dialog" aria-label="Ton année ${b.annee} en k-dramas, écran ${i + 1} sur ${liste.length}">
+    <div class="bilan-progres">${liste.map((_, k) => `<span class="${k < i ? "fait" : k === i ? "actif" : ""}"></span>`).join("")}</div>
+    <button class="bilan-fermer" data-bilan-fermer="1" aria-label="Fermer">✕</button>
+    <div class="bilan-decor" aria-hidden="true"></div>
+    <div class="bilan-contenu">
+      ${e.sur ? `<p class="bilan-sur">${esc(e.sur)}</p>` : ""}
+      ${e.grand ? `<p class="bilan-grand">${esc(e.grand)}</p>` : ""}
+      ${e.image ? `<div class="bilan-rouleau"><img src="${esc(e.image)}" alt="">${e.sceau ? `<span class="bilan-sceau">${esc(e.sceau)}</span>` : ""}</div>` : ""}
+      ${e.duo ? `<div class="bilan-duo">${e.duo.map((p) => `<div><span class="bilan-medaillon">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : ""}</span><b>${esc(nomAffiche(p.nom))}</b><small>${p.n} drama${p.n > 1 ? "s" : ""}</small></div>`).join("")}</div>` : ""}
+      ${e.titre ? `<h2 class="bilan-titre">${esc(e.titre)}</h2>` : ""}
+      ${e.grandPetit ? `<p class="bilan-grand petit">${esc(e.grandPetit)}</p>` : ""}
+      ${e.texte ? `<p class="bilan-texte">${esc(e.texte)}</p>` : ""}
+      ${e.fin ? `<button class="primary-btn bilan-partager" data-bilan-partager="1">Partager mon récap</button>` : `<button class="bilan-partager-petit" data-bilan-partager="1">Partager cet écran</button>`}
+    </div>
+    <button class="bilan-zone prec" data-bilan-aller="-1" aria-label="Écran précédent" ${i === 0 ? "disabled" : ""}></button>
+    <button class="bilan-zone suiv" data-bilan-aller="1" aria-label="Écran suivant" ${i === liste.length - 1 ? "disabled" : ""}></button>
+  </div>`;
+}
+
+// ---------- image à partager ----------
+const FONDS = { nuit: ["#14213d", "#2b3f6e"], couchant: ["#f3d9a8", "#b9785a"], papier: ["#fdf6ea", "#f4e6cf"], rose: ["#fbe9ea", "#f4c3cd"], neige: ["#eef2f7", "#c8d1df"], pluie: ["#e3efe9", "#9fc7bb"] };
+async function imageEcran() {
+  const el = document.getElementById("bilanEcran");
+  if (!el) return null;
+  const W = 1080, H = 1920;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const ctx = c.getContext("2d");
+  const fond = [...el.classList].find((k) => k.startsWith("bilan-") && FONDS[k.slice(6)])?.slice(6) || "papier";
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, FONDS[fond][0]); g.addColorStop(1, FONDS[fond][1]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const clair = fond === "nuit";
+  if (clair) { for (let k = 0; k < 60; k++) { ctx.fillStyle = `rgba(243,234,216,${Math.random() * 0.8})`; ctx.beginPath(); ctx.arc(Math.random() * W, Math.random() * H * 0.6, Math.random() * 2.5, 0, Math.PI * 2); ctx.fill(); } }
+  [[220, 260], [540, 200], [860, 280]].forEach(([x, y]) => {
+    const h = ctx.createRadialGradient(x, y + 50, 4, x, y + 50, 120); h.addColorStop(0, "rgba(255,227,163,.55)"); h.addColorStop(1, "rgba(255,227,163,0)");
+    ctx.fillStyle = h; ctx.beginPath(); ctx.arc(x, y + 50, 120, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#e9a54a"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 34, y, 68, 96, 28) : ctx.rect(x - 34, y, 68, 96); ctx.fill();
+    ctx.fillStyle = "#5a2d10"; ctx.fillRect(x - 24, y - 8, 48, 12); ctx.fillRect(x - 24, y + 92, 48, 12);
+  });
+  const couleur = clair ? "#f6ecd3" : "#2b3a55";
+  ctx.textAlign = "center";
+  let y = 620;
+  const texte = (t, police, col, pas) => {
+    ctx.font = police; ctx.fillStyle = col;
+    const mots = String(t).split(/\s+/); let l = "";
+    mots.forEach((m) => { const essai = l ? `${l} ${m}` : m; if (ctx.measureText(essai).width > W - 200 && l) { ctx.fillText(l, W / 2, y); y += pas; l = m; } else l = essai; });
+    if (l) { ctx.fillText(l, W / 2, y); y += pas; }
+  };
+  const q = (s) => el.querySelector(s)?.textContent?.trim();
+  if (q(".bilan-sur")) texte(q(".bilan-sur").toUpperCase(), "700 44px Inter, sans-serif", clair ? "#c9d3e6" : "#8a5a3b", 70);
+  const img = el.querySelector(".bilan-rouleau img, .bilan-medaillon img");
+  if (img && img.complete && img.naturalWidth) {
+    try { const w = 420, h = img.classList && el.querySelector(".bilan-rouleau") ? 600 : 420; ctx.drawImage(img, W / 2 - w / 2, y, w, h); y += h + 60; } catch (err) { /* image non partageable */ }
+  }
+  if (q(".bilan-grand:not(.petit)")) texte(q(".bilan-grand:not(.petit)"), "800 260px Inter, sans-serif", couleur, 240);
+  if (q(".bilan-titre")) texte(q(".bilan-titre"), "800 96px Inter, sans-serif", couleur, 110);
+  if (el.querySelector(".bilan-duo")) el.querySelectorAll(".bilan-duo b").forEach((b) => texte(b.textContent, "800 80px Inter, sans-serif", couleur, 100));
+  if (q(".bilan-grand.petit")) texte(q(".bilan-grand.petit"), "800 160px Inter, sans-serif", "#e3b94f", 170);
+  if (q(".bilan-texte")) { y += 20; texte(q(".bilan-texte"), "500 46px Inter, sans-serif", clair ? "#dfe5f1" : "#5b6c8a", 64); }
+  ctx.font = "700 40px Inter, sans-serif"; ctx.fillStyle = "#d96585"; ctx.fillText(`${state.profil?.pseudo || ""} · KDRAMAtic`, W / 2, H - 120);
+  return new Promise((ok) => c.toBlob(ok, "image/png"));
+}
+async function partager() {
+  try {
+    const blob = await imageEcran();
+    if (!blob) return;
+    const f = new File([blob], `mon-annee-kdrama.png`, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: "Mon année en k-dramas" });
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); showToast("Image enregistrée 📥"); }
+  } catch (e) { if (e && e.name !== "AbortError") showToast("Impossible de créer l'image."); }
+}
+
+let installe = false;
+export function installerBilan() {
+  if (installe) return; installe = true;
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-bilan-ouvrir]")) { setState({ bilan: { annee: anneeDuBilan(), i: 0 } }); return; }
+    if (!state.bilan) return;
+    if (e.target.closest("[data-bilan-fermer]")) { setState({ bilan: null }); return; }
+    if (e.target.closest("[data-bilan-partager]")) { partager(); return; }
+    const aller = e.target.closest("[data-bilan-aller]");
+    if (aller) setState({ bilan: { ...state.bilan, i: Math.max(0, (state.bilan.i || 0) + Number(aller.dataset.bilanAller)) } });
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!state.bilan) return;
+    if (e.key === "ArrowRight") setState({ bilan: { ...state.bilan, i: (state.bilan.i || 0) + 1 } });
+    if (e.key === "ArrowLeft") setState({ bilan: { ...state.bilan, i: Math.max(0, (state.bilan.i || 0) - 1) } });
+    if (e.key === "Escape") setState({ bilan: null });
+  });
+}

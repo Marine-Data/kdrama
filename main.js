@@ -13,6 +13,8 @@ import { renderImpressionComposer, renderBulleImpression, attachImpressionListen
 import { installerEcransVides } from './ambiances.js';
 import { renderAvis, installerAvis } from './avis.js';
 import { installerNavPlus, renderActionsRapides, nouveautesFil, quizAFaire, marquerFilVu } from './nav-plus.js';
+import { installerCarnetPlus, renderImport } from './carnet-plus.js';
+import { installerBilan, renderBilan } from './bilan.js';
 import { suivreNavigation, installerNavigation, installerGlisserPourFermer, memoriserPositions, positionOnglet } from './navigation.js';
 import { renderRechercheGlobale, attachRechercheGlobaleListeners } from './recherche.js';
 import { renderChoixCasting, attachChoixCastingListeners, ouvrirChoixCasting, nomAffiche } from './casting.js';
@@ -452,7 +454,7 @@ export async function chargerMesVisionnages() {
     state.mesVisionnages = data || [];
     const brut = (data || [])
       .filter((v) => v.dramas) // ignore les visionnages dont le drama aurait été supprimé du catalogue
-      .map((v) => ({ ...v.dramas, note: v.note, date_visionnage: v.date_visionnage, visionnage_id: v.id, chef_doeuvre: !!v.chef_doeuvre }));
+      .map((v) => ({ ...v.dramas, note: v.note, date_visionnage: v.date_visionnage, visionnage_id: v.id, chef_doeuvre: !!v.chef_doeuvre, humeurs: v.humeurs || [] }));
     state.mesEntries = enrichirDramasAvecPersonnes(brut);
   } catch (e) {
     console.error("Erreur chargement visionnages", e);
@@ -1307,6 +1309,8 @@ export function render() {
     ${renderSignalements()}
     ${renderAvis()}
     ${renderActionsRapides()}
+    ${renderImport()}
+    ${renderBilan()}
     ${renderMenuModeration()}
     ${renderPremierPas()}
     ${renderBulleImpression()}
@@ -1908,6 +1912,8 @@ installerGlisserPourFermer();
 installerEcransVides();
 installerAvis();
 installerNavPlus();
+installerCarnetPlus();
+installerBilan();
 memoriserPositions();
 surveillerAvatars();
 initAuth().then(() => loadData()).then(() => { envoyerEnAttente(); actualiserDiffusions(); });

@@ -220,10 +220,25 @@ function faceAmieHtml(entries) {
   </section>`;
 }
 
+// ================= Tes humeurs =================
+function humeursTendancesHtml(entries) {
+  const par = new Map();
+  entries.forEach((e) => (e.humeurs || []).forEach((h) => { if (!par.has(h)) par.set(h, []); par.get(h).push(e); }));
+  if (!par.size) return "";
+  const lignes = [...par.entries()].sort((a, b) => b[1].length - a[1].length);
+  return `<section id="tp-humeurs" class="tr-section tp-humeurs">
+    <p class="profil-mini-titre">Tes humeurs</p>
+    ${lignes.map(([h, l]) => `<div class="tp-humeur-ligne">
+      <p><span class="humeur actif">${esc(h)}</span> <small>${l.length} drama${l.length > 1 ? "s" : ""}</small></p>
+      <div class="tp-humeur-affiches">${l.slice(0, 6).map((d) => `<button type="button" class="tp-humeur-affiche" data-drama-titre="${esc(d.titre)}" aria-label="${esc(d.titre)}">${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" loading="lazy">` : `<span>${esc(d.titre)}</span>`}</button>`).join("")}</div>
+    </div>`).join("")}
+  </section>`;
+}
+
 // ================= Assemblage =================
 export function tendancesPlusHtml(trends, entries) {
   if (!isLoggedIn()) return "";
-  return queRegarderHtml(trends) + evolutionHtml(entries) + anneeSaisonsHtml(entries) + faceAmieHtml(entries);
+  return queRegarderHtml(trends) + evolutionHtml(entries) + humeursTendancesHtml(entries) + anneeSaisonsHtml(entries) + faceAmieHtml(entries);
 }
 
 let installe = false;

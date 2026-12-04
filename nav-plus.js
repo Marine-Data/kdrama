@@ -26,7 +26,7 @@ export const quizAFaire = () => isLoggedIn() && !state.quizScoreDuJour;
 
 // ---------- sommaire des Tendances ----------
 const ANCRES = [
-  ["tr-haut", "Pour toi"], ["tp-suite", "À regarder"], ["tp-evolution", "Tes goûts"],
+  ["tr-haut", "Pour toi"], ["tp-suite", "À regarder"], ["tp-evolution", "Tes goûts"], ["tp-humeurs", "Humeurs"],
   ["tp-saisons", "Saisons"], ["tp-face", "Amies"], ["tr-explorer", "Tout explorer"],
 ];
 export function sommaireTendancesHtml(html) {
@@ -47,19 +47,19 @@ export function renderActionsRapides() {
   const enCours = envie && envie.episode_en_cours !== null && envie.episode_en_cours !== undefined;
   const actions = [];
   if (isLoggedIn()) {
-    if (vu) actions.push(`<button class="ar-btn" data-edit-id="${esc(vu.id)}">✏️ Modifier ma note</button>`);
-    else if (enCours) actions.push(`<button class="ar-btn" data-episode-suivant="${esc(envie.id)}">➕ +1 épisode <span>ép. ${esc(envie.episode_en_cours)} → ${esc(Number(envie.episode_en_cours) + 1)}</span></button>`,
-      `<button class="ar-btn" data-terminer-id="${esc(envie.id)}">✓ Terminé</button>`);
-    else if (envie) actions.push(`<button class="ar-btn" data-commencer-id="${esc(envie.id)}">▶ Je commence</button>`, `<button class="ar-btn" data-fiche-vu="${esc(d.id)}">✓ Je l'ai vu</button>`);
-    else actions.push(`<button class="ar-btn" data-fiche-avoir="${esc(d.id)}">📌 Ajouter à voir</button>`, `<button class="ar-btn" data-fiche-vu="${esc(d.id)}">✓ Je l'ai vu</button>`);
+    if (vu) actions.push(`<button class="actr-btn" data-edit-id="${esc(vu.id)}">✏️ Modifier ma note</button>`);
+    else if (enCours) actions.push(`<button class="actr-btn" data-episode-suivant="${esc(envie.id)}">➕ +1 épisode <span>ép. ${esc(envie.episode_en_cours)} → ${esc(Number(envie.episode_en_cours) + 1)}</span></button>`,
+      `<button class="actr-btn" data-terminer-id="${esc(envie.id)}">✓ Terminé</button>`);
+    else if (envie) actions.push(`<button class="actr-btn" data-commencer-id="${esc(envie.id)}">▶ Je commence</button>`, `<button class="actr-btn" data-fiche-vu="${esc(d.id)}">✓ Je l'ai vu</button>`);
+    else actions.push(`<button class="actr-btn" data-fiche-avoir="${esc(d.id)}">📌 Ajouter à voir</button>`, `<button class="actr-btn" data-fiche-vu="${esc(d.id)}">✓ Je l'ai vu</button>`);
   }
-  actions.push(`<button class="ar-btn" data-ar-partager="${esc(d.id)}">📤 Partager</button>`, `<button class="ar-btn" data-ar-fiche="${esc(d.titre)}">📖 Ouvrir la fiche</button>`);
-  return `<div class="modal-overlay ar-overlay" id="actionsRapidesOverlay" data-ar-fermer="1">
-    <div class="modal-sheet ar-sheet" role="dialog" aria-label="Actions rapides : ${esc(d.titre)}">
+  actions.push(`<button class="actr-btn" data-ar-partager="${esc(d.id)}">📤 Partager</button>`, `<button class="actr-btn" data-ar-fiche="${esc(d.titre)}">📖 Ouvrir la fiche</button>`);
+  return `<div class="modal-overlay actr-overlay" id="actionsRapidesOverlay" data-ar-fermer="1">
+    <div class="modal-sheet actr-sheet" role="dialog" aria-label="Actions rapides : ${esc(d.titre)}">
       <div class="modal-handle"></div>
-      <div class="ar-entete">${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="">` : ""}<p>${esc(d.titre)}</p></div>
-      <div class="ar-liste">${actions.join("")}</div>
-      <button class="text-btn ar-annuler" data-ar-fermer="1">Annuler</button>
+      <div class="actr-entete">${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="">` : ""}<p>${esc(d.titre)}</p></div>
+      <div class="actr-liste">${actions.join("")}</div>
+      <button class="text-btn actr-annuler" data-ar-fermer="1">Annuler</button>
     </div>
   </div>`;
 }
@@ -140,7 +140,7 @@ export function installerNavPlus() {
       const fermer = e.target.closest("[data-ar-fermer]");
       if (fermer && (!fermer.classList.contains("modal-overlay") || e.target === fermer)) { setState({ actionsRapides: null }); return; }
       // Une action de la feuille (déjà branchée par l'appli) : on referme la feuille juste après.
-      if (e.target.closest(".ar-btn")) setTimeout(() => { if (state.actionsRapides) setState({ actionsRapides: null }); }, 0);
+      if (e.target.closest(".actr-btn")) setTimeout(() => { if (state.actionsRapides) setState({ actionsRapides: null }); }, 0);
     }
     // Ouvrir une fiche depuis une carte : on mémorise la liste pour pouvoir glisser d'une fiche à l'autre.
     if (e.target.closest("[data-card-titre]") && !e.target.closest("[data-stop-propagation]")) memoriserListeFiches();

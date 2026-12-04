@@ -1,4 +1,5 @@
 import { boutonAvisHtml, boutonAvisRecusHtml } from './avis.js';
+import { reglageSoirHtml } from './carnet-plus.js';
 import { avatarMedaillonHtml, miniRouleauHtml, PRUNIER_SVG, LUMIERE_SOIR_SVG } from './casting.js';
 // ============================================================
 // MODULE COMMUNAUTÉ — extrait de index.html (Kdramatrics)
@@ -1691,6 +1692,8 @@ export function renderProfilPublicView() {
           ${boutonSignalementsAdmin()}
           ${boutonAvisRecusHtml()}
           ${boutonAvisHtml()}
+          <button class="text-btn" data-import-ouvrir="1">📥 Importer ma liste</button>
+          ${reglageSoirHtml()}
           <button class="text-btn" id="telechargerDonneesBtn">📥 Télécharger mes données</button>
           <button class="text-btn" id="supprimerDonneesBtn" style="color:var(--seal);">🗑️ Supprimer mes données KDRAMAtic</button>
           <p class="tr-note" style="margin:0;"><a href="./conditions.html" target="_blank" rel="noopener">Conditions d’utilisation</a> · <a href="./confidentialite.html" target="_blank" rel="noopener">Confidentialité</a> · <a href="./mentions.html" target="_blank" rel="noopener">Mentions légales</a></p>
