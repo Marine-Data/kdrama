@@ -1472,3 +1472,44 @@
 .amb-cachet { width: 50px; height: 50px; }
 
 @media (prefers-reduced-motion: reduce) { .amb-brume, .amb-feuille, .amb-flotte { animation: none; } }
+
+/* Écrans vides : une scène My Dearest par écran, et un bouton clair */
+.empty-state.scene-lanterne::before, .empty-state.scene-montagnes::before, .empty-state.scene-rouleau::before, .empty-state.scene-roseaux::before {
+  width: 200px; height: 108px; opacity: 1; margin-bottom: 14px; }
+.empty-state.scene-lanterne::before { background-image: url('images/vide-lanterne.svg'); }
+.empty-state.scene-montagnes::before { background-image: url('images/vide-montagnes.svg'); border-radius: 14px; }
+.empty-state.scene-rouleau::before { background-image: url('images/vide-rouleau.svg'); }
+.empty-state.scene-roseaux::before { background: url('images/roseaux-couchant.svg') center / cover; border-radius: 14px; border: 1px solid var(--line); }
+.empty-state p { color: var(--ink-soft); font-size: 13.5px; line-height: 1.5; max-width: 320px; margin: 0; }
+.empty-state .primary-btn { margin-top: 6px; }
+
+/* Tendances : rouleaux des suggestions, vis-à-vis avec une amie */
+.tp-rouleaux { display: flex; gap: 12px; margin: 4px 0 12px; overflow-x: auto; padding-bottom: 2px; }
+.tp-rouleaux .mini-rouleau { flex: 0 0 auto; }
+.tp-vis-a-vis { display: flex; align-items: center; gap: 8px; margin: 12px 0 10px; padding: 4px 6px; }
+.tp-vis-moi, .tp-vis-elle { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; color: var(--ink); max-width: 70px; text-align: center; }
+.tp-vis-a-vis .fil-medaillon { width: 52px; height: 52px; flex-basis: auto; margin: 0; }
+.tp-vis-moi .fil-medaillon { box-shadow: 0 0 0 2px var(--seal-soft), 0 0 0 4px var(--pink-deep); }
+.tp-vis-elle .fil-medaillon { box-shadow: 0 0 0 2px var(--celadon-soft), 0 0 0 4px var(--celadon); }
+.tp-jauge { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.tp-jauge-fil { position: relative; width: 100%; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--line), var(--gold)); }
+.tp-jauge-perle { position: absolute; top: 50%; width: 14px; height: 14px; margin-left: -7px; margin-top: -7px; border-radius: 50%; background: var(--celadon); border: 2px solid #fff; box-shadow: 0 1px 3px rgba(43,58,85,.3); }
+.tp-jauge-txt { font-size: 12px; color: var(--ink-soft); text-align: center; line-height: 1.35; }
+
+/* « Un avis ? » */
+.avis-texte { width: 100%; border: 2px solid var(--line); border-radius: 3px; background: var(--paper-raised); padding: 10px 11px; font: inherit; font-size: 14.5px; color: var(--ink); resize: vertical; outline: none; margin-top: 5px; }
+.avis-texte:focus { border-color: var(--seal); }
+.avis-recu { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.avis-recu.lu { opacity: .65; }
+.avis-recu-texte { margin: 4px 0 0; font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
+
+/* Fiche d'un drama : les amies qui l'ont vu, en visages */
+.fiche-amies-resume { margin: 0 0 10px; font-size: 13px; color: var(--ink-soft); }
+.fiche-amies-resume b { color: var(--ink); }
+.fiche-notes-visages { flex-direction: column; gap: 10px; }
+.fiche-notes-visages .fiche-note-groupe { gap: 10px; }
+.fiche-visage { position: relative; flex: 0 0 auto; }
+.fiche-visage .fil-medaillon { width: 42px; height: 42px; flex-basis: auto; margin: 0; }
+.fiche-visage .pf-sceau { position: absolute; right: -8px; bottom: -4px; transform: rotate(-6deg); }
+.fiche-notes-visages .fiche-note { border: 0; background: none; padding: 0; font-weight: 600; }
+.fiche-visage .pf-sceau { min-width: 24px; height: 24px; font-size: 10px; }

@@ -248,7 +248,7 @@ function classementHtml(mode) {
 
 export function renderFilView() {
   if (!isLoggedIn()) {
-    return `<div class="trends-wrap"><div class="empty-state">
+    return `<div class="trends-wrap"><div class="empty-state scene-roseaux">
       <p>Connecte-toi pour voir le fil de la communauté, publier des avis et suivre d'autres fans.</p>
       <button class="primary-btn" id="goToAuthBtn" style="margin-top:6px;">Se connecter / S'inscrire</button>
     </div></div>`;
@@ -260,10 +260,10 @@ export function renderFilView() {
   if (state.chargementSocial && !entrees.length) {
     corps = `<div class="squelette-liste">${'<div class="squelette-carte"><span class="squelette-rond"></span><span class="squelette-lignes"><i></i><i></i></span></div>'.repeat(4)}</div>`;
   } else if (mode === "abonnements" && neSuitPersonne) {
-    corps = `<div class="empty-state"><p>Tu ne suis encore personne : ton fil montrera ici l'activité de tes amies.</p>
+    corps = `<div class="empty-state scene-roseaux"><p>Tu ne suis encore personne : ton fil montrera ici l'activité de tes amies.</p>
       <button class="primary-btn" data-tab="abonnements" style="margin-top:6px;">Trouver des amies</button></div>`;
   } else if (!entrees.length) {
-    corps = `<div class="empty-state"><p>Aucune activité pour l'instant. Note un drama ou ajoute-en un : ton fil s'animera avec les avis de tes amies.</p></div>`;
+    corps = `<div class="empty-state scene-roseaux"><p>Aucune activité pour l'instant. Note un drama ou ajoute-en un : ton fil s'animera avec les avis de tes amies.</p><button class="primary-btn" data-tab="liste">Noter un drama</button></div>`;
   } else {
     corps = entrees.map(carteHtml).join("");
   }

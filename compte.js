@@ -27,6 +27,7 @@ const TABLES = [
   ['impressions', 'impressions', ['user_id']],
   ['blocages', 'blocages', ['bloqueur_id']],
   ['signalements_envoyes', 'signalements', ['auteur_id']],
+  ['avis_sur_l_appli', 'avis_appli', ['user_id']],
   ['commentaires_impressions', 'impression_comments', ['user_id']],
   ['likes_impressions', 'impression_likes', ['user_id']],
   ['likes_avis', 'avis_likes', ['user_id']],

@@ -594,7 +594,7 @@ export function renderTierlistsView() {
   <main class="kt-list">`;
 
   if (list.length === 0) {
-    html += `<div class="empty-state"><p>Aucune tierlist pour l'instant. Sois la première à en créer une !</p></div>`;
+    html += `<div class="empty-state scene-rouleau"><p>Aucune tierlist pour l'instant. Sois la première à en créer une !</p>${isLoggedIn() ? `<button class="primary-btn" data-vide-tierlist="1">Créer une tierlist</button>` : ""}</div>`;
   } else {
     html += list.map((t) => {
       const mine = t.user_id === currentUserId();

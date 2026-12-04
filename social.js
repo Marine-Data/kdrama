@@ -1,3 +1,4 @@
+import { boutonAvisHtml, boutonAvisRecusHtml } from './avis.js';
 import { avatarMedaillonHtml, miniRouleauHtml, PRUNIER_SVG, LUMIERE_SOIR_SVG } from './casting.js';
 // ============================================================
 // MODULE COMMUNAUTÉ — extrait de index.html (Kdramatrics)
@@ -1469,7 +1470,7 @@ export function renderCommunauteView() {
 // plus de clarté — voir la refonte de la navigation Communauté).
 export function renderAbonnementsView() {
   if (!isLoggedIn()) {
-    return `<div class="trends-wrap"><div class="empty-state">
+    return `<div class="trends-wrap"><div class="empty-state scene-roseaux">
       <p>Connecte-toi pour gérer tes abonnements et découvrir d'autres fans.</p>
       <button class="primary-btn" id="goToAuthFromAbonnementsBtn" style="margin-top:6px;">Se connecter / S'inscrire</button>
     </div></div>`;
@@ -1688,6 +1689,8 @@ export function renderProfilPublicView() {
         </div>
         <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--line); display:flex; flex-direction:column; align-items:flex-start; gap:6px;">
           ${boutonSignalementsAdmin()}
+          ${boutonAvisRecusHtml()}
+          ${boutonAvisHtml()}
           <button class="text-btn" id="telechargerDonneesBtn">📥 Télécharger mes données</button>
           <button class="text-btn" id="supprimerDonneesBtn" style="color:var(--seal);">🗑️ Supprimer mes données KDRAMAtic</button>
           <p class="tr-note" style="margin:0;"><a href="./conditions.html" target="_blank" rel="noopener">Conditions d’utilisation</a> · <a href="./confidentialite.html" target="_blank" rel="noopener">Confidentialité</a> · <a href="./mentions.html" target="_blank" rel="noopener">Mentions légales</a></p>

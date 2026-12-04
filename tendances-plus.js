@@ -2,6 +2,7 @@
 import { state, setState, esc, isLoggedIn, currentUserId, fmtNote, splitPeople, computeTrends } from './main.js';
 import { idsSuivis } from './communaute.js';
 import { quatreSaisonsHtml } from './ambiances.js';
+import { miniRouleauHtml, avatarMedaillonHtml } from './casting.js';
 
 const normTitre = (t) => String(t || "").trim().toLowerCase();
 const num = (n) => (n === null || n === undefined || n === "" ? null : Number(n));
@@ -49,6 +50,10 @@ function queRegarderHtml(trends) {
   const [premier, ...autres] = s;
   return `<section class="tr-section tp-suite">
     <p class="profil-mini-titre">Que regarder ensuite ?</p>
+    <div class="tp-rouleaux">${s.map((c) => {
+      const d = (state.entries || []).find((e) => e.id === c.dramaId) || c.envie || { titre: c.titre };
+      return miniRouleauHtml({ titre: c.titre, poster_url: d.poster_url || (c.envie && c.envie.poster_url) || null }, { aVoir: !!c.envie });
+    }).join("")}</div>
     <div class="tp-premier">
       <p class="tp-titre" ${premier.dramaId ? `data-drama-titre="${esc(premier.titre)}"` : ""}>${esc(premier.titre)}${premier.envie ? ` <span class="tp-badge">dans ta liste</span>` : ""}</p>
       <p class="tp-raison">${raison(premier)}</p>
@@ -151,7 +156,11 @@ export function comparerAvecAmie(mesEntrees, amieId) {
   const sesSures = valeursSures(computeTrends(siennes));
   const communes = [...mesSures.keys()].filter((k) => sesSures.has(k)).map((k) => mesSures.get(k));
   const mesTitres = new Set(mesEntrees.map((e) => e.id));
-  return { moi: moy(mesEntrees), elle: moy(siennes), mesEp: ep(mesEntrees), sesEp: ep(siennes), communes, nbElle: siennes.length, communs: siennes.filter((e) => mesTitres.has(e.id)).length };
+  // Accord de goûts : sur les dramas notés par les deux, 100 % = mêmes notes, 0 % = 10 points d'écart en moyenne.
+  const mesNotes = new Map(mesEntrees.map((e) => [e.id, num(e.note)]));
+  const ecarts = siennes.map((e) => [mesNotes.get(e.id), num(e.note)]).filter(([a, b]) => a !== null && a !== undefined && b !== null).map(([a, b]) => Math.abs(a - b));
+  const accord = ecarts.length ? Math.max(0, Math.round(100 - (ecarts.reduce((s, x) => s + x, 0) / ecarts.length) * 10)) : null;
+  return { accord, nbAccord: ecarts.length, moi: moy(mesEntrees), elle: moy(siennes), mesEp: ep(mesEntrees), sesEp: ep(siennes), communes, nbElle: siennes.length, communs: siennes.filter((e) => mesTitres.has(e.id)).length };
 }
 function faceAmieHtml(entries) {
   if (!isLoggedIn()) return "";
@@ -169,6 +178,14 @@ function faceAmieHtml(entries) {
     <p class="profil-mini-titre">Face à une amie</p>
     <div class="tp-amies">${amies.map((a) => `<button type="button" class="${choisie && a.id === choisie.id ? "active" : ""}" data-compare-amie="${esc(a.id)}">${esc(a.pseudo)}</button>`).join("")}</div>
     ${!choisie ? `<p class="tr-note" style="margin:8px 0 0;">Choisis une amie pour comparer vos tendances.</p>` : !c ? "" : `
+    <div class="tp-vis-a-vis">
+      <span class="tp-vis-moi">${avatarMedaillonHtml(state.profil, currentUserId())}<span>Toi</span></span>
+      <span class="tp-jauge" aria-label="${c.accord === null ? "Pas encore de drama noté en commun" : `${c.accord} % d'accord`}">
+        <span class="tp-jauge-fil"><span class="tp-jauge-perle" style="left:${c.accord === null ? 50 : c.accord}%"></span></span>
+        <span class="tp-jauge-txt">${c.accord === null ? "Notez un même drama pour voir votre accord" : `<b>${c.accord} %</b> d'accord sur ${c.nbAccord} drama${c.nbAccord > 1 ? "s" : ""}`}</span>
+      </span>
+      <span class="tp-vis-elle">${avatarMedaillonHtml(choisie, choisie.id)}<span>${esc(choisie.pseudo)}</span></span>
+    </div>
     <div class="tp-duel">
       <div class="tp-duel-case"><span class="l">Toi</span><span class="v">${f(c.moi)}</span><span class="l">de moyenne</span></div>
       <div class="tp-duel-case"><span class="l">${esc(choisie.pseudo)}</span><span class="v">${f(c.elle)}</span><span class="l">de moyenne</span></div>

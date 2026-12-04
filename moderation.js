@@ -18,7 +18,7 @@ export async function chargerModeration() {
   ]);
   state.blocages = blocs.error ? [] : (blocs.data || []).map((b) => b.bloque_id);
   state.estAdmin = !admin.error && admin.data === true;
-  if (state.estAdmin) await chargerSignalements();
+  if (state.estAdmin) await Promise.all([chargerSignalements(), import('./avis.js').then((m) => m.chargerAvisRecus())]);
 }
 
 async function chargerSignalements() {

@@ -10,6 +10,8 @@ installerEcouteursTendances();
 import { renderDeezerMiniPlayer, loadOstLeaderboard, attachDeezerListeners, renderOstView, attachOstListeners, toggleDeezerMiniPlayer } from './ost.js';
 import { surveillerAvatars } from './avatars.js';
 import { renderImpressionComposer, renderBulleImpression, attachImpressionListeners } from './impressions.js';
+import { installerEcransVides } from './ambiances.js';
+import { renderAvis, installerAvis } from './avis.js';
 import { suivreNavigation, installerNavigation, installerGlisserPourFermer, memoriserPositions, positionOnglet } from './navigation.js';
 import { renderRechercheGlobale, attachRechercheGlobaleListeners } from './recherche.js';
 import { renderChoixCasting, attachChoixCastingListeners, ouvrirChoixCasting, nomAffiche } from './casting.js';
@@ -1219,6 +1221,7 @@ export function render() {
   try {
   const stats = getStats();
   const estCarnet = ["tendances", "liste", "avoir"].includes(state.activeTab);
+  if (state.activeTab !== "profil") state.dernierOnglet = state.activeTab;
   root.innerHTML = `
     <header class="app-header ${estCarnet ? "" : "compact"}">
       <div class="app-header-brand">
@@ -1289,6 +1292,7 @@ export function render() {
     ${renderChoixCasting()}
     ${renderAjoutRapide()}
     ${renderSignalements()}
+    ${renderAvis()}
     ${renderMenuModeration()}
     ${renderPremierPas()}
     ${renderBulleImpression()}
@@ -1874,6 +1878,8 @@ window.addEventListener("scroll", () => {
 installerNavigation();
 installerHorsLigne();
 installerGlisserPourFermer();
+installerEcransVides();
+installerAvis();
 memoriserPositions();
 surveillerAvatars();
 initAuth().then(() => loadData()).then(() => { envoyerEnAttente(); actualiserDiffusions(); });
