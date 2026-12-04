@@ -177,18 +177,20 @@ export function comparerAvecAmie(mesEntrees, amieId) {
   const accord = ecarts.length ? Math.max(0, Math.round(100 - (ecarts.reduce((s, x) => s + x, 0) / ecarts.length) * 10)) : null;
   return { accord, nbAccord: ecarts.length, moi: moy(mesEntrees), elle: moy(siennes), mesEp: ep(mesEntrees), sesEp: ep(siennes), communes, nbElle: siennes.length, communs: siennes.filter((e) => mesTitres.has(e.id)).length };
 }
-// Le fil rouge qui relie deux amies, au-dessus d'un petit pont : plus vous êtes d'accord, plus il est tendu.
-function filRougeSvg(accord) {
-  const creux = 12 + Math.round(((100 - (accord ?? 50)) / 100) * 34);
-  return `<svg viewBox="0 0 200 110" aria-hidden="true" class="tp-fil-rouge">
-    <path d="M0 98 C40 90 80 96 100 92 C130 86 170 96 200 90 L200 110 L0 110 Z" fill="#cfe0ef"/>
-    <path d="M44 100 q56 -44 112 0" stroke="#c4512e" stroke-width="4.5" fill="none"/>
-    <path d="M44 100 q56 -44 112 0" stroke="#e0a07c" stroke-width="1.3" fill="none" stroke-dasharray="2 6"/>
-    <path d="M60 92 v10 M80 82 v18 M100 78 v22 M120 82 v18 M140 92 v10" stroke="#c4512e" stroke-width="1.8"/>
-    <path d="M0 40 Q100 ${40 + creux * 2} 200 40" stroke="#d96585" stroke-width="2.2" fill="none"/>
-    <g class="tp-perle"><circle cx="100" cy="${40 + creux}" r="8" fill="#6fb8b0" stroke="#fff" stroke-width="2.5"/><path d="M100 ${48 + creux} l-4 9 h8 z" fill="#d96585"/></g>
-    ${accord === null ? "" : `<text x="100" y="${Math.max(18, 26 + creux - 30)}" text-anchor="middle" font-size="19" font-weight="700" fill="#2b3a55" font-family="Inter, sans-serif">${accord} %</text>`}
-  </svg>`;
+// Deux éventails coréens, le tien (prunier) et le sien (bambou) : plus vous êtes d'accord, plus ils se recouvrent.
+function eventailsHtml(c, choisie) {
+  const accord = c.accord;
+  const ecart = accord === null ? 180 : Math.round(170 - (accord / 100) * 150);
+  return `<div class="tp-eventails" style="--ecart:${ecart}px" aria-label="${accord === null ? "Pas encore de drama noté en commun" : `${accord} % d'accord`}">
+      <span class="tp-ev-ombre" aria-hidden="true"></span>
+      <img class="tp-ev tp-ev-moi" src="./images/eventail-prunier.svg" alt="">
+      <img class="tp-ev tp-ev-elle" src="./images/eventail-bambou.svg" alt="">
+      ${accord === null ? "" : `<span class="tp-ev-pourcent">${accord} %</span>`}
+      <span class="tp-vis-moi">${avatarMedaillonHtml(state.profil, currentUserId())}<span>Toi</span></span>
+      <span class="tp-vis-elle">${avatarMedaillonHtml(choisie, choisie.id)}<span>${esc(choisie.pseudo)}</span></span>
+    </div>
+    <p class="tp-jauge-txt">${accord === null ? "Notez un même drama pour que vos éventails se rejoignent" : `Vos éventails se recouvrent à ${accord} % · d'accord sur ${c.nbAccord} drama${c.nbAccord > 1 ? "s" : ""}`}</p>
+`;
 }
 function faceAmieHtml(entries) {
   if (!isLoggedIn()) return "";
@@ -206,12 +208,7 @@ function faceAmieHtml(entries) {
     <p class="profil-mini-titre">Face à une amie</p>
     <div class="tp-amies">${amies.map((a) => `<button type="button" class="${choisie && a.id === choisie.id ? "active" : ""}" data-compare-amie="${esc(a.id)}">${esc(a.pseudo)}</button>`).join("")}</div>
     ${!choisie ? `<p class="tr-note" style="margin:8px 0 0;">Choisis une amie pour comparer vos tendances.</p>` : !c ? "" : `
-    <div class="tp-vis-a-vis">
-      <span class="tp-vis-moi">${avatarMedaillonHtml(state.profil, currentUserId())}<span>Toi</span></span>
-      <span class="tp-jauge" aria-label="${c.accord === null ? "Pas encore de drama noté en commun" : `${c.accord} % d'accord`}">${filRougeSvg(c.accord)}</span>
-      <span class="tp-vis-elle">${avatarMedaillonHtml(choisie, choisie.id)}<span>${esc(choisie.pseudo)}</span></span>
-    </div>
-    <p class="tp-jauge-txt">${c.accord === null ? "Notez un même drama pour voir votre accord" : `d'accord sur ${c.nbAccord} drama${c.nbAccord > 1 ? "s" : ""} · le fil rouge vous relie`}</p>
+    ${eventailsHtml(c, choisie)}
     <div class="tp-duel">
       <div class="tp-duel-case"><span class="l">Toi</span><span class="v">${f(c.moi)}</span><span class="l">de moyenne</span></div>
       <div class="tp-duel-case"><span class="l">${esc(choisie.pseudo)}</span><span class="v">${f(c.elle)}</span><span class="l">de moyenne</span></div>
