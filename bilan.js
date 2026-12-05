@@ -167,6 +167,19 @@ export function banniereBilanHtml() {
 }
 // Les animations d'entrée ne se jouent qu'à l'arrivée sur un écran, pas à chaque nouveau rendu de l'appli.
 let dernierEcran = null;
+// Passage d'un écran à l'autre : fondu glissé (View Transitions) quand le navigateur sait le faire.
+let cible = null;
+function allerA(i, sens) {
+  // Plusieurs touchers rapides s'additionnent même si la transition précédente n'est pas finie.
+  if (cible !== null && state.bilan && cible !== state.bilan.i) i = Math.max(0, cible + sens);
+  cible = i;
+  const changer = () => { if (state.bilan) setState({ bilan: { ...state.bilan, i: cible } }); cible = null; };
+  const reduit = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!document.startViewTransition || reduit) { changer(); return; }
+  document.documentElement.dataset.recapSens = sens > 0 ? "suiv" : "prec";
+  document.startViewTransition(changer);
+}
+
 // Une fois par an, à l'ouverture : « Ton récap est prêt ».
 const cleInvitation = (a) => `kdrama_recap_propose_${a}`;
 export function renderInvitationBilan() {
@@ -248,7 +261,7 @@ export function renderBilan() {
   } else if (e.type === "ame") {
     milieu = `<div class="rv-orbite-scene"><span class="rv-anneau grand"></span><span class="rv-anneau"></span>
         <div class="rv-orbite"><span class="rv-orbiteur a">${lanterne3d(34, 6)}</span><span class="rv-orbiteur b">${lanterne3d(34, 7)}</span></div>
-        <p class="rc-pix rv-relief jade">${esc(e.ame.accord)}%</p></div>
+        <p class="rc-pix rv-relief jade">${esc(e.ame.accord)}<span class="rv-pourcent">%</span></p></div>
       <p ${ent("rc-etiquette centre jade")}>D'accord avec</p><h2 class="bilan-titre rv-cin">${lettres(e.titre)}</h2><p ${ent("bilan-texte")}>sur les ${esc(e.ame.n)} dramas que vous avez notés toutes les deux.</p>`;
   } else if (e.type === "fin") {
     milieu = `<div class="rv-voile-bloc"><h2 class="bilan-titre rv-cin rv-or">${lettres(e.titre)}</h2><p ${ent("bilan-texte")}>${esc(e.texte)}</p></div>${CACHET(b.annee)}`;
@@ -427,7 +440,7 @@ export function installerBilan() {
     const aller = e.target.closest("[data-bilan-aller]");
     if (aller) {
       if (navigator.vibrate) { try { navigator.vibrate(8); } catch (err) { /* rien */ } }
-      setState({ bilan: { ...state.bilan, i: Math.max(0, (state.bilan.i || 0) + Number(aller.dataset.bilanAller)) } });
+      allerA(Math.max(0, (state.bilan.i || 0) + Number(aller.dataset.bilanAller)), Number(aller.dataset.bilanAller));
     }
   });
   // Carrousel : on le fait tourner du doigt.
@@ -452,7 +465,7 @@ export function installerBilan() {
   const lacher = (e) => {
     if (glisse && !glisse.bouge && e.type === "pointerup" && state.bilan) {
       const sens = e.clientX > window.innerWidth * 0.35 ? 1 : -1;
-      setState({ bilan: { ...state.bilan, i: Math.max(0, (state.bilan.i || 0) + sens) } });
+      allerA(Math.max(0, (state.bilan.i || 0) + sens), sens);
     }
     glisse = null;
   };
@@ -467,8 +480,8 @@ export function installerBilan() {
   });
   document.addEventListener("keydown", (e) => {
     if (!state.bilan) return;
-    if (e.key === "ArrowRight") setState({ bilan: { ...state.bilan, i: (state.bilan.i || 0) + 1 } });
-    if (e.key === "ArrowLeft") setState({ bilan: { ...state.bilan, i: Math.max(0, (state.bilan.i || 0) - 1) } });
+    if (e.key === "ArrowRight") allerA((state.bilan.i || 0) + 1, 1);
+    if (e.key === "ArrowLeft") allerA(Math.max(0, (state.bilan.i || 0) - 1), -1);
     if (e.key === "Escape") setState({ bilan: null });
   });
 }

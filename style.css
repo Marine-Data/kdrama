@@ -2219,3 +2219,27 @@ button.en-cours-titre span { opacity: .5; font-weight: 400; }
 .rc-deja .rv-marche, .rc-deja .rv-marche-affiche { animation: none; }
 .rc-deja .rv-flop { animation: none; transform: rotate(var(--r)); }
 @media (prefers-reduced-motion: reduce) { .rv-pluie { display: none; } .rv-marche, .rv-marche-affiche, .rv-flop { animation-duration: .01s !important; animation-delay: 0s !important; } }
+
+/* ===== Récap : finition professionnelle ===== */
+/* une grille commune : titre en haut, contenu centré, bouton de partage toujours au même endroit */
+.bilan-ecran[class*="rc-"] .bilan-contenu { padding-bottom: calc(150px + env(safe-area-inset-bottom)); max-width: 420px; margin: 0 auto; width: 100%; box-sizing: border-box; }
+.bilan-ecran[class*="rc-"] .rc-bouton { position: absolute; left: 0; right: 0; bottom: calc(78px + env(safe-area-inset-bottom)); display: flex; justify-content: center; z-index: 6; pointer-events: none; }
+.bilan-ecran[class*="rc-"] .rc-bouton button { pointer-events: auto; }
+.rc-haut .bilan-sur { font-size: 11px; font-weight: 700; letter-spacing: .24em; }
+.bilan-ecran[class*="rc-"] .bilan-titre { letter-spacing: -.01em; line-height: 1.15; text-wrap: balance; }
+.bilan-ecran[class*="rc-"] .bilan-texte { max-width: 300px; line-height: 1.55; text-wrap: pretty; }
+.bilan-partager-petit { min-height: 40px; padding: 0 20px; border-radius: 999px; font-weight: 700; letter-spacing: .01em; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 6px 16px rgba(0,0,0,.08); }
+.rv-pourcent { margin-left: .12em; font-size: .62em; }
+/* barre de progression plus fine et nette */
+.bilan-ecran[class*="rc-"] .bilan-progres { gap: 4px; }
+.bilan-ecran[class*="rc-"] .bilan-progres span { height: 2.5px; border-radius: 2px; }
+/* transitions entre écrans */
+#bilanEcran { view-transition-name: recap; }
+::view-transition-old(recap) { animation: rv-sort .32s cubic-bezier(.4,0,.2,1) both; }
+::view-transition-new(recap) { animation: rv-entre .38s cubic-bezier(.2,.8,.2,1) both; }
+html[data-recap-sens="prec"]::view-transition-old(recap) { animation-name: rv-sort-prec; }
+html[data-recap-sens="prec"]::view-transition-new(recap) { animation-name: rv-entre-prec; }
+@keyframes rv-sort { to { opacity: 0; transform: translateX(-6%) scale(.98); } }
+@keyframes rv-entre { from { opacity: 0; transform: translateX(6%) scale(1.02); } }
+@keyframes rv-sort-prec { to { opacity: 0; transform: translateX(6%) scale(.98); } }
+@keyframes rv-entre-prec { from { opacity: 0; transform: translateX(-6%) scale(1.02); } }

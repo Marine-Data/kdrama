@@ -29,7 +29,8 @@ export const videoPossible = () => webcodecs() || !!(window.MediaRecorder && HTM
 
 export async function creerVideoRecap(b, surProgres = () => {}) {
   const c = document.createElement("canvas"); c.width = W; c.height = H;
-  const ctx = c.getContext("2d");
+  let ctx = c.getContext("2d");
+  const c2 = document.createElement("canvas"); c2.width = W; c2.height = H; const ctx2 = c2.getContext("2d");
   try { await document.fonts.load("40px 'Press Start 2P'"); await document.fonts.load("800 40px Inter"); } catch (e) { /* police de secours */ }
   const p0 = b.duos[0];
   const [affiche, elle, lui] = await Promise.all([chargerImage(b.prefere?.poster_url), chargerImage(p0?.elle.photo), chargerImage(p0?.lui.photo)]);
@@ -103,27 +104,35 @@ export async function creerVideoRecap(b, surProgres = () => {}) {
     ctx.fillStyle = "#fff3e0"; ctx.textAlign = "center"; ctx.font = "24px 'Press Start 2P', monospace"; ctx.fillText("KDRAMA", 0, -30); ctx.fillText("TIC", 0, 8); ctx.font = "32px 'Press Start 2P', monospace"; ctx.fillText(String(b.annee), 0, 60); ctx.restore(); };
   const feuillesOr = (t) => { for (let k = 0; k < 26; k++) { const y = ((t * (160 + k % 5 * 40) + k * 170) % (H + 100)) - 50, x = (k * 97) % W + Math.sin(t * 2 + k) * 40; ctx.save(); ctx.translate(x, y); ctx.rotate(t * 3 + k); ctx.scale(1, Math.cos(t * 5 + k)); const g = ctx.createLinearGradient(-12, -8, 12, 8); g.addColorStop(0, "#fff4cf"); g.addColorStop(.5, "#d9b866"); g.addColorStop(1, "#9c7a2e"); ctx.fillStyle = g; ctx.fillRect(-12, -8, 24, 16); ctx.restore(); } };
   const petales = (t) => { for (let k = 0; k < 22; k++) { const prof = (k % 5) / 5, y = ((t * (120 + prof * 160) + k * 140) % (H + 100)) - 50, x = (k * 131) % W - t * 30 * (1 + prof); ctx.save(); ctx.translate((x + W) % W, y); ctx.rotate(t * 2 + k); ctx.scale(1, Math.cos(t * 3 + k)); ctx.globalAlpha = .5 + prof * .5; ctx.fillStyle = "#f2b6c4"; ctx.beginPath(); ctx.ellipse(0, 0, 14 + prof * 14, 9 + prof * 8, 0, 0, 7); ctx.fill(); ctx.restore(); } };
-  const signature = (sombre) => { texte(`${pseudo ? pseudo + " · " : ""}KDRAMAtic · récap ${b.annee}`, 70, H - 90, "600 34px Inter, sans-serif", sombre ? "rgba(246,236,211,.75)" : "rgba(58,42,32,.65)", 1, "left"); };
+  const signature = (sombre) => {
+    const coul = sombre ? "rgba(246,236,211,.7)" : "rgba(58,42,32,.55)";
+    ctx.save(); ctx.strokeStyle = coul; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(W / 2 - 140, 1572); ctx.lineTo(W / 2 - 22, 1572); ctx.moveTo(W / 2 + 22, 1572); ctx.lineTo(W / 2 + 140, 1572); ctx.stroke();
+    ctx.translate(W / 2, 1572); ctx.rotate(Math.PI / 4); ctx.fillStyle = coul; ctx.fillRect(-6, -6, 12, 12); ctx.restore();
+    texte(`${pseudo ? pseudo + "  ·  " : ""}KDRAMAtic  ·  ${b.annee}`, W / 2, 1626, "600 30px Inter, sans-serif", coul);
+  };
 
   // ---------- scènes ----------
+  // Mise en page commune : titre de scène à la même hauteur, tout le contenu important dans la zone sûre
+  // d'une story Instagram (ni sous le nom en haut, ni sous la barre de réponse en bas).
+  const Y_TITRE = 360;
   const scenes = [
     { d: 2.8, f: (t) => { fond("#121c38", "#2b3f6e"); etoiles(t); lune(820, 420, 60, t); envol(t, 9, 3);
       etiquette("Mon année", 560, "#c9d3e6", entre(t, .1)); lettres(String(b.annee), 760, 130, "TAILLEpx 'Press Start 2P', monospace", t, .3, true);
       lettres("en k-dramas", 900, 84, "800 TAILLEpx Inter, sans-serif", t, .7); lanterne(W / 2, 1220 - Math.sin(t * 2) * 14, 190, t); } },
-    { d: 2.6, f: (t) => { fond("#fbeed6", "#e7b082"); feuillesOr(t); etiquette("Mon année en chiffres", 420, "#8a5a3b", entre(t, 0));
+    { d: 2.6, f: (t) => { fond("#fbeed6", "#e7b082"); feuillesOr(t); etiquette("Mon année en chiffres", Y_TITRE, "#8a5a3b", entre(t, 0));
       const nb = String(b.nb).padStart(2, "0"); [...nb].forEach((ch, k) => volet(W / 2 - 250 + k * 270, 560, 230, 310, ch, (t - .15 - k * .15) / .7, "#fbf3e2", "#c8463b", 150));
       texte(`drama${b.nb > 1 ? "s" : ""} terminé${b.nb > 1 ? "s" : ""}`, W / 2, 1000, "800 70px Inter, sans-serif", "#3a2318", entre(t, .6));
       const ep = String(Math.round(b.episodes * sortie((t - .8) / 1.2))); [...ep.padStart(String(b.episodes).length, " ")].forEach((ch, k, l) => { if (ch !== " ") volet(W / 2 - l.length * 55 + k * 110, 1110, 96, 130, ch, (t - .8 - k * .08) / .5, "#1f4a41", "#e3f2ee", 52); });
       texte("épisodes regardés", W / 2, 1320, "600 48px Inter, sans-serif", "#3a2318", entre(t, 1.1)); } },
-    { d: 3.2, f: (t) => { fond("#f6efe0", "#e4d6ba"); etiquette(`Mes ${b.nb} dramas de ${b.annee}`, 360, "#5a4632", entre(t, 0));
+    { d: 3.2, f: (t) => { fond("#f6efe0", "#e4d6ba"); etiquette(`Mes ${b.nb} dramas de ${b.annee}`, Y_TITRE, "#5a4632", entre(t, 0));
       const pr = ctx.createLinearGradient(0, 420, 0, 1500); pr.addColorStop(0, "rgba(255,240,200,.55)"); pr.addColorStop(1, "rgba(255,240,200,0)"); ctx.fillStyle = pr; ctx.beginPath(); ctx.moveTo(W / 2 - 50, 420); ctx.lineTo(W / 2 + 50, 420); ctx.lineTo(W / 2 + 420, 1500); ctx.lineTo(W / 2 - 420, 1500); ctx.fill();
       const sol = ctx.createRadialGradient(W / 2, 1270, 20, W / 2, 1270, 480); sol.addColorStop(0, "rgba(201,162,74,.28)"); sol.addColorStop(1, "rgba(201,162,74,0)"); ctx.fillStyle = sol; ctx.beginPath(); ctx.ellipse(W / 2, 1270, 480, 90, 0, 0, 7); ctx.fill();
       const n = carrousel.length || 1, R = 330, rot = -t * .9 + .4;
       carrousel.map((d, k) => { const a = rot + k * Math.PI * 2 / n; return { d, x: Math.sin(a) * R, z: Math.cos(a) }; }).sort((p, q) => p.z - q.z).forEach(({ d, x, z }) => {
         const sc = .62 + .38 * (z + 1) / 2, w = 250 * sc; rouleau(d, W / 2 + x, 960 - (1 - sc) * 60, w, .35 + .65 * (z + 1) / 2);
       });
-      texte("DRAMA DE L'ANNÉE", W / 2, 1450, "800 32px Inter, sans-serif", "#b8433a", entre(t, .8)); if (b.prefere) texte(b.prefere.titre, W / 2, 1540, "800 72px Inter, sans-serif", "#3a2a20", entre(t, 1)); } },
-    { d: 3, f: (t) => { fond("#fdf1f1", "#f1c3cd"); petales(t); if (!b.prefere) return; etiquette("Mon drama de l'année", 330, "#8a3a52", entre(t, 0));
+      texte("DRAMA DE L'ANNÉE", W / 2, 1360, "800 32px Inter, sans-serif", "#b8433a", entre(t, .8)); if (b.prefere) texte(b.prefere.titre, W / 2, 1450, "800 68px Inter, sans-serif", "#3a2a20", entre(t, 1)); } },
+    { d: 3, f: (t) => { fond("#fdf1f1", "#f1c3cd"); petales(t); if (!b.prefere) return; etiquette("Mon drama de l'année", Y_TITRE, "#8a3a52", entre(t, 0));
       const aw = 560, ah = 790, ang = Math.sin(t * 1.4) * .12, p = sortie(t / .8);
       ctx.save(); ctx.translate(W / 2, 420 + ah / 2); ctx.globalAlpha = p; ctx.transform(Math.cos(ang), Math.sin(ang) * .15, 0, 1, 0, 0); ctx.scale(.85 + .15 * p, .85 + .15 * p);
       ctx.shadowColor = "rgba(74,35,51,.35)"; ctx.shadowBlur = 50; ctx.shadowOffsetY = 30; ctx.fillStyle = "#efe2c4"; ctx.fillRect(-aw / 2 - 8, -ah / 2 - 8, aw + 16, ah + 16); ctx.shadowColor = "transparent";
@@ -136,9 +145,9 @@ export async function creerVideoRecap(b, surProgres = () => {}) {
         ctx.fillStyle = "#b8433a"; ctx.fillRect(-80, -80, 160, 160); ctx.strokeStyle = "#fff3e0"; ctx.lineWidth = 5; ctx.strokeRect(-68, -68, 136, 136);
         ctx.fillStyle = "#fff3e0"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "54px 'Press Start 2P', monospace"; ctx.fillText(fmtNote(Number(b.prefere.note)), 0, 6); ctx.restore(); } }
       if (b.prefere.chef_doeuvre) texte("Un chef-d'œuvre, rien de moins.", W / 2, 1480, "italic 500 46px Inter, sans-serif", "#4a2333", entre(t, 1.4)); } },
-    ...(b.top3 && b.top3.length >= 3 ? [{ d: 3, f: (t) => { fond("#fbeed6", "#e7b082"); feuillesOr(t * .7); etiquette("Mon top 3", 360, "#8a5a3b", entre(t, 0));
+    ...(b.top3 && b.top3.length >= 3 ? [{ d: 3, f: (t) => { fond("#fbeed6", "#e7b082"); feuillesOr(t * .7); etiquette("Mon top 3", Y_TITRE, "#8a5a3b", entre(t, 0));
       [[1, -330, 260, ["#e7ecf4", "#aab6c8"]], [0, 0, 380, ["#f3d98c", "#c9a24a"]], [2, 330, 190, ["#ecc49b", "#b97a4a"]]].forEach(([k, dx, hb, [c1, c2]], ordre) => {
-        const p = ressort((t - .2 - ordre * .25) / .9), x = W / 2 + dx, base = 1560, y0 = base - hb * lim(p);
+        const p = ressort((t - .2 - ordre * .25) / .9), x = W / 2 + dx, base = 1460, y0 = base - hb * lim(p);
         const g = ctx.createLinearGradient(0, y0, 0, base); g.addColorStop(0, c1); g.addColorStop(1, c2); ctx.fillStyle = g; ctx.fillRect(x - 150, y0, 300, base - y0);
         ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.fillRect(x - 150, y0, 300, 16); if (k === 0) { ctx.save(); ctx.shadowColor = "rgba(227,192,106,.7)"; ctx.shadowBlur = 50; ctx.fillStyle = "rgba(255,240,200,.15)"; ctx.fillRect(x - 150, y0, 300, base - y0); ctx.restore(); }
         ctx.fillStyle = "#5a3a26"; ctx.font = "80px 'Press Start 2P', monospace"; ctx.textAlign = "center"; ctx.globalAlpha = lim(p); ctx.fillText(String(k + 1), x, y0 + Math.min(hb, base - y0) / 2 + 40); ctx.globalAlpha = 1;
@@ -146,10 +155,10 @@ export async function creerVideoRecap(b, surProgres = () => {}) {
       }); } }] : []),
     ...(b.flops && b.flops.length ? [{ d: 2.6, f: (t) => { fond("#e6ecf4", "#b9c6d8");
       ctx.strokeStyle = "rgba(60,80,110,.45)"; ctx.lineWidth = 2.5; for (let k = 0; k < 70; k++) { const x = (k * 157) % (W + 200) - (t * 260) % 200, y = ((t * 1400 + k * 271) % (H + 200)) - 100; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 14, y + 70); ctx.stroke(); }
-      etiquette(b.flops.length > 1 ? `Mes ${b.flops.length} flops` : "Mon flop", 420, "#2b3a52", entre(t, 0));
+      etiquette(b.flops.length > 1 ? `Mes ${b.flops.length} flops` : "Mon flop", Y_TITRE, "#2b3a52", entre(t, 0));
       b.flops.forEach((d, k) => { const p = ressort((t - .2 - k * .2) / .9), n = b.flops.length, x = W / 2 + (k - (n - 1) / 2) * 310; ctx.save(); ctx.translate(x, 900 - (1 - p) * 300); ctx.rotate([-.14, .07, -.05][k] * lim(p)); ctx.globalAlpha = lim(p * 2); rouleau(d, 0, 0, 260, 1, .6); ctx.restore(); });
       texte("Pas pour moi cette fois… ☔", W / 2, 1360, "600 52px Inter, sans-serif", "#2b3a52", entre(t, 1)); } }] : []),
-    { d: 2.8, f: (t) => { fond("#fdf1f1", "#f1c3cd"); petales(t * .6); if (!p0) return; etiquette("Mon duo préféré", 480, "#b8433a", entre(t, 0));
+    { d: 2.8, f: (t) => { fond("#fdf1f1", "#f1c3cd"); petales(t * .6); if (!p0) return; etiquette("Mon duo préféré", Y_TITRE, "#b8433a", entre(t, 0));
       const aura = ctx.createRadialGradient(W / 2, 760, 20, W / 2, 760, 520); aura.addColorStop(0, `rgba(255,236,200,${(.7 + .2 * Math.sin(t * 3)).toFixed(2)})`); aura.addColorStop(1, "rgba(242,182,196,0)"); ctx.fillStyle = aura; ctx.fillRect(0, 300, W, 900);
       medaillon(W / 2 - 220, 760, 175, elle, "#f6d5dc", (t - .1) / .9); medaillon(W / 2 + 220, 760, 175, lui, "#cfe8e1", (t - .35) / .9);
       lettres(`${nomAffiche(p0.elle.nom)} & ${nomAffiche(p0.lui.nom)}`, 1100, 66, "800 TAILLEpx Inter, sans-serif", t, .6, false, "#4a2333");
@@ -162,9 +171,12 @@ export async function creerVideoRecap(b, surProgres = () => {}) {
     let reste = temps, k = 0;
     while (k < scenes.length - 1 && reste > scenes[k].d) { reste -= scenes[k].d; k++; }
     ctx.save(); scenes[k].f(reste); ctx.restore();
-    // fondu entre deux scènes
-    const fin = scenes[k].d - reste; if (fin < .25 && k < scenes.length - 1) { ctx.fillStyle = `rgba(255,255,255,${((.25 - fin) / .25 * .55).toFixed(2)})`; ctx.fillRect(0, 0, W, H); }
-    if (reste < .2 && k > 0) { ctx.fillStyle = `rgba(255,255,255,${((.2 - reste) / .2 * .55).toFixed(2)})`; ctx.fillRect(0, 0, W, H); }
+    // fondu enchaîné : les 0,4 dernières secondes, la scène suivante apparaît par-dessus
+    const fin = scenes[k].d - reste;
+    if (fin < .4 && k < scenes.length - 1) {
+      const principal = ctx; ctx = ctx2; ctx.save(); ctx.clearRect(0, 0, W, H); scenes[k + 1].f(0); ctx.restore(); ctx = principal;
+      ctx.save(); ctx.globalAlpha = sortie((.4 - fin) / .4); ctx.drawImage(c2, 0, 0); ctx.restore();
+    }
     const v = ctx.createRadialGradient(W / 2, H * .45, W * .55, W / 2, H * .45, H * .75); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.28)"); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
     signature(k === 0 || k === scenes.length - 1);
   };
