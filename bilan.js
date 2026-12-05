@@ -557,7 +557,14 @@ let installe = false;
 export function installerBilan() {
   if (installe) return; installe = true;
   document.addEventListener("click", (e) => {
-    if (e.target.closest("[data-bilan-debloquer]")) { document.getElementById("openNewBtn")?.click(); return; }
+    if (e.target.closest("[data-bilan-debloquer]")) {
+      // Ouvre l'ajout d'un drama avec une date de visionnage déjà dans l'année du récap, pour qu'il compte tout de suite.
+      document.getElementById("openNewBtn")?.click();
+      const annee = anneeDuBilan(), auj = new Date();
+      const date = auj.getFullYear() === annee ? auj.toISOString().slice(0, 10) : `${annee}-12-31`;
+      if (state.showForm && state.draft && !state.draft.date_visionnage) setState({ draft: { ...state.draft, date_visionnage: date } });
+      return;
+    }
     if (e.target.closest("[data-bilan-ouvrir]")) { chargerGsap(); vuInvitation(); setState({ bilan: { annee: anneeDuBilan(), i: 0 }, invitationBilan: null }); return; }
     const fermerInvit = e.target.closest("[data-bilan-invit-fermer]");
     if (fermerInvit && state.invitationBilan && (!fermerInvit.classList.contains("modal-overlay") || e.target === fermerInvit)) { vuInvitation(); setState({ invitationBilan: null }); return; }
