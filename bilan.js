@@ -122,7 +122,7 @@ function ecrans(b) {
   if (b.tousVisages.length) e.push({ type: "visages", fond: "papier", sur: "Tous les visages de ton année", visages: b.tousVisages.slice(0, 16), reste: Math.max(0, b.tousVisages.length - 16) });
   if (b.duos.length) e.push({ type: "duos", fond: "prunier", sur: "Les duos de ton année", duos: b.duos.slice(0, 5) });
   // Depuis le tout premier drama : un écran par personne, son nom en grand et les affiches de ses dramas qui surgissent.
-  const fondPersonne = { "scénariste": "ocre", "réalisation": "jade", actrice: "prunier", acteur: "jade" };
+  const fondPersonne = { "scénariste": "pop-plume", "réalisation": "pop-camera", actrice: "pop-actrice", acteur: "pop-acteur" };
   [...(b.toujours?.coulisses || []), ...(b.toujours?.visages || [])].forEach((x) => e.push({ type: "personne", fond: fondPersonne[x.metier] || "papier", sur: "Depuis ton tout premier drama", p: x }));
   if (b.ame) e.push({ type: "ame", fond: "jade", sur: "Ton âme sœur de dramas", ame: b.ame, titre: b.ame.pseudo, texte: `d'accord sur ${b.ame.n} dramas que vous avez notés toutes les deux.` });
   e.push({ type: "fin", fond: "nuit", sur: `${b.annee}, c'était ton année`, titre: "À l'année prochaine", texte: "Partage ton récap à tes amies, et allume d'autres lanternes en " + (b.annee + 1) + ".", fin: true });
@@ -355,16 +355,22 @@ export function renderBilan() {
       <p ${ent("rc-duo-titre")}>${esc(p0.titre)}${aNote(p0.note) ? ` · <b class="rc-pix">${esc(fmtNote(Number(p0.note)))}</b>` : ""}</p>
       ${autres.length ? `<div class="rv-duos-liste">${autres.map((x) => `<div ${ent("rv-couple")}><span class="rv-couple-visages">${medaillon(x.elle, "actrice", 28)}${medaillon(x.lui, "acteur", 28)}</span><span class="rv-couple-texte"><b>${esc(nomAffiche(x.elle.nom))} &amp; ${esc(nomAffiche(x.lui.nom))}</b><small>${esc(x.titre)}</small></span>${aNote(x.note) ? `<b class="rc-pix rv-couple-note">${esc(fmtNote(Number(x.note)))}</b>` : ""}</div>`).join("")}</div>` : ""}`;
   } else if (e.type === "personne") {
-    const x = e.p, acteur = x.metier === "acteur" || x.metier === "actrice", affiches = x.titres.slice(0, 6);
+    const x = e.p, acteur = x.metier === "acteur" || x.metier === "actrice", affiches = x.titres.slice(0, 6), n = affiches.length;
     const moy = x.moy !== null ? `${fmtNote(Math.round(x.moy * 10) / 10)}/10` : "";
+    const nom = nomAffiche(x.nom);
     const tete = acteur
-      ? `<div class="rv-perso-tete rc-scene rv-duo"><span class="rv-aura"></span><span class="rv-piece rv-spec">${medaillon(x, x.role, affiches.length > 3 ? 100 : 128)}</span></div>`
-      : `<div class="rv-perso-tete${affiches.length > 3 ? " compact" : ""}"><span class="rv-piece rv-sceau-metier" aria-hidden="true"><b>${x.metier === "scénariste" ? "작가" : "감독"}</b><small>${x.metier === "scénariste" ? "PLUME" : "CAMÉRA"}</small></span></div>`;
-    milieu = `<p ${ent("rc-etiquette centre")}>${esc(x.etiquette)}</p>${tete}
-      <h2 class="bilan-titre rv-cin rv-perso-nom">${lettres(nomAffiche(x.nom))}</h2>
-      <p ${ent("rv-perso-sous")}>${esc(x.metier)} · ${x.n} dramas vus${moy ? ` · <b class="rc-pix">${moy}</b>` : ""}</p>
-      <div class="rv-mur n${affiches.length}">${affiches.map((d, k) => `<span class="rv-pop" style="--i:${k};--r:${[-7, 5, -3, 6, -5, 3][k]}deg">${rouleau(d)}<small>${esc(d.titre)}</small></span>`).join("")}</div>
-      ${x.titres.length > affiches.length ? `<p class="rc-reste">et ${x.titres.length - affiches.length} autre${x.titres.length - affiches.length > 1 ? "s" : ""}</p>` : ""}`;
+      ? `<span class="pp-photo">${x.photo ? `<img src="${esc(x.photo)}" alt="" onerror="this.remove()">` : ""}<i>${esc(nom.charAt(0))}</i></span>`
+      : `<span class="pp-sceau" aria-hidden="true"><b>${x.metier === "scénariste" ? "작가" : "감독"}</b><small>${x.metier === "scénariste" ? "PLUME" : "CAMÉRA"}</small></span>`;
+    const pas = n <= 3 ? 13 : n === 4 ? 10 : 7.5;
+    milieu = `<div class="pp">
+      <p class="pp-pilule">${esc(x.etiquette)}</p>
+      <div class="pp-tete${n > 3 ? " compact" : ""}"><span class="pp-rayons" aria-hidden="true"></span><span class="pp-onde" aria-hidden="true"></span><span class="pp-onde b" aria-hidden="true"></span>${tete}
+        <span class="pp-sticker"><b class="rc-pix">${x.n}</b><small>dramas</small></span></div>
+      <h2 class="pp-nom${nom.length > 14 ? " long" : ""}"><span class="pp-echo" aria-hidden="true">${esc(nom)}</span><span class="pp-echo e2" aria-hidden="true">${esc(nom)}</span><span class="pp-plein">${esc(nom)}</span></h2>
+      <p class="pp-sous">${esc(x.metier)}${moy ? ` · ma moyenne <b class="rc-pix">${moy}</b>` : ""}</p>
+      <div class="pp-eventail n${n}">${affiches.map((d, k) => `<span class="pp-carte" style="--a:${((k - (n - 1) / 2) * pas).toFixed(1)}deg;--i:${k}"><span class="pp-carte-in">${rouleau(d)}<small class="pp-titre">${esc(d.titre)}</small><span class="pp-reflet"></span></span></span>`).join("")}</div>
+      ${x.titres.length > n ? `<p class="rc-reste">et ${x.titres.length - n} autre${x.titres.length - n > 1 ? "s" : ""}</p>` : ""}
+    </div>`;
   } else if (e.type === "ame") {
     milieu = `<div class="rv-orbite-scene"><span class="rv-anneau grand"></span><span class="rv-anneau"></span>
         <div class="rv-orbite"><span class="rv-orbiteur a">${lanterne3d(34, 6)}</span><span class="rv-orbiteur b">${lanterne3d(34, 7)}</span></div>

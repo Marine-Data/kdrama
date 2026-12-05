@@ -118,6 +118,73 @@ export async function creerVideoRecap(b, surProgres = () => {}) {
   // Mise en page commune : titre de scène à la même hauteur, tout le contenu important dans la zone sûre
   // d'une story Instagram (ni sous le nom en haut, ni sous la barre de réponse en bas).
   const Y_TITRE = 360;
+  // ---------- scène « une personne » : typo cinétique, impact, rayons, éventail d'affiches en 3D ----------
+  const pilule = (txt, x, y, police, fondC, texteC, a = 1, dx = 0) => { if (a <= 0) return; ctx.save(); ctx.globalAlpha = lim(a); ctx.font = police; if (ctx.letterSpacing !== undefined) ctx.letterSpacing = "5px"; const w = ctx.measureText(txt).width + 64, h = 66;
+    ctx.translate(x + dx, y); ctx.fillStyle = fondC; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-w / 2, -h / 2, w, h, 33) : ctx.rect(-w / 2, -h / 2, w, h); ctx.fill();
+    ctx.fillStyle = texteC; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(txt, 3, 3); if (ctx.letterSpacing !== undefined) ctx.letterSpacing = "0px"; ctx.restore(); };
+  const PALETTES = { "scénariste": { a: "#fff2dc", b: "#f2b36d", vif: "#e4572e", encre: "#2a1a10", sticker: "#1f2a44" },
+    "réalisation": { a: "#e6fbf4", b: "#7fcdb8", vif: "#127a63", encre: "#0f2f27", sticker: "#e4572e" },
+    actrice: { a: "#fff0f4", b: "#f39ab3", vif: "#d6336c", encre: "#3a1022", sticker: "#1f2a44" },
+    acteur: { a: "#e9f3ff", b: "#86b4ec", vif: "#2d5fd3", encre: "#0f1d3d", sticker: "#e4572e" } };
+  const personneScene = (x) => {
+    const af = x.titres.slice(0, 6), n = af.length, acteur = x.metier === "acteur" || x.metier === "actrice", P = PALETTES[x.metier] || PALETTES.acteur;
+    const photo = acteur ? imgsTj[visTj.indexOf(x)] : null, nom = nomAffiche(x.nom), mots = nom.split(" ");
+    const T_IMPACT = .32, w = n <= 2 ? 320 : n <= 3 ? 290 : n <= 4 ? 240 : 205, R = (w * .78) / Math.sin(.17), base = 1010;
+    return { d: 3, tacs: [.08, T_IMPACT, ...af.map((_, k) => 1 + k * .1)], f: (t) => {
+      // secousse à l'impact
+      const sec = Math.max(0, 1 - (t - T_IMPACT) / .35) * (t > T_IMPACT ? 1 : 0); ctx.save(); ctx.translate(Math.sin(t * 90) * 14 * sec, Math.cos(t * 77) * 10 * sec);
+      fond(P.a, P.b);
+      // halos qui dérivent
+      [[.25, .3, 420, P.vif], [.8, .62, 520, "#ffffff"], [.3, .85, 380, P.b]].forEach(([fx, fy, r, c], k) => { const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, c + "55"); g.addColorStop(1, c + "00"); ctx.save(); ctx.translate(W * fx + Math.sin(t * .8 + k) * 60, H * fy + Math.cos(t * .6 + k) * 50); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.restore(); });
+      // rayons qui tournent derrière la tête
+      const pr = sortie((t - .15) / .5); if (pr > 0) { ctx.save(); ctx.translate(W / 2, 560); ctx.rotate(t * .35); ctx.globalAlpha = .22 * pr; ctx.fillStyle = "#ffffff";
+        for (let k = 0; k < 18; k++) { ctx.rotate(Math.PI * 2 / 18); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-70 * pr, 900); ctx.lineTo(70 * pr, 900); ctx.fill(); } ctx.restore(); }
+      // trame de points
+      ctx.save(); ctx.globalAlpha = .12; ctx.fillStyle = P.encre; for (let yy = 0; yy < 360; yy += 22) for (let xx = (yy / 22) % 2 ? 11 : 0; xx < W; xx += 22) { const r = 2.6 * (1 - yy / 360); if (r > .3) { ctx.beginPath(); ctx.arc(xx, H - 360 + yy * 0 + (360 - yy), r, 0, 7); ctx.fill(); } } ctx.restore();
+      // volet diagonal d'entrée
+      if (t < .45) { const p = sortie(t / .45); ctx.save(); ctx.fillStyle = P.vif; ctx.beginPath(); const xo = -W * .4 + p * W * 2.2; ctx.moveTo(xo, 0); ctx.lineTo(xo + 500, 0); ctx.lineTo(xo + 500 - 700, H); ctx.lineTo(xo - 700, H); ctx.fill(); ctx.restore(); }
+      // onde de choc
+      for (const dt of [0, .12]) { const q = (t - T_IMPACT - dt) / .7; if (q > 0 && q < 1) { ctx.save(); ctx.strokeStyle = dt ? P.vif : "#ffffff"; ctx.globalAlpha = (1 - q) * .9; ctx.lineWidth = 18 * (1 - q) + 2; ctx.beginPath(); ctx.arc(W / 2, 560, 170 + sortie(q) * 330, 0, 7); ctx.stroke(); ctx.restore(); } }
+      // tête : photo ou sceau, qui frappe
+      const pt = (t - .05) / (T_IMPACT - .05);
+      if (pt > 0) { ctx.save(); ctx.translate(W / 2, 560); const sc = pt < 1 ? 2.4 - 1.4 * sortie(pt) : 1 + .06 * Math.sin((t - T_IMPACT) * 14) * Math.max(0, 1 - (t - T_IMPACT) * 2); ctx.scale(sc, sc); ctx.globalAlpha = lim(pt * 2);
+        if (acteur) { ctx.shadowColor = "rgba(0,0,0,.3)"; ctx.shadowBlur = 50; ctx.shadowOffsetY = 26; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(0, 0, 168, 0, 7); ctx.fill(); ctx.shadowColor = "transparent";
+          ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 156, 0, 7); ctx.clip(); ctx.fillStyle = x.role === "acteur" ? "#cfe0f7" : "#f8d3de"; ctx.fillRect(-160, -160, 320, 320);
+          if (photo) { const s2 = Math.max(312 / photo.width, 312 / photo.height); ctx.drawImage(photo, -photo.width * s2 / 2, -156 * 1.12, photo.width * s2, photo.height * s2); }
+          else { ctx.fillStyle = P.vif; ctx.font = "800 150px Inter, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(nom.charAt(0), 0, 10); }
+          ctx.restore(); ctx.strokeStyle = P.vif; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(0, 0, 162, 0, 7); ctx.stroke(); }
+        else { ctx.rotate(-.1); ctx.shadowColor = "rgba(0,0,0,.3)"; ctx.shadowBlur = 50; ctx.shadowOffsetY = 26; ctx.fillStyle = P.vif; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-150, -150, 300, 300, 26) : ctx.rect(-150, -150, 300, 300); ctx.fill(); ctx.shadowColor = "transparent";
+          ctx.strokeStyle = "#fff"; ctx.lineWidth = 8; ctx.strokeRect(-126, -126, 252, 252); ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "800 104px 'Noto Sans KR', sans-serif"; ctx.fillText(x.metier === "scénariste" ? "작가" : "감독", 0, -12);
+          ctx.font = "24px 'Press Start 2P', monospace"; ctx.fillText(x.metier === "scénariste" ? "PLUME" : "CAMÉRA", 0, 84); }
+        ctx.restore(); }
+      // pastille du nombre de dramas, qui compte
+      const pc = (t - .55) / .5; if (pc > 0) { ctx.save(); ctx.translate(W / 2 + 190, 420); ctx.rotate(.18 - (1 - ressort(pc)) * .6); const sc = ressort(pc); ctx.scale(sc, sc);
+        ctx.fillStyle = P.sticker; ctx.beginPath(); for (let k = 0; k < 24; k++) { const a2 = k / 24 * Math.PI * 2, rr = k % 2 ? 78 : 92; ctx.lineTo(Math.cos(a2) * rr, Math.sin(a2) * rr); } ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "56px 'Press Start 2P', monospace"; ctx.fillText(String(Math.max(1, Math.round(x.n * sortie(pc)))), 0, -6); ctx.font = "800 20px Inter, sans-serif"; ctx.fillText("DRAMAS", 0, 44); ctx.restore(); }
+      // étiquettes en pilules
+      pilule("DEPUIS MON 1ER DRAMA", W / 2, Y_TITRE - 70, "800 28px Inter, sans-serif", P.encre, "#fff", entre(t, .05, .4), (1 - entre(t, .05, .5)) * -300);
+      pilule(x.etiquette.toUpperCase(), W / 2, Y_TITRE + 6, "800 30px Inter, sans-serif", "#fff", P.vif, entre(t, .15, .4), (1 - entre(t, .15, .5)) * 300);
+      // nom : mots qui montent derrière une ligne, avec deux échos en contour
+      const taille = nom.length > 16 ? 92 : nom.length > 11 ? 112 : nom.length > 6 ? 140 : 200; ctx.save(); ctx.font = `900 ${taille}px Inter, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+      const yNom = 870, pn = sortie((t - .4) / .55);
+      ctx.save(); ctx.beginPath(); ctx.rect(0, yNom - taille * 1.05, W, taille * 1.35); ctx.clip();
+      [[2, .18], [1, .35]].forEach(([k, al]) => { ctx.globalAlpha = al * pn; ctx.strokeStyle = P.vif; ctx.lineWidth = 3; ctx.strokeText(nom, W / 2, yNom + k * 16 + (1 - pn) * taille * 1.3); });
+      ctx.globalAlpha = 1; ctx.fillStyle = P.encre; ctx.fillText(nom, W / 2, yNom + (1 - pn) * taille * 1.3); ctx.restore();
+      // soulignement qui file
+      const pl = sortie((t - .7) / .4); if (pl > 0) { const lw = Math.min(ctx.measureText(nom).width, W - 160) * pl; ctx.fillStyle = P.vif; ctx.fillRect(W / 2 - lw / 2, yNom + 26, lw, 10); }
+      ctx.restore();
+      texte(`${x.metier}${x.moy !== null ? `  ·  ma moyenne ${fmtNote(Math.round(x.moy * 10) / 10)}/10` : ""}`, W / 2, yNom + 90, "700 36px Inter, sans-serif", P.encre, entre(t, .8));
+      // éventail d'affiches qui se retournent en 3D
+      af.map((d, k) => ({ d, k, a: (k - (n - 1) / 2) * .17 })).sort((p, q) => Math.abs(q.a) - Math.abs(p.a)).forEach(({ d, k, a }) => {
+        const p = (t - 1 - k * .1) / .55; if (p <= 0) return; const e = ressort(p), flot = Math.sin(t * 2.2 + k) * 8;
+        const cx = W / 2 + Math.sin(a) * R, cy = base + w * .7 + (1 - Math.cos(a)) * R + (1 - sortie(p)) * 260 + flot;
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(a * e); ctx.transform(Math.max(.02, Math.abs(Math.cos((1 - lim(p * 1.4)) * Math.PI / 2))), 0, (1 - lim(p)) * .4, 1, 0, 0);
+        rouleau(d, 0, 0, w, lim(p * 3));
+        const h = w * 1.4, gx = -w + ((t * .6 + k * .17) % 1.4) * w * 2.2; ctx.save(); ctx.beginPath(); ctx.rect(-w / 2, -h / 2, w, h); ctx.clip(); const g = ctx.createLinearGradient(gx, -h / 2, gx + w * .6, h / 2); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(.5, "rgba(255,255,255,.4)"); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ctx.fillRect(-w / 2, -h / 2, w, h); ctx.restore();
+        ctx.restore(); });
+      ctx.restore();
+    } };
+  };
   const scenes = [
     { d: 2.8, f: (t) => { fond("#121c38", "#2b3f6e"); etoiles(t); lune(820, 420, 60, t); envol(t, 9, 3);
       etiquette("Mon année", 560, "#c9d3e6", entre(t, .1)); lettres(String(b.annee), 760, 130, "TAILLEpx 'Press Start 2P', monospace", t, .3, true);
@@ -167,23 +234,7 @@ export async function creerVideoRecap(b, surProgres = () => {}) {
       lettres(`${nomAffiche(p0.elle.nom)} & ${nomAffiche(p0.lui.nom)}`, 1100, 66, "800 TAILLEpx Inter, sans-serif", t, .6, false, "#4a2333");
       texte(`${p0.titre}${p0.note ? ` · ${fmtNote(Number(p0.note))}` : ""}`, W / 2, 1180, "500 46px Inter, sans-serif", "#6b4a5a", entre(t, 1.3)); } },
     // Depuis le tout premier drama : une scène par personne, son nom et ses affiches qui surgissent.
-    ...persTj.map((x) => { const af = x.titres.slice(0, 6), acteur = x.metier === "acteur" || x.metier === "actrice";
-      const couleurs = { "scénariste": ["#fbeed6", "#e7b082", "#8a5a3b"], "réalisation": ["#e3f2ee", "#a9d3c8", "#1f4a41"], actrice: ["#fdf1f1", "#f1c3cd", "#8a3a52"], acteur: ["#e3f2ee", "#a9d3c8", "#1f4a41"] }[x.metier] || ["#f6efe0", "#e4d6ba", "#5a4632"];
-      return { d: 2.6, tacs: [.25, ...af.map((_, k) => .75 + k * .12)], f: (t) => {
-        fond(couleurs[0], couleurs[1]); if (x.metier === "actrice") petales(t * .6); else feuillesOr(t * .5);
-        etiquette("Depuis mon 1er drama", Y_TITRE, couleurs[2], entre(t, 0)); texte(x.etiquette.toUpperCase(), W / 2, Y_TITRE + 56, "700 30px Inter, sans-serif", "#b8433a", entre(t, .1));
-        if (acteur) { const aura = ctx.createRadialGradient(W / 2, 600, 20, W / 2, 600, 330); aura.addColorStop(0, "rgba(255,240,210,.85)"); aura.addColorStop(1, "rgba(255,240,210,0)"); ctx.fillStyle = aura; ctx.fillRect(0, 280, W, 640);
-          medaillon(W / 2, 580, 130, imgsTj[visTj.indexOf(x)], x.role === "acteur" ? "#cfe8e1" : "#f6d5dc", (t - .05) / .7); }
-        else { const p = (t - .1) / .5; if (p > 0) { ctx.save(); ctx.translate(W / 2, 600); ctx.rotate(-.1); const sc = 1 + (1 - ressort(p)) * 1.2; ctx.scale(sc, sc); ctx.globalAlpha = lim(p * 3);
-          ctx.shadowColor = "rgba(120,40,30,.35)"; ctx.shadowBlur = 40; ctx.shadowOffsetY = 20; ctx.fillStyle = "#b8433a"; ctx.fillRect(-130, -130, 260, 260); ctx.shadowColor = "transparent"; ctx.strokeStyle = "#fff3e0"; ctx.lineWidth = 7; ctx.strokeRect(-112, -112, 224, 224);
-          ctx.fillStyle = "#fff3e0"; ctx.textAlign = "center"; ctx.font = "800 96px 'Noto Sans KR', sans-serif"; ctx.fillText(x.metier === "scénariste" ? "작가" : "감독", 0, 34); ctx.restore(); } }
-        const nom = nomAffiche(x.nom); lettres(nom, 860, nom.length > 16 ? 76 : 96, "800 TAILLEpx Inter, sans-serif", t, .3, false, "#2a1d16");
-        texte(`${x.metier} · ${x.n} dramas vus${x.moy !== null ? ` · ${fmtNote(Math.round(x.moy * 10) / 10)}/10` : ""}`, W / 2, 925, "600 38px Inter, sans-serif", couleurs[2], entre(t, .6));
-        const par = af.length <= 3 ? af.length : Math.ceil(af.length / 2), w = af.length <= 3 ? 270 : 160;
-        af.forEach((d, k) => { const p = (t - .7 - k * .12) / .6; if (p <= 0) return; const ligne = Math.floor(k / par), col = k % par, n = Math.min(par, af.length - ligne * par);
-          const cx = W / 2 + (col - (n - 1) / 2) * (w + 34), cy = 965 + w * .7 + 20 + ligne * (w * 1.4 + 50);
-          ctx.save(); ctx.translate(cx, cy); ctx.rotate((1 - sortie(p)) * (k % 2 ? .5 : -.5) + [-.12, .09, -.05, .1, -.08, .05][k]); const sc = .2 + .8 * ressort(p); ctx.scale(sc, sc); rouleau(d, 0, 0, w, lim(p * 3)); ctx.restore(); });
-      } }; }),
+    ...persTj.map((x) => personneScene(x)),
     { d: 1.7, tacs: [.7], f: (t) => { fond("#121c38", "#2b3f6e"); etoiles(t + 9); lune(820, 420, 60, t + 3); envol(t + 4, 16, 9);
       lettres("À l'année prochaine", 900, 86, "800 TAILLEpx Inter, sans-serif", t, .05, true); texte(`${b.nb} dramas · ${b.episodes} épisodes`, W / 2, 1010, "600 50px Inter, sans-serif", "#dfe5f1", entre(t, .4)); cachet(W / 2, 1300, (t - .6) / .5); } },
   ];
