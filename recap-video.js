@@ -195,7 +195,8 @@ export async function partagerVideoRecap(b) {
   if (!videoPossible()) { showToast("Ton navigateur ne sait pas créer de vidéo — partage plutôt l'image."); return; }
   const fond = document.createElement("div");
   fond.className = "rv-video-attente";
-  fond.innerHTML = `<div><p>🎬 Création de ta vidéo…</p><span><i></i></span><small>Quelques secondes, garde l'appli ouverte.</small></div>`;
+  fond.style.cssText = "position:fixed;inset:0;z-index:900;display:flex;align-items:center;justify-content:center;background:rgba(10,16,34,.78);padding:16px;box-sizing:border-box";
+  fond.innerHTML = `<div style="width:min(300px,100%);padding:22px;border-radius:16px;text-align:center;color:#f6ecd3;background:radial-gradient(120% 80% at 50% 0%,#2b3f6e,#121c38)"><p style="margin:0 0 14px;font-weight:700">🎬 Création de ta vidéo…</p><span style="display:block;height:8px;border-radius:4px;background:rgba(246,236,211,.15);overflow:hidden"><i style="display:block;width:0;height:100%;background:linear-gradient(90deg,#d9b866,#f0a840)"></i></span><small style="display:block;margin-top:10px;font-size:12px;color:#c9d3e6">Quelques secondes, garde l'appli ouverte.</small></div>`;
   document.body.appendChild(fond);
   let url = null;
   const fermer = () => { fond.remove(); if (url) setTimeout(() => URL.revokeObjectURL(url), 1000); };
@@ -205,13 +206,13 @@ export async function partagerVideoRecap(b) {
     url = URL.createObjectURL(blob);
     const peutPartager = !!(navigator.canShare && navigator.canShare({ files: [f] }));
     // Le partage doit partir d'un toucher : après l'encodage, on propose donc un bouton.
-    fond.innerHTML = `<div><p>Ta vidéo est prête ✨</p><video src="${url}" autoplay loop muted playsinline></video>
-      <div class="rv-video-actions">
+    fond.innerHTML = `<div style="width:min(320px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:20px;border-radius:16px;text-align:center;color:#f6ecd3;background:radial-gradient(120% 80% at 50% 0%,#2b3f6e,#121c38)"><p style="margin:0 0 12px;font-weight:700">Ta vidéo est prête ✨</p><video src="${url}" autoplay loop muted playsinline style="display:block;width:132px;height:235px;max-width:46%;object-fit:cover;margin:0 auto 12px;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.4)"></video>
+      <div class="rv-video-actions" style="display:flex;flex-direction:column;gap:10px;margin-top:6px">
         ${peutPartager ? `<button class="primary-btn" data-v-partager="1">📤 Partager (Instagram, WhatsApp…)</button>` : ""}
         <button class="${peutPartager ? "ghost-btn" : "primary-btn"}" data-v-enregistrer="1">📥 Enregistrer la vidéo</button>
         <button class="text-btn" data-v-fermer="1" style="color:#c9d3e6">Fermer</button>
       </div>
-      <small>Sur Instagram : ouvre ta story puis choisis la vidéo dans ta galerie si elle n'apparaît pas directement.</small></div>`;
+      <small style="display:block;margin-top:10px;font-size:12px;color:#c9d3e6">Sur Instagram : ouvre ta story puis choisis la vidéo dans ta galerie si elle n'apparaît pas directement.</small></div>`;
     fond.addEventListener("click", async (e) => {
       if (e.target.closest("[data-v-fermer]") || e.target === fond) { fermer(); return; }
       if (e.target.closest("[data-v-enregistrer]")) {
