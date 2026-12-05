@@ -2452,3 +2452,12 @@ html.mode-soir .impression-spoiler-coche { background: rgba(227,168,87,.12); col
 .rc-deja .pp-plein { background-size: 100% 6px; }
 @media (prefers-reduced-motion: reduce) { .pp *, .pp-rayons, [class*="rc-pop-"]::after { animation: none !important; } .pp-plein { background-size: 100% 6px; } }
 .pp-eventail.n5 .pp-carte, .pp-eventail.n6 .pp-carte { width: 84px; margin-left: -42px; transform-origin: 50% 420%; }
+
+/* Récap de l'année en tête de l'accueil (Ma liste), pendant décembre et janvier */
+.accueil-recap { padding: 14px 16px 0; }
+.accueil-recap:empty { display: none; }
+.accueil-recap .bilan-banniere { margin: 0; padding: 16px; box-shadow: 4px 4px 0 #e07a96; position: relative; overflow: hidden; }
+.accueil-recap .bilan-banniere::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -50%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.18), transparent); transform: skewX(-18deg); animation: accueil-reflet 4s ease-in-out infinite 1s; pointer-events: none; }
+.accueil-recap .bilan-banniere b { font-size: 16.5px; }
+@keyframes accueil-reflet { 0%, 60% { left: -50%; } 100% { left: 130%; } }
+@media (prefers-reduced-motion: reduce) { .accueil-recap .bilan-banniere::after { animation: none; } }

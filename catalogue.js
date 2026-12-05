@@ -994,6 +994,7 @@ export function renderListView() {
   let html = `${!connecte ? `<div class="kt-controls" style="padding:14px 16px 0;">
     <div class="tr-insight" style="margin:0; flex:1;">📖 Tu consultes le catalogue commun en lecture seule (notes = moyenne de la communauté). <button class="text-btn" id="goToAuthFromListBtn" style="display:inline; color:var(--seal); font-weight:700; padding:0;">Connecte-toi</button> pour avoir ta propre liste et tes propres notes.</div>
   </div>` : ""}
+  ${connecte ? `<div class="accueil-recap">${banniereBilanHtml({ accueil: true })}</div>` : ""}
   ${connecte ? cetteSemaineHtml() : ""}
   ${connecte ? enCoursHtml() : ""}
   <div class="kt-controls">
