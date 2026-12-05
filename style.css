@@ -2517,3 +2517,18 @@ html.mode-soir .impression-spoiler-coche { background: rgba(227,168,87,.12); col
 .al-go:disabled { cursor: default; color: #8f9cc0; background: rgba(255,255,255,.1); box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .al-lanterne, .al-lanterne.allumee, .al-palier.ok, .al-ressentis { animation: none !important; } }
 .al-sheet { display: block !important; } .al-sheet > * { flex-shrink: 0; }
+
+/* Récap : choisir son drama de l'année parmi les ex aequo */
+.rc-exaequo { position: relative; z-index: 4; margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 1px rgba(201,86,111,.3); text-align: center; }
+.rc-exaequo p { margin: 0 0 8px; font-size: 11.5px; font-weight: 700; color: #8a3a52; }
+.rc-exaequo-choix { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.rc-exaequo-choix button { width: 44px; aspect-ratio: 2 / 3; padding: 0; border: 0; border-radius: 6px; overflow: hidden; cursor: pointer; opacity: .55; box-shadow: 0 4px 10px rgba(0,0,0,.18); transition: transform .2s, opacity .2s; }
+.rc-exaequo-choix button img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rc-exaequo-choix button span { display: grid; place-items: center; height: 100%; font-size: 8px; padding: 3px; background: #f6d3da; }
+.rc-exaequo-choix button.actif { opacity: 1; transform: translateY(-3px) scale(1.08); box-shadow: 0 0 0 2.5px #c9566f, 0 8px 16px rgba(0,0,0,.25); }
+/* Récap : les affiches des dramas sous les visages de l'année */
+.rc-visage-affiches { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 6px; margin-top: 12px; max-width: 320px; }
+.rc-visage-affiches .rv-pop { width: 68px; }
+.rc-duo-annee.deux .rc-visage-affiches { max-width: 160px; }
+.rc-duo-annee.deux .rc-visage-affiches .rv-pop { width: 62px; }
+.rc-visage-affiches .rv-pop small { font-size: 9px; }
