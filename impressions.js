@@ -31,7 +31,7 @@ export function brouillon(aVoirId) { return lireBrouillons()[aVoirId] || null; }
 function garderBrouillon(c) {
   if (!c || c.editId) return;
   const b = lireBrouillons();
-  if ((c.texte || "").trim()) b[c.aVoirId] = { episode: c.episode ?? null, texte: c.texte, audience: c.audience || "tous" };
+  if ((c.texte || "").trim()) b[c.aVoirId] = { episode: c.episode ?? null, texte: c.texte, audience: c.audience || "tous", spoiler: !!c.spoiler };
   else delete b[c.aVoirId];
   ecrireBrouillons(b);
 }
@@ -61,8 +61,10 @@ export const mesImpressionsParTitre = (titre) => (state.impressions || [])
 // ---------- anti-spoiler ----------
 // Floutée si je n'ai pas vu ce drama, qu'il est dans ma liste à voir, et que je n'en suis pas encore à cet épisode.
 export function estSpoiler(i) {
-  if (i.user_id === currentUserId() || !i.episode) return false;
+  if (i.user_id === currentUserId()) return false;
   if ((state.spoilersReveles || []).includes(i.id)) return false;
+  if (i.spoiler) return true;
+  if (!i.episode) return false;
   const titre = norm(i.a_voir?.titre);
   if ((state.mesEntries || []).some((e) => norm(e.titre) === titre)) return false;
   const moi = (state.aVoir || []).find((a) => a.id === i.a_voir_id || norm(a.titre) === titre);
@@ -79,7 +81,7 @@ function texteHtml(i) {
   if (estSpoiler(i)) {
     return `<button class="impression-spoiler" data-reveler-spoiler="${esc(i.id)}">
       <span class="impression-floue">${esc(i.contenu)}</span>
-      <span class="impression-alerte">⚠️ Spoiler ép. ${esc(i.episode)} — toucher pour lire</span>
+      <span class="impression-alerte">⚠️ Spoiler${i.episode ? ` ép. ${esc(i.episode)}` : ""}${i.spoiler ? " signalé par son autrice" : ""} — toucher pour lire</span>
     </button>`;
   }
   return `<p class="impression-texte">${esc(i.contenu)}</p>`;
@@ -102,6 +104,7 @@ export function impressionCardHtml(i) {
     <div class="card-actions" style="margin-top:8px;">
       <button class="text-btn" data-toggle-like-impression="${esc(i.id)}" data-owner-id="${esc(i.user_id)}" data-titre="${esc(d.titre || "un drama")}" style="${liked ? "color:var(--seal); font-weight:600;" : ""}">${liked ? "♥" : "♡"} ${likeCount(i.id) || ""}</button>
       <button class="text-btn" data-open-comments-impression="${esc(i.id)}" data-owner-id="${esc(i.user_id)}" data-titre="${esc(d.titre || "un drama")}">💬 ${commentCount(i.id) || ""}</button>
+      ${i.spoiler && i.user_id === currentUserId() ? `<span class="impression-marque-spoiler" title="Flouté pour les autres">⚠️ spoiler</span>` : ""}
       ${i.user_id === currentUserId() && !String(i.id).startsWith("attente-") ? selectAudienceHtml("data-audience-impression", i.id, audienceDe(i), "Qui peut lire ce mot ?") : boutonModeration("impression", i.id, i.user_id, i.contenu)}
     </div>
   </article>`;
@@ -136,7 +139,7 @@ export function journalHtml(a) {
     ${ouvert ? `<div class="journal-audience">Tout ce journal : ${selectAudienceHtml("data-audience-journal", a.id, audienceCommune(liste), "Qui peut lire tout ce journal ?")}</div>
     <ul class="journal">${liste.map((i) => `<li>
       <span class="journal-ep">${i.episode ? `Ép. ${esc(i.episode)}` : "—"}</span>
-      <span class="journal-texte">${esc(i.contenu)} <span class="journal-audience-ico" title="${esc(infoAudience(audienceDe(i)).long)}">${infoAudience(audienceDe(i)).ico}</span></span>
+      <span class="journal-texte">${esc(i.contenu)} <span class="journal-audience-ico" title="${esc(infoAudience(audienceDe(i)).long)}">${infoAudience(audienceDe(i)).ico}</span>${i.spoiler ? ` <span class="journal-audience-ico" title="Marqué spoiler">⚠️</span>` : ""}</span>
       <button class="text-btn" data-modifier-impression="${esc(i.id)}" aria-label="Modifier">✏️</button>
     </li>`).join("")}</ul>` : ""}`;
 }
@@ -168,6 +171,7 @@ export function renderImpressionComposer() {
         ${AUDIENCES.map((a) => `<button type="button" role="radio" aria-checked="${(c.audience || "tous") === a.v}" class="${(c.audience || "tous") === a.v ? "actif" : ""}" data-composer-audience="${a.v}" title="${esc(a.long)}">${a.ico} ${a.court}</button>`).join("")}
       </div>
       <p class="impression-audience-aide">${esc(infoAudience(c.audience || "tous").long)} · modifiable à tout moment</p>
+      <label class="impression-spoiler-coche"><input type="checkbox" id="impression-spoiler" ${c.spoiler ? "checked" : ""}> <span>⚠️ <b>Spoiler</b> : flouter ce mot pour les autres, elles toucheront pour le lire</span></label>
       <button class="primary-btn" id="impressionPublier" style="width:100%;">${c.editId ? "Enregistrer" : c.echec ? "Réessayer" : "Publier"}</button>
       ${c.editId ? `<button class="text-btn danger" id="impressionSupprimer" style="align-self:center;">🗑 Supprimer ce mot</button>` : ""}
     </div>
@@ -200,11 +204,11 @@ export function ouvrirComposer(aVoirId, { episode, editId } = {}) {
   let c;
   const existant = editId ? (state.impressions || []).find((i) => i.id === editId && i.user_id === currentUserId()) : null;
   if (existant) {
-    c = { aVoirId: a.id, titre: a.titre, editId: existant.id, episode: existant.episode, texte: existant.contenu, audience: audienceDe(existant) };
+    c = { aVoirId: a.id, titre: a.titre, editId: existant.id, episode: existant.episode, texte: existant.contenu, audience: audienceDe(existant), spoiler: !!existant.spoiler };
   } else {
     const b = brouillon(a.id);
     const ep = episode ?? (b ? b.episode : a.episode_en_cours ?? null);
-    c = { aVoirId: a.id, titre: a.titre, episode: ep, texte: b ? b.texte : "", audience: b ? (b.audience || (b.prive ? "moi" : "tous")) : "tous" };
+    c = { aVoirId: a.id, titre: a.titre, episode: ep, texte: b ? b.texte : "", audience: b ? (b.audience || (b.prive ? "moi" : "tous")) : "tous", spoiler: b ? !!b.spoiler : false };
   }
   setState({ bulleImpression: null, impressionComposer: c });
   setTimeout(() => document.getElementById("impression-texte")?.focus(), 50);
@@ -232,7 +236,7 @@ async function publier() {
   if (bouton) { bouton.disabled = true; bouton.textContent = "Envoi…"; }
   try {
     const audience = c.audience || "tous";
-    const champs = { episode, contenu: texte.slice(0, MAX), audience, prive: audience === "moi" };
+    const champs = { episode, contenu: texte.slice(0, MAX), audience, prive: audience === "moi", spoiler: !!c.spoiler };
     const requete = c.editId
       ? sb.from("impressions").update(champs).eq("id", c.editId).eq("user_id", currentUserId())
       : sb.from("impressions").insert([{ user_id: currentUserId(), a_voir_id: c.aVoirId, ...champs }]);
@@ -248,7 +252,7 @@ async function publier() {
     console.error(e);
     // Pas de réseau (métro, train…) : le mot est gardé et publié tout seul au retour de la connexion.
     if (!c.editId && estErreurReseau(e)) {
-      const ligne = { user_id: currentUserId(), a_voir_id: c.aVoirId, episode, contenu: texte.slice(0, MAX), audience: c.audience || "tous", prive: c.audience === "moi" };
+      const ligne = { user_id: currentUserId(), a_voir_id: c.aVoirId, episode, contenu: texte.slice(0, MAX), audience: c.audience || "tous", prive: c.audience === "moi", spoiler: !!c.spoiler };
       mettreEnAttente({ type: "impression", ligne });
       const a = (state.aVoir || []).find((x) => String(x.id) === String(c.aVoirId));
       state.impressions = [{ ...ligne, id: `attente-${Date.now()}`, created_at: new Date().toISOString(), a_voir: a ? { id: a.id, titre: a.titre, poster_url: a.poster_url } : null }, ...(state.impressions || [])];
@@ -368,6 +372,7 @@ export function attachImpressionListeners(ouvrirCommentaires) {
     if (compteur) compteur.textContent = `${texte.value.length}/${MAX}`;
   });
   document.getElementById("impression-episode")?.addEventListener("input", (e) => { state.impressionComposer.episode = e.target.value; garderBrouillon(state.impressionComposer); });
+  document.getElementById("impression-spoiler")?.addEventListener("change", (e) => { state.impressionComposer.spoiler = e.target.checked; garderBrouillon(state.impressionComposer); });
   document.querySelectorAll("[data-composer-audience]").forEach((b) => b.addEventListener("click", () => {
     state.impressionComposer.audience = b.dataset.composerAudience;
     garderBrouillon(state.impressionComposer);

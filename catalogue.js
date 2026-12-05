@@ -1927,7 +1927,7 @@ function ficheAmiesHtml(d) {
     ${notes.length && !(state.mesEntries || []).some((e) => e.id === d.id) ? `<div class="fiche-actions">${boutonConversation(d)}</div>` : ""}
     ${avis.filter((a) => !notes.some((n) => n.user_id === a.user_id)).map((a) => `<p class="fiche-citation"><b>${esc(a.profils?.pseudo || "Une amie")}</b> « ${esc(a.commentaire)} »</p>`).join("")}
     ${impressions.map((i) => estSpoiler(i)
-      ? `<button class="fiche-citation fiche-spoiler" data-reveler-spoiler="${esc(i.id)}"><b>${esc(i.profils?.pseudo || "Une amie")}</b>, ép. ${esc(i.episode)} — ⚠️ spoiler, toucher pour lire</button>`
+      ? `<button class="fiche-citation fiche-spoiler" data-reveler-spoiler="${esc(i.id)}"><b>${esc(i.profils?.pseudo || "Une amie")}</b>${i.episode ? `, ép. ${esc(i.episode)}` : ""} — ⚠️ spoiler, toucher pour lire</button>`
       : `<p class="fiche-citation"><b>${esc(i.profils?.pseudo || "Une amie")}</b>${i.episode ? `, ép. ${esc(i.episode)}` : ""} « ${esc(i.contenu)} »</p>`).join("")}
     </div>
   </section>`;
