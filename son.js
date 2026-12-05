@@ -85,57 +85,134 @@ export function effet(nom) {
   }
 }
 
-// ---------- ambiance pendant le récap : quelques notes éparses ----------
-let minuteur = null;
+// ---------- instruments de la « fusion gugak » (OST de k-drama moderne) ----------
+// Tous fonctionnent aussi bien en temps réel qu'hors temps réel : (contexte, sortie, instant, …).
+const BPM = 104, NOIRE = 60 / BPM, DOUBLE = NOIRE / 4;
+const RE = 73.42; // ré grave
+// grille d'accords (ré mineur pentatonique) : Rém, Sib, Fa, Do — une mesure chacun
+const ACCORDS = [[0, 3, 7, 10], [-4, 0, 3, 7], [3, 7, 10, 15], [-2, 2, 5, 10]];
+const demi = (n) => Math.pow(2, n / 12);
+
+function kick(ac, out, t, v = 1) {
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine";
+  o.frequency.setValueAtTime(155, t); o.frequency.exponentialRampToValueAtTime(42, t + .14);
+  g.gain.setValueAtTime(.95 * v, t); g.gain.exponentialRampToValueAtTime(.001, t + .32);
+  o.connect(g); g.connect(out); o.start(t); o.stop(t + .35);
+}
+const cacheBruit = new WeakMap();
+function bruitCtx(ac) { if (!cacheBruit.has(ac)) cacheBruit.set(ac, bruit(ac, 1)); return cacheBruit.get(ac); }
+// « deok » du janggu : peau claquée (bruit filtré + tonalité)
+function janggu(ac, out, t, v = 1) {
+  const s = ac.createBufferSource(); s.buffer = bruitCtx(ac); const f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 2100; f.Q.value = .9;
+  const g = ac.createGain(); g.gain.setValueAtTime(.55 * v, t); g.gain.exponentialRampToValueAtTime(.001, t + .16);
+  s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * .5, .2);
+  const o = ac.createOscillator(), g2 = ac.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(190, t + .08);
+  g2.gain.setValueAtTime(.32 * v, t); g2.gain.exponentialRampToValueAtTime(.001, t + .12); o.connect(g2); g2.connect(out); o.start(t); o.stop(t + .14);
+}
+function shaker(ac, out, t, v = 1) {
+  const s = ac.createBufferSource(); s.buffer = bruitCtx(ac); const f = ac.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 7000;
+  const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.13 * v, t + .008); g.gain.exponentialRampToValueAtTime(.001, t + .06);
+  s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * .5, .08);
+}
+function basse(ac, out, t, freq, d, v = 1) {
+  const o = ac.createOscillator(), o2 = ac.createOscillator(), lp = ac.createBiquadFilter(), g = ac.createGain();
+  o.type = "sawtooth"; o2.type = "sine"; o.frequency.value = freq; o2.frequency.value = freq / 2;
+  lp.type = "lowpass"; lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(220, t + d); lp.Q.value = 4;
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.32 * v, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(out); o.start(t); o2.start(t); o.stop(t + d + .02); o2.stop(t + d + .02);
+}
+// nappe d'accord qui « respire » avec la grosse caisse (effet sidechain)
+function nappe(ac, out, t, d, notes, v = 1, pompe = true) {
+  const g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1500; lp.connect(g); g.connect(out);
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.05 * v, t + .08);
+  if (pompe) for (let k = 0; k < Math.round(d / NOIRE); k++) { const q = t + k * NOIRE; g.gain.setValueAtTime(.012 * v, q + .01); g.gain.linearRampToValueAtTime(.05 * v, q + NOIRE * .7); }
+  g.gain.linearRampToValueAtTime(.0001, t + d);
+  notes.forEach((n) => [-6, 6].forEach((det) => { const o = ac.createOscillator(); o.type = "sawtooth"; o.frequency.value = RE * 4 * demi(n); o.detune.value = det; o.connect(lp); o.start(t); o.stop(t + d + .05); }));
+}
+// montée (bruit filtré qui s'ouvre) avant un temps fort
+function montee(ac, out, t, d) {
+  const s = ac.createBufferSource(); s.buffer = bruit(ac, d); const f = ac.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.2;
+  f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(7000, t + d);
+  const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + d * .95); g.gain.linearRampToValueAtTime(0, t + d);
+  s.connect(f); f.connect(g); g.connect(out); s.start(t);
+}
+// impact : grosse caisse profonde + cymbale douce
+function impact(ac, out, t, v = 1) {
+  kick(ac, out, t, 1.1 * v);
+  const s = ac.createBufferSource(); s.buffer = bruitCtx(ac); const f = ac.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 4500;
+  const g = ac.createGain(); g.gain.setValueAtTime(.2 * v, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.2);
+  s.connect(f); f.connect(g); g.connect(out); s.start(t, 0, 1);
+}
+// une mesure complète de groove, à partir de l'instant t ; « niveau » : 0 calme, 1 léger, 2 plein
+const RIFFS = [[7, null, 9, 7, null, 5, 7, null, 10, null, 9, 7, 5, null, 4, 5], [4, null, 5, 7, null, 7, 9, null, 7, 5, null, 4, 5, null, 7, null]];
+function mesure(ac, bus, t, k, niveau) {
+  const acc = ACCORDS[k % 4], racine = acc[0];
+  if (niveau >= 1) {
+    nappe(ac, bus.nappe, t, NOIRE * 4, acc.slice(1), niveau === 2 ? 1 : .7, niveau === 2);
+    for (let i = 0; i < 16; i++) { const q = t + i * DOUBLE + (i % 2 ? DOUBLE * .12 : 0); shaker(ac, bus.batterie, q, i % 4 === 0 ? 1 : .6); }
+    janggu(ac, bus.batterie, t + NOIRE, niveau === 2 ? 1 : .6); janggu(ac, bus.batterie, t + NOIRE * 3, niveau === 2 ? 1 : .6);
+  }
+  if (niveau === 2) {
+    [0, 2.5, 2].forEach((b) => kick(ac, bus.batterie, t + b * NOIRE, b === 2 ? .8 : 1)); kick(ac, bus.batterie, t + 3.5 * NOIRE, .7);
+    janggu(ac, bus.batterie, t + NOIRE * 3.75, .45);
+    [0, .75, 1.5, 2, 2.75, 3.5].forEach((b, i) => basse(ac, bus.basse, t + b * NOIRE, RE * demi(racine + (i === 4 ? 12 : 0)), NOIRE * .6));
+  }
+  // gayageum : riff syncopé en doubles croches
+  const riff = RIFFS[k % 2];
+  riff.forEach((n, i) => { if (n === null) return; if (niveau < 2 && i % 2) return; jouerCorde(ac, bus.cordes, GAMME[n % GAMME.length] * (n >= GAMME.length ? 2 : 1), t + i * DOUBLE, i % 4 === 0 ? .42 : .3, Math.sin(i) * .5); });
+  jouerCorde(ac, bus.cordes, GAMME[0] * demi(racine), t, .32, -.2);
+}
+function bus(ac, dest, volume = 1) {
+  const maitre = ac.createGain(); maitre.gain.value = .7 * volume;
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; maitre.connect(comp);
+  // limiteur final : pas de saturation sur les impacts
+  const lim = ac.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .002; lim.release.value = .1;
+  comp.connect(lim); lim.connect(dest);
+  const rv = reverb(ac), sec = ac.createGain(); sec.gain.value = .28; rv.connect(sec); sec.connect(maitre);
+  const mk = (v, r = 0) => { const g = ac.createGain(); g.gain.value = v; g.connect(maitre); if (r) { const s2 = ac.createGain(); s2.gain.value = r; g.connect(s2); s2.connect(rv); } return g; };
+  return { maitre, batterie: mk(.8, .1), basse: mk(.75), nappe: mk(.7, .5), cordes: mk(.6, .6), fx: mk(.9, .3) };
+}
+
+// ---------- ambiance pendant le récap : le même groove, plus discret, joué en direct ----------
+let minuteur = null, ambiance = null;
 export function demarrerAmbiance() {
   if (!sonActif() || minuteur) return;
   const ac = audio(); if (!ac) return;
-  const out = ac.createGain(); out.gain.value = .5; const rv = reverb(ac); const sec = ac.createGain(); sec.gain.value = .35;
-  out.connect(ac.destination); out.connect(rv); rv.connect(sec); sec.connect(ac.destination);
-  let pas = 0;
-  const motif = [4, 6, 7, 6, 4, 3, 2, 3];
-  const jouer = () => {
+  ambiance = bus(ac, ac.destination, .55);
+  let k = 0, prochaine = ac.currentTime + .1;
+  const planifier = () => {
     if (!sonActif()) { arreterAmbiance(); return; }
-    const t = ac.currentTime + .05;
-    jouerCorde(ac, out, GAMME[motif[pas % motif.length]], t, .18, Math.sin(pas) * .5);
-    if (pas % 4 === 0) jouerCorde(ac, out, GAMME[0], t, .12, 0);
-    pas++;
+    while (prochaine < ac.currentTime + .6) { mesure(ac, ambiance, prochaine, k, k < 2 ? 1 : 2); prochaine += NOIRE * 4; k++; }
   };
-  jouer(); minuteur = setInterval(jouer, 1300);
+  planifier(); minuteur = setInterval(planifier, 200);
 }
-export function arreterAmbiance() { if (minuteur) { clearInterval(minuteur); minuteur = null; } }
+export function arreterAmbiance() {
+  if (minuteur) { clearInterval(minuteur); minuteur = null; }
+  if (ambiance && ctx) { const g = ambiance.maitre.gain; g.setTargetAtTime(0, ctx.currentTime, .15); ambiance = null; }
+}
 
-// ---------- musique de la vidéo (rendue hors temps réel) ----------
-export async function musiqueVideo(duree, reperes = []) {
+// ---------- musique de la vidéo (rendue hors temps réel, calée sur les scènes) ----------
+export async function musiqueVideo(duree, reperes = [], scenes = []) {
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   if (!OAC) return null;
   const sr = 48000, ac = new OAC(2, Math.ceil(sr * duree), sr);
-  const maitre = ac.createGain(); maitre.gain.value = .9;
-  const comp = ac.createDynamicsCompressor(); maitre.connect(comp); comp.connect(ac.destination);
-  const rv = reverb(ac), sec = ac.createGain(); sec.gain.value = .4; rv.connect(sec); sec.connect(maitre);
-  const cordes = ac.createGain(); cordes.gain.value = .55; cordes.connect(maitre); cordes.connect(rv);
-  // nappe douce (bourdon de ré et la), qui monte puis s'éteint
-  [GAMME[0] / 2, GAMME[3] / 2, GAMME[0]].forEach((f, k) => {
-    const o = ac.createOscillator(); o.type = k === 2 ? "triangle" : "sine"; o.frequency.value = f;
-    const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 700;
-    const g = ac.createGain(); g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(k === 2 ? .025 : .06, 2.5); g.gain.setValueAtTime(k === 2 ? .025 : .06, duree - 2.5); g.gain.linearRampToValueAtTime(0, duree);
-    o.connect(lp); lp.connect(g); g.connect(maitre); g.connect(rv); o.start(0); o.stop(duree);
-  });
-  // mélodie de gayageum : phrases pentatoniques, tempo lent
-  const phrases = [[4, 5, 7, 5, 4, 2], [3, 4, 6, 7, 6, 4], [7, 8, 7, 5, 4, 5], [4, 3, 2, 3, 4, 7]];
-  const temps = .48; let t = .4, k = 0;
-  while (t < duree - 1.5) {
-    const ph = phrases[k % phrases.length];
-    ph.forEach((n, i) => { if (t + i * temps < duree - 1.2) jouerCorde(ac, cordes, GAMME[n], t + i * temps + (i % 2 ? .03 : 0), i === 0 ? .5 : .36, Math.sin(k + i) * .4); });
-    jouerCorde(ac, cordes, GAMME[0], t, .3, -.2);
-    t += ph.length * temps + temps; k++;
-  }
-  // accord final
-  [0, 2, 4, 7].forEach((n, i) => jouerCorde(ac, cordes, GAMME[n], duree - 1.6 + i * .08, .4, (i - 1.5) * .3));
-  // petits « tac » sur les temps forts (tampon, volets…)
-  reperes.forEach((q) => {
-    const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.setValueAtTime(130, q); o.frequency.exponentialRampToValueAtTime(50, q + .18);
-    g.gain.setValueAtTime(.5, q); g.gain.exponentialRampToValueAtTime(.001, q + .22); o.connect(g); g.connect(maitre); o.start(q); o.stop(q + .25);
-  });
+  const b = bus(ac, ac.destination);
+  const drop = scenes[1] || 2.8; // le beat part avec la 2e scène
+  // intro : nappe + gayageum seul, puis montée vers le drop
+  nappe(ac, b.nappe, 0, drop, ACCORDS[0].slice(1), .8, false);
+  for (let i = 0; i < 8; i++) if (i * NOIRE * .5 < drop - .3) jouerCorde(ac, b.cordes, GAMME[[4, 5, 7, 9, 7, 5, 4, 7][i]], .3 + i * NOIRE * .5, .35, Math.sin(i) * .5);
+  montee(ac, b.fx, Math.max(0, drop - 1.4), 1.4);
+  // groove plein jusqu'au dernier passage, avec une montée et un impact à chaque changement de scène
+  const fin = duree - 1.9;
+  let t = drop, k = 0;
+  while (t < fin - .05) { mesure(ac, b, t, k, 2); t += NOIRE * 4; k++; }
+  scenes.slice(1).forEach((q) => { impact(ac, b.fx, q, q === drop ? 1.2 : .7); if (q > drop + 1) montee(ac, b.fx, q - .7, .7); });
+  // fin : on coupe le beat, accord final et grand impact
+  montee(ac, b.fx, fin - .9, .9);
+  impact(ac, b.fx, fin, 1.2);
+  nappe(ac, b.nappe, fin, duree - fin, [3, 7, 10, 14], 1, false);
+  [0, 2, 4, 7, 9].forEach((n, i) => jouerCorde(ac, b.cordes, GAMME[n], fin + i * .07, .45, (i - 2) * .3));
+  // « tac » de tampon
+  reperes.forEach((q) => janggu(ac, b.batterie, q, 1.2));
   return ac.startRendering();
 }
