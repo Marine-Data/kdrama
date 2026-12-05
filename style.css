@@ -2181,3 +2181,14 @@ html.mode-soir .recap-ouvrir::before { content: ""; width: 30px; height: 22px; f
 .rv-video-attente span { display: block; height: 8px; border-radius: 4px; background: rgba(246,236,211,.15); overflow: hidden; }
 .rv-video-attente i { display: block; width: 0; height: 100%; background: linear-gradient(90deg, #d9b866, #f0a840); transition: width .2s linear; }
 .rv-video-attente small { display: block; margin-top: 10px; font-size: 12px; color: #c9d3e6; }
+/* Recherche : tous les filtres visibles (plus de filtre actif caché hors écran) */
+.rg-filtres { flex-wrap: wrap; overflow: visible; }
+.rg-filtre-effacer { border-style: dashed; color: var(--pink-deep); }
+/* Carte « En cours » : l'affiche et le titre ouvrent la fiche */
+.en-cours-ouvrir { padding: 0; margin: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+button.en-cours-titre { display: block; }
+button.en-cours-titre span { opacity: .5; font-weight: 400; }
+/* Vidéo prête : partager en un toucher */
+.rv-video-attente .rv-video-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.rv-video-attente .rv-video-actions button { width: 100%; }
+.rv-video-attente video { display: block; width: 46%; margin: 0 auto 12px; border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,.4); }

@@ -193,16 +193,39 @@ export async function creerVideoRecap(b, surProgres = () => {}) {
 
 export async function partagerVideoRecap(b) {
   if (!videoPossible()) { showToast("Ton navigateur ne sait pas créer de vidéo — partage plutôt l'image."); return; }
-  const barre = document.createElement("div");
-  barre.className = "rv-video-attente";
-  barre.innerHTML = `<div><p>🎬 Création de ta vidéo…</p><span><i></i></span><small>Quelques secondes, garde l'appli ouverte.</small></div>`;
-  document.body.appendChild(barre);
+  const fond = document.createElement("div");
+  fond.className = "rv-video-attente";
+  fond.innerHTML = `<div><p>🎬 Création de ta vidéo…</p><span><i></i></span><small>Quelques secondes, garde l'appli ouverte.</small></div>`;
+  document.body.appendChild(fond);
+  let url = null;
+  const fermer = () => { fond.remove(); if (url) setTimeout(() => URL.revokeObjectURL(url), 1000); };
   try {
-    const { blob, ext } = await creerVideoRecap(b, (p) => { const i = barre.querySelector("i"); if (i) i.style.width = `${Math.round(p * 100)}%`; });
+    const { blob, ext } = await creerVideoRecap(b, (p) => { const i = fond.querySelector("i"); if (i) i.style.width = `${Math.round(p * 100)}%`; });
     const f = new File([blob], `mon-annee-kdrama-${b.annee}.${ext}`, { type: blob.type });
-    if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: `Mon année ${b.annee} en k-dramas` });
-    else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); showToast("Vidéo enregistrée 📥 — ajoute-la à ta story Instagram"); }
+    url = URL.createObjectURL(blob);
+    const peutPartager = !!(navigator.canShare && navigator.canShare({ files: [f] }));
+    // Le partage doit partir d'un toucher : après l'encodage, on propose donc un bouton.
+    fond.innerHTML = `<div><p>Ta vidéo est prête ✨</p><video src="${url}" autoplay loop muted playsinline></video>
+      <div class="rv-video-actions">
+        ${peutPartager ? `<button class="primary-btn" data-v-partager="1">📤 Partager (Instagram, WhatsApp…)</button>` : ""}
+        <button class="${peutPartager ? "ghost-btn" : "primary-btn"}" data-v-enregistrer="1">📥 Enregistrer la vidéo</button>
+        <button class="text-btn" data-v-fermer="1" style="color:#c9d3e6">Fermer</button>
+      </div>
+      <small>Sur Instagram : ouvre ta story puis choisis la vidéo dans ta galerie si elle n'apparaît pas directement.</small></div>`;
+    fond.addEventListener("click", async (e) => {
+      if (e.target.closest("[data-v-fermer]") || e.target === fond) { fermer(); return; }
+      if (e.target.closest("[data-v-enregistrer]")) {
+        const a = document.createElement("a"); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+        showToast("Vidéo enregistrée 📥 — ajoute-la à ta story Instagram");
+        return;
+      }
+      if (e.target.closest("[data-v-partager]")) {
+        try { await navigator.share({ files: [f] }); fermer(); }
+        catch (err) { if (err && err.name !== "AbortError") showToast("Le partage n'a pas marché : enregistre la vidéo puis publie-la depuis ta galerie."); }
+      }
+    });
   } catch (e) {
-    if (e && e.name !== "AbortError") { console.error(e); showToast("Impossible de créer la vidéo."); }
-  } finally { barre.remove(); }
+    console.error(e); fermer();
+    showToast("Impossible de créer la vidéo.");
+  }
 }

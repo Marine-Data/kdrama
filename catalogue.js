@@ -2003,9 +2003,9 @@ export function enCoursHtml() {
     ${enCours.map((a) => {
       const pct = a.episodes_total ? Math.min(100, Math.round((a.episode_en_cours / a.episodes_total) * 100)) : null;
       return `<div class="en-cours-carte">
-        ${a.poster_url ? `<img src="${esc(a.poster_url)}" alt="" class="en-cours-affiche">` : `<div class="en-cours-affiche motif-flower">${FLOWER_MOTIF_SVG}</div>`}
+        <button type="button" class="en-cours-ouvrir" data-drama-titre="${esc(a.titre)}" aria-label="Ouvrir la fiche de ${esc(a.titre)}">${a.poster_url ? `<img src="${esc(a.poster_url)}" alt="" class="en-cours-affiche">` : `<div class="en-cours-affiche motif-flower">${FLOWER_MOTIF_SVG}</div>`}</button>
         <div class="en-cours-info">
-          <p class="en-cours-titre">${esc(a.titre)}</p>
+          <button type="button" class="en-cours-titre en-cours-ouvrir" data-drama-titre="${esc(a.titre)}">${esc(a.titre)} <span aria-hidden="true">›</span></button>
           <button class="text-btn en-cours-ep" data-en-cours-total="${esc(a.id)}">Épisode ${esc(a.episode_en_cours)}${a.episodes_total ? ` / ${esc(a.episodes_total)}` : " / ?"}</button>
           ${pct !== null ? `<div class="en-cours-barre"><span style="width:${pct}%"></span></div>` : ""}
           ${diffusionHtml(a)}
