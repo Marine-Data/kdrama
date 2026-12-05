@@ -1,5 +1,6 @@
 // « Ton année en k-dramas » : un récit plein écran en quelques écrans, à partager en image.
 // Proposé en décembre et en janvier (pour l'année qui se termine ou vient de se terminer).
+import { ouvrirAllumer } from './allumer.js';
 import { state, setState, esc, isLoggedIn, currentUserId, fmtNote, showToast } from './main.js';
 import { transitionEncre } from './encre.js';
 import { effet, demarrerAmbiance, arreterAmbiance, sonActif, basculerSon } from './son.js';
@@ -201,7 +202,7 @@ export function banniereBilanHtml({ accueil = false } = {}) {
   // Sur l'accueil, même sans drama vu cette année : une invitation qui donne envie, et qui ouvre l'ajout d'un drama.
   if (!b) return accueil ? `<button type="button" class="bilan-banniere accueil" data-bilan-debloquer="1">
     <span class="bilan-banniere-lanternes" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span><b>Ton année ${annee} en k-dramas</b><small>Ton récap t'attend : ajoute les dramas vus en ${annee} pour l'allumer ›</small></span>
+    <span><b>Ton année ${annee} en k-dramas</b><small>Ton récap t'attend. Touche les affiches de tes dramas pour l'allumer ›</small></span>
   </button>` : "";
   setTimeout(() => chargerGsap(), 1500);
   return `<button type="button" class="bilan-banniere${accueil ? " accueil" : ""}" data-bilan-ouvrir="1">
@@ -557,14 +558,7 @@ let installe = false;
 export function installerBilan() {
   if (installe) return; installe = true;
   document.addEventListener("click", (e) => {
-    if (e.target.closest("[data-bilan-debloquer]")) {
-      // Ouvre l'ajout d'un drama avec une date de visionnage déjà dans l'année du récap, pour qu'il compte tout de suite.
-      document.getElementById("openNewBtn")?.click();
-      const annee = anneeDuBilan(), auj = new Date();
-      const date = auj.getFullYear() === annee ? auj.toISOString().slice(0, 10) : `${annee}-12-31`;
-      if (state.showForm && state.draft && !state.draft.date_visionnage) setState({ draft: { ...state.draft, date_visionnage: date } });
-      return;
-    }
+    if (e.target.closest("[data-bilan-debloquer]")) { ouvrirAllumer(); return; }
     if (e.target.closest("[data-bilan-ouvrir]")) { chargerGsap(); vuInvitation(); setState({ bilan: { annee: anneeDuBilan(), i: 0 }, invitationBilan: null }); return; }
     const fermerInvit = e.target.closest("[data-bilan-invit-fermer]");
     if (fermerInvit && state.invitationBilan && (!fermerInvit.classList.contains("modal-overlay") || e.target === fermerInvit)) { vuInvitation(); setState({ invitationBilan: null }); return; }
