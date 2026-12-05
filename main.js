@@ -15,6 +15,7 @@ import { renderAvis, installerAvis } from './avis.js';
 import { installerNavPlus, renderActionsRapides, nouveautesFil, quizAFaire, marquerFilVu } from './nav-plus.js';
 import { installerCarnetPlus, renderImport } from './carnet-plus.js';
 import { installerBilan, renderBilan, renderInvitationBilan, proposerBilan } from './bilan.js';
+import { renderAllumer, installerAllumer } from './allumer.js';
 import { suivreNavigation, installerNavigation, installerGlisserPourFermer, memoriserPositions, positionOnglet } from './navigation.js';
 import { renderRechercheGlobale, attachRechercheGlobaleListeners } from './recherche.js';
 import { renderChoixCasting, attachChoixCastingListeners, ouvrirChoixCasting, nomAffiche } from './casting.js';
@@ -1314,6 +1315,7 @@ export function render() {
     ${renderImport()}
     ${renderBilan()}
     ${renderInvitationBilan()}
+    ${renderAllumer()}
     ${renderMenuModeration()}
     ${renderPremierPas()}
     ${renderBulleImpression()}
@@ -1917,6 +1919,7 @@ installerAvis();
 installerNavPlus();
 installerCarnetPlus();
 installerBilan();
+installerAllumer();
 memoriserPositions();
 surveillerAvatars();
 initAuth().then(() => loadData()).then(() => { envoyerEnAttente(); actualiserDiffusions(); });
