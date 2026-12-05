@@ -194,13 +194,17 @@ const DECORS = {
 };
 
 // ---------- rendu ----------
-export function banniereBilanHtml() {
+export function banniereBilanHtml({ accueil = false } = {}) {
   const annee = anneeDuBilan();
   if (!annee || !isLoggedIn()) return "";
   const b = calculerBilan(annee);
-  if (!b) return "";
+  // Sur l'accueil, même sans drama vu cette année : une invitation qui donne envie, et qui ouvre l'ajout d'un drama.
+  if (!b) return accueil ? `<button type="button" class="bilan-banniere accueil" data-bilan-debloquer="1">
+    <span class="bilan-banniere-lanternes" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span><b>Ton année ${annee} en k-dramas</b><small>Ton récap t'attend : ajoute les dramas vus en ${annee} pour l'allumer ›</small></span>
+  </button>` : "";
   setTimeout(() => chargerGsap(), 1500);
-  return `<button type="button" class="bilan-banniere" data-bilan-ouvrir="1">
+  return `<button type="button" class="bilan-banniere${accueil ? " accueil" : ""}" data-bilan-ouvrir="1">
     <span class="bilan-banniere-lanternes" aria-hidden="true"><i></i><i></i><i></i></span>
     <span><b>Ton année ${annee} en k-dramas</b><small>${b.nb} drama${b.nb > 1 ? "s" : ""}, ton drama de l'année, tes visages… Regarde ton récap ›</small></span>
   </button>`;
@@ -553,6 +557,7 @@ let installe = false;
 export function installerBilan() {
   if (installe) return; installe = true;
   document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-bilan-debloquer]")) { document.getElementById("openNewBtn")?.click(); return; }
     if (e.target.closest("[data-bilan-ouvrir]")) { chargerGsap(); vuInvitation(); setState({ bilan: { annee: anneeDuBilan(), i: 0 }, invitationBilan: null }); return; }
     const fermerInvit = e.target.closest("[data-bilan-invit-fermer]");
     if (fermerInvit && state.invitationBilan && (!fermerInvit.classList.contains("modal-overlay") || e.target === fermerInvit)) { vuInvitation(); setState({ invitationBilan: null }); return; }
