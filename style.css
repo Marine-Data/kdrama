@@ -2255,3 +2255,45 @@ html[data-recap-sens="prec"]::view-transition-new(recap) { animation-name: rv-en
 .rv-gsap .rv-l, .rv-gsap .rv-volet, .rv-gsap .rv-piece, .rv-gsap .rv-marche, .rv-gsap .rv-marche-affiche, .rv-gsap .rc-in { animation-name: none !important; opacity: 1; }
 .rv-gsap .rv-or .rv-l, .rv-gsap .rv-or.rv-l { animation: rv-or 5s ease-in-out infinite !important; }
 .rv-gsap .rv-flop { animation: none !important; transform: rotate(var(--r)); }
+
+/* =====================================================================
+   « Le carnet brodé » — direction artistique de jour
+   On garde le ciel, les polices, les ombres franches, les rouleaux, le bandeau
+   « lumière du soir » et les pastilles de note ; on ajoute la broderie (자수).
+   ===================================================================== */
+html:not(.mode-soir) {
+  --brode-ciel: #dceaf8; --brode-porcelaine: #3f5f96; --brode-encre: #23324f; --brode-pivoine: #e07a96; --brode-or: #e3a857; --brode-papier: #fbf8f1; --brode-fil: #9fb7d8;
+}
+/* cartes : papier, point de broderie intérieur, ombre franche porcelaine */
+html:not(.mode-soir) .tr-section, html:not(.mode-soir) .profil-header-card, html:not(.mode-soir) .jeu-card, html:not(.mode-soir) .en-cours-carte {
+  background-color: var(--brode-papier);
+  outline: 1.5px dashed var(--brode-fil); outline-offset: -6px;
+}
+html:not(.mode-soir) .tr-section { box-shadow: 4px 4px 0 var(--brode-porcelaine); border-radius: 6px; }
+/* titres de section : filet en points de fil et sous-titre coréen */
+html:not(.mode-soir) .profil-mini-titre { display: flex; align-items: center; gap: 8px; }
+html:not(.mode-soir) .profil-mini-titre::after { content: attr(data-ko); flex: 1; min-width: 40px; text-align: right; font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-weight: 500; font-size: 10.5px; letter-spacing: .15em; color: var(--brode-pivoine); text-transform: none;
+  background: linear-gradient(90deg, var(--brode-fil) 50%, transparent 0) left center / 6px 1.5px repeat-x; background-size: 6px 1.5px; padding-left: 8px; }
+html:not(.mode-soir) .profil-mini-titre:not([data-ko])::after, html:not(.mode-soir) .profil-mini-titre[data-ko=""]::after { content: ""; }
+/* boutons : contour encre et ombre franche ; secondaires en points de fil */
+html:not(.mode-soir) .primary-btn { border: 2px solid var(--brode-encre); box-shadow: 3px 3px 0 var(--brode-encre); }
+html:not(.mode-soir) .primary-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--brode-encre); }
+html:not(.mode-soir) .ghost-btn { border: 1.5px dashed var(--brode-porcelaine); background: #fff; color: var(--brode-porcelaine); border-radius: 999px; }
+/* onglets : actif en porcelaine avec ombre pivoine */
+html:not(.mode-soir) .tab-btn.active, html:not(.mode-soir) .subnav button.active { background: var(--brode-porcelaine); color: #fff; border-color: var(--brode-encre); box-shadow: 3px 3px 0 var(--brode-pivoine); }
+/* pastilles de filtre */
+html:not(.mode-soir) .rg-filtre, html:not(.mode-soir) .tr-sommaire button { border-radius: 999px; border: 1.5px solid #c9dcf2; background: #fff; color: #5d6f8f; font-weight: 600; }
+html:not(.mode-soir) .rg-filtre.actif, html:not(.mode-soir) .rg-filtre[aria-pressed="true"] { background: var(--brode-porcelaine); border-color: var(--brode-porcelaine); color: #fff; }
+/* barre du bas : blanche, trait encre, onglet actif souligné d'un point de broderie rose */
+html:not(.mode-soir) .barre-nav { background: #fff; border-top: 2px solid var(--brode-encre); box-shadow: none; }
+html:not(.mode-soir) .barre-nav-btn { position: relative; }
+html:not(.mode-soir) .barre-nav-btn.active { background: none; color: var(--brode-porcelaine); }
+html:not(.mode-soir) .barre-nav-btn.active::after { content: ""; position: absolute; bottom: 4px; left: 50%; width: 22px; margin-left: -11px; border-top: 2px dashed var(--brode-pivoine); }
+html:not(.mode-soir) .barre-nav-ico { shape-rendering: crispEdges; }
+/* fiche drama immersive : halo aux couleurs de l'affiche derrière l'en-tête */
+.fiche-immersive { position: relative; isolation: isolate; }
+.fiche-halo { position: absolute; left: 0; right: 0; top: 0; height: 300px; z-index: -1; pointer-events: none; border-radius: inherit; overflow: hidden; }
+.fiche-halo::before { content: ""; position: absolute; inset: -40px; background: var(--affiche) center 30% / cover no-repeat; filter: blur(28px) saturate(1.25); opacity: .55; transform: scale(1.1); }
+.fiche-halo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 0%, var(--brode-ciel, #dceaf8) 92%); }
+html.mode-soir .fiche-halo::after { background: linear-gradient(180deg, transparent 0%, #1b2747 92%); }
+html.mode-soir .fiche-halo::before { opacity: .35; }
