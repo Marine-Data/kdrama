@@ -2243,3 +2243,15 @@ html[data-recap-sens="prec"]::view-transition-new(recap) { animation-name: rv-en
 @keyframes rv-entre { from { opacity: 0; transform: translateX(6%) scale(1.02); } }
 @keyframes rv-sort-prec { to { opacity: 0; transform: translateX(6%) scale(.98); } }
 @keyframes rv-entre-prec { from { opacity: 0; transform: translateX(-6%) scale(1.02); } }
+
+/* ===== Récap « cinéma » : 3D, son, chorégraphie ===== */
+.rv-son { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 52px; z-index: 12; width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(255,255,255,.18); font-size: 15px; line-height: 34px; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.rv-3d { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.rv-3d-canvas { display: block; width: 100%; height: 100%; }
+.rv-3d-actif .rc-decor, .rv-3d-actif .rv-lanterne-centre { display: none; }
+.rv-3d-actif.rc-type-intro .bilan-contenu { justify-content: center; }
+.rv-3d-actif .bilan-titre, .rv-3d-actif .bilan-texte { text-shadow: 0 2px 14px rgba(5,10,30,.7); }
+/* quand GSAP orchestre l'écran, les entrées CSS s'effacent (les animations d'ambiance restent) */
+.rv-gsap .rv-l, .rv-gsap .rv-volet, .rv-gsap .rv-piece, .rv-gsap .rv-marche, .rv-gsap .rv-marche-affiche, .rv-gsap .rc-in { animation-name: none !important; opacity: 1; }
+.rv-gsap .rv-or .rv-l, .rv-gsap .rv-or.rv-l { animation: rv-or 5s ease-in-out infinite !important; }
+.rv-gsap .rv-flop { animation: none !important; transform: rotate(var(--r)); }

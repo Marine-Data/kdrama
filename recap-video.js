@@ -2,6 +2,7 @@
 // La vidéo est dessinée image par image sur un canvas puis enregistrée avec MediaRecorder.
 import { state, fmtNote, showToast } from './main.js';
 import { nomAffiche } from './casting.js';
+import { musiqueVideo } from './son.js';
 
 const W = 1080, H = 1920, FPS = 30, DUREE = 12.5;
 
@@ -119,7 +120,7 @@ export async function creerVideoRecap(b, surProgres = () => {}) {
     { d: 2.8, f: (t) => { fond("#121c38", "#2b3f6e"); etoiles(t); lune(820, 420, 60, t); envol(t, 9, 3);
       etiquette("Mon année", 560, "#c9d3e6", entre(t, .1)); lettres(String(b.annee), 760, 130, "TAILLEpx 'Press Start 2P', monospace", t, .3, true);
       lettres("en k-dramas", 900, 84, "800 TAILLEpx Inter, sans-serif", t, .7); lanterne(W / 2, 1220 - Math.sin(t * 2) * 14, 190, t); } },
-    { d: 2.6, f: (t) => { fond("#fbeed6", "#e7b082"); feuillesOr(t); etiquette("Mon année en chiffres", Y_TITRE, "#8a5a3b", entre(t, 0));
+    { d: 2.6, tacs: [.35, .5], f: (t) => { fond("#fbeed6", "#e7b082"); feuillesOr(t); etiquette("Mon année en chiffres", Y_TITRE, "#8a5a3b", entre(t, 0));
       const nb = String(b.nb).padStart(2, "0"); [...nb].forEach((ch, k) => volet(W / 2 - 250 + k * 270, 560, 230, 310, ch, (t - .15 - k * .15) / .7, "#fbf3e2", "#c8463b", 150));
       texte(`drama${b.nb > 1 ? "s" : ""} terminé${b.nb > 1 ? "s" : ""}`, W / 2, 1000, "800 70px Inter, sans-serif", "#3a2318", entre(t, .6));
       const ep = String(Math.round(b.episodes * sortie((t - .8) / 1.2))); [...ep.padStart(String(b.episodes).length, " ")].forEach((ch, k, l) => { if (ch !== " ") volet(W / 2 - l.length * 55 + k * 110, 1110, 96, 130, ch, (t - .8 - k * .08) / .5, "#1f4a41", "#e3f2ee", 52); });
@@ -132,7 +133,7 @@ export async function creerVideoRecap(b, surProgres = () => {}) {
         const sc = .62 + .38 * (z + 1) / 2, w = 250 * sc; rouleau(d, W / 2 + x, 960 - (1 - sc) * 60, w, .35 + .65 * (z + 1) / 2);
       });
       texte("DRAMA DE L'ANNÉE", W / 2, 1360, "800 32px Inter, sans-serif", "#b8433a", entre(t, .8)); if (b.prefere) texte(b.prefere.titre, W / 2, 1450, "800 68px Inter, sans-serif", "#3a2a20", entre(t, 1)); } },
-    { d: 3, f: (t) => { fond("#fdf1f1", "#f1c3cd"); petales(t); if (!b.prefere) return; etiquette("Mon drama de l'année", Y_TITRE, "#8a3a52", entre(t, 0));
+    { d: 3, tacs: [1.15], f: (t) => { fond("#fdf1f1", "#f1c3cd"); petales(t); if (!b.prefere) return; etiquette("Mon drama de l'année", Y_TITRE, "#8a3a52", entre(t, 0));
       const aw = 560, ah = 790, ang = Math.sin(t * 1.4) * .12, p = sortie(t / .8);
       ctx.save(); ctx.translate(W / 2, 420 + ah / 2); ctx.globalAlpha = p; ctx.transform(Math.cos(ang), Math.sin(ang) * .15, 0, 1, 0, 0); ctx.scale(.85 + .15 * p, .85 + .15 * p);
       ctx.shadowColor = "rgba(74,35,51,.35)"; ctx.shadowBlur = 50; ctx.shadowOffsetY = 30; ctx.fillStyle = "#efe2c4"; ctx.fillRect(-aw / 2 - 8, -ah / 2 - 8, aw + 16, ah + 16); ctx.shadowColor = "transparent";
@@ -145,7 +146,7 @@ export async function creerVideoRecap(b, surProgres = () => {}) {
         ctx.fillStyle = "#b8433a"; ctx.fillRect(-80, -80, 160, 160); ctx.strokeStyle = "#fff3e0"; ctx.lineWidth = 5; ctx.strokeRect(-68, -68, 136, 136);
         ctx.fillStyle = "#fff3e0"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "54px 'Press Start 2P', monospace"; ctx.fillText(fmtNote(Number(b.prefere.note)), 0, 6); ctx.restore(); } }
       if (b.prefere.chef_doeuvre) texte("Un chef-d'œuvre, rien de moins.", W / 2, 1480, "italic 500 46px Inter, sans-serif", "#4a2333", entre(t, 1.4)); } },
-    ...(b.top3 && b.top3.length >= 3 ? [{ d: 3, f: (t) => { fond("#fbeed6", "#e7b082"); feuillesOr(t * .7); etiquette("Mon top 3", Y_TITRE, "#8a5a3b", entre(t, 0));
+    ...(b.top3 && b.top3.length >= 3 ? [{ d: 3, tacs: [.75, 1, 1.25], f: (t) => { fond("#fbeed6", "#e7b082"); feuillesOr(t * .7); etiquette("Mon top 3", Y_TITRE, "#8a5a3b", entre(t, 0));
       [[1, -330, 260, ["#e7ecf4", "#aab6c8"]], [0, 0, 380, ["#f3d98c", "#c9a24a"]], [2, 330, 190, ["#ecc49b", "#b97a4a"]]].forEach(([k, dx, hb, [c1, c2]], ordre) => {
         const p = ressort((t - .2 - ordre * .25) / .9), x = W / 2 + dx, base = 1460, y0 = base - hb * lim(p);
         const g = ctx.createLinearGradient(0, y0, 0, base); g.addColorStop(0, c1); g.addColorStop(1, c2); ctx.fillStyle = g; ctx.fillRect(x - 150, y0, 300, base - y0);
@@ -163,10 +164,11 @@ export async function creerVideoRecap(b, surProgres = () => {}) {
       medaillon(W / 2 - 220, 760, 175, elle, "#f6d5dc", (t - .1) / .9); medaillon(W / 2 + 220, 760, 175, lui, "#cfe8e1", (t - .35) / .9);
       lettres(`${nomAffiche(p0.elle.nom)} & ${nomAffiche(p0.lui.nom)}`, 1100, 66, "800 TAILLEpx Inter, sans-serif", t, .6, false, "#4a2333");
       texte(`${p0.titre}${p0.note ? ` · ${fmtNote(Number(p0.note))}` : ""}`, W / 2, 1180, "500 46px Inter, sans-serif", "#6b4a5a", entre(t, 1.3)); } },
-    { d: 1.7, f: (t) => { fond("#121c38", "#2b3f6e"); etoiles(t + 9); lune(820, 420, 60, t + 3); envol(t + 4, 16, 9);
+    { d: 1.7, tacs: [.7], f: (t) => { fond("#121c38", "#2b3f6e"); etoiles(t + 9); lune(820, 420, 60, t + 3); envol(t + 4, 16, 9);
       lettres("À l'année prochaine", 900, 86, "800 TAILLEpx Inter, sans-serif", t, .05, true); texte(`${b.nb} dramas · ${b.episodes} épisodes`, W / 2, 1010, "600 50px Inter, sans-serif", "#dfe5f1", entre(t, .4)); cachet(W / 2, 1300, (t - .6) / .5); } },
   ];
   const total = scenes.reduce((s, x) => s + x.d, 0);
+  const reperes = []; scenes.reduce((debut, sc) => { (sc.tacs || []).forEach((q) => reperes.push(debut + q)); return debut + sc.d; }, 0);
   const dessiner = (temps) => {
     let reste = temps, k = 0;
     while (k < scenes.length - 1 && reste > scenes[k].d) { reste -= scenes[k].d; k++; }
@@ -190,7 +192,31 @@ export async function creerVideoRecap(b, surProgres = () => {}) {
     try { ok = (await VideoEncoder.isConfigSupported(config)).supported; } catch (e) { ok = false; }
     if (ok) {
       const { Muxer, ArrayBufferTarget } = await import('./vendor/mp4-muxer.mjs');
-      const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: "avc", width: W, height: H }, fastStart: "in-memory" });
+      // musique de gayageum synthétisée, encodée en AAC si le navigateur sait le faire
+      // AAC en priorité (le plus compatible), Opus sinon
+      let configAudio = null, codecMux = null, musique = null;
+      try {
+        if (typeof window.AudioEncoder === "function") {
+          for (const [codec, mux] of [["mp4a.40.2", "aac"], ["opus", "opus"]]) {
+            const cfg = { codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 };
+            if ((await AudioEncoder.isConfigSupported(cfg)).supported) { configAudio = cfg; codecMux = mux; break; }
+          }
+          if (configAudio) musique = await musiqueVideo(total + .3, reperes);
+        }
+      } catch (e) { musique = null; }
+      const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: "avc", width: W, height: H }, ...(musique ? { audio: { codec: codecMux, sampleRate: 48000, numberOfChannels: 2 } } : {}), fastStart: "in-memory", firstTimestampBehavior: "offset" });
+      if (musique) {
+        const aenc = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: (e) => console.warn("audio", e) });
+        aenc.configure(configAudio);
+        const n = musique.length, g = musique.getChannelData(0), dr = musique.getChannelData(1), BLOC = 1024;
+        for (let i = 0; i < n; i += BLOC) {
+          const k = Math.min(BLOC, n - i), donnees = new Float32Array(k * 2);
+          donnees.set(g.subarray(i, i + k), 0); donnees.set(dr.subarray(i, i + k), k);
+          const ad = new AudioData({ format: "f32-planar", sampleRate: 48000, numberOfFrames: k, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / 48000), data: donnees });
+          aenc.encode(ad); ad.close();
+        }
+        await aenc.flush(); aenc.close();
+      }
       let erreur = null;
       const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (e) => { erreur = e; } });
       enc.configure(config);

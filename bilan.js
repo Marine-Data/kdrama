@@ -1,6 +1,8 @@
 // « Ton année en k-dramas » : un récit plein écran en quelques écrans, à partager en image.
 // Proposé en décembre et en janvier (pour l'année qui se termine ou vient de se terminer).
 import { state, setState, esc, isLoggedIn, currentUserId, fmtNote, showToast } from './main.js';
+import { transitionEncre } from './encre.js';
+import { effet, demarrerAmbiance, arreterAmbiance, sonActif, basculerSon } from './son.js';
 import { idsSuivis } from './communaute.js';
 import { comparerAvecAmie } from './tendances-plus.js';
 import { nomAffiche, PRUNIER_SVG } from './casting.js';
@@ -160,6 +162,7 @@ export function banniereBilanHtml() {
   if (!annee || !isLoggedIn()) return "";
   const b = calculerBilan(annee);
   if (!b) return "";
+  setTimeout(() => chargerGsap(), 1500);
   return `<button type="button" class="bilan-banniere" data-bilan-ouvrir="1">
     <span class="bilan-banniere-lanternes" aria-hidden="true"><i></i><i></i><i></i></span>
     <span><b>Ton année ${annee} en k-dramas</b><small>${b.nb} drama${b.nb > 1 ? "s" : ""}, ton drama de l'année, tes visages… Regarde ton récap ›</small></span>
@@ -169,15 +172,67 @@ export function banniereBilanHtml() {
 let dernierEcran = null;
 // Passage d'un écran à l'autre : fondu glissé (View Transitions) quand le navigateur sait le faire.
 let cible = null;
+const ENCRES = { nuit: ["#16224a", "#0a1130"], ocre: ["#f3d9a8", "#b9785a"], papier: ["#ece0c8", "#8a7a62"], prunier: ["#f6d3da", "#c9566f"], jade: ["#cfe8e0", "#2f7466"], pluie: ["#cfd8e5", "#3c5070"] };
+let dernierPoint = null, derniereCible = null;
 function allerA(i, sens) {
   // Plusieurs touchers rapides s'additionnent même si la transition précédente n'est pas finie.
   if (cible !== null && state.bilan && cible !== state.bilan.i) i = Math.max(0, cible + sens);
   cible = i;
-  const changer = () => { if (state.bilan) setState({ bilan: { ...state.bilan, i: cible } }); cible = null; };
+  derniereCible = i;
+  // Si d'autres touchers arrivent pendant l'encre, on va toujours au dernier écran demandé.
+  const changer = () => { cible = null; const v = derniereCible; if (state.bilan && v !== null && state.bilan.i !== v) setState({ bilan: { ...state.bilan, i: v } }); };
+  const b = state.bilan && calculerBilan(state.bilan.annee);
+  const liste = b ? ecrans(b) : [];
+  const suivant = liste[Math.min(i, liste.length - 1)];
+  if (!suivant || i === state.bilan.i) { changer(); return; }
+  effet("page");
+  // Une goutte d'encre de la couleur de l'écran suivant s'étale depuis le doigt.
+  transitionEncre(ENCRES[suivant.fond] || ENCRES.papier, changer, dernierPoint);
+}
+
+// ---------- après chaque rendu : 3D, sons, chorégraphie ----------
+let gsapPret = null;
+const chargerGsap = () => gsapPret || (gsapPret = new Promise((ok) => {
+  if (window.gsap) { ok(window.gsap); return; }
+  const sc = document.createElement("script"); sc.src = "vendor/gsap.min.js"; sc.onload = () => ok(window.gsap || null); sc.onerror = () => ok(null); document.head.appendChild(sc);
+}));
+const tempo = (ms, f) => setTimeout(() => { if (state.bilan) f(); }, ms);
+function sonsEcran(type, b) {
+  if (type === "intro") { demarrerAmbiance(); effet("souffle"); }
+  else if (type === "chiffres") { [200, 320, 900, 980, 1060].forEach((ms) => tempo(ms, () => effet("volet"))); }
+  else if (type === "drama") { tempo(300, () => effet("note")); tempo(1400, () => effet("tampon")); }
+  else if (type === "podium") { [300, 550, 800].forEach((ms) => tempo(ms, () => effet("volet"))); tempo(1100, () => effet("accord")); }
+  else if (type === "flops") { tempo(300, () => effet("souffle")); }
+  else if (type === "duos" || type === "visages-annee" || type === "ame") { tempo(250, () => effet("accord")); }
+  else if (type === "fin") { effet("souffle"); tempo(1100, () => effet("tampon")); }
+  else tempo(200, () => effet("note"));
+}
+function choregraphier(el, g) {
+  el.classList.add("rv-gsap");
+  const tl = g.timeline({ defaults: { ease: "expo.out" } });
+  const sur = el.querySelector(".rc-haut .bilan-sur");
+  if (sur) tl.from(sur, { y: -14, opacity: 0, duration: .6 });
+  const lettres = el.querySelectorAll(".rv-l");
+  if (lettres.length) tl.from(lettres, { yPercent: 110, rotateX: -80, opacity: 0, duration: .75, stagger: .035, ease: "back.out(1.8)" }, "-=.35");
+  const heros = el.querySelectorAll(".rv-volet, .rv-incline-cadre, .rv-carrousel-zone, .rv-marche, .rv-flop, .rv-piece, .rv-orbite-scene, .rc-papier, .rc-duo-annee > div");
+  if (heros.length) tl.from(heros, { scale: .84, y: 34, opacity: 0, duration: 1, stagger: .12, ease: "back.out(1.5)", clearProps: "scale,y" }, lettres.length ? "-=.55" : "-=.3");
+  const reste = [...el.querySelectorAll(".rc-in")].filter((x) => !x.classList.contains("rc-bouton") && !x.closest(".rc-haut"));
+  if (reste.length) tl.from(reste, { y: 16, opacity: 0, duration: .6, stagger: .07 }, "-=.6");
+  const bouton = el.querySelector(".rc-bouton");
+  if (bouton) tl.from(bouton, { y: 24, opacity: 0, duration: .55, ease: "back.out(1.4)" }, "-=.3");
+}
+function apresRendu(e, deja) {
+  const el = document.getElementById("bilanEcran");
+  if (!el || !state.bilan) return;
+  // vraie 3D sur l'intro et la fin (chargée seulement quand il faut)
+  if (el.querySelector("[data-recap-3d]") || window.__recap3d) {
+    import('./recap-3d.js').then((m) => { window.__recap3d = true; m.monterScene3d(); }).catch(() => {});
+  }
+  if (deja) return;
+  sonsEcran(e.type);
   const reduit = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!document.startViewTransition || reduit) { changer(); return; }
-  document.documentElement.dataset.recapSens = sens > 0 ? "suiv" : "prec";
-  document.startViewTransition(changer);
+  // GSAP déjà chargé : chorégraphie complète ; sinon on garde les entrées CSS pour cet écran et on le précharge.
+  if (!reduit && window.gsap) choregraphier(el, window.gsap); else chargerGsap();
 }
 
 // Une fois par an, à l'ouverture : « Ton récap est prêt ».
@@ -215,6 +270,7 @@ export function renderBilan() {
   ordre = 0;
   const cle = `${b.annee}-${i}`, deja = cle === dernierEcran;
   dernierEcran = cle;
+  requestAnimationFrame(() => apresRendu(e, deja));
   const sur = `<p ${ent("bilan-sur")}>${esc(e.sur)}</p>`;
   let milieu = "";
   if (e.type === "intro") {
@@ -278,6 +334,8 @@ export function renderBilan() {
     <div class="rc-decor" aria-hidden="true">${decor}</div>
     <div class="bilan-progres">${liste.map((_, k) => `<span class="${k < i ? "fait" : k === i ? "actif" : ""}"></span>`).join("")}</div>
     <button class="bilan-fermer" data-bilan-fermer="1" aria-label="Fermer">✕</button>
+    <button class="rv-son" data-bilan-son="1" aria-label="${sonActif() ? "Couper le son" : "Activer le son"}">${sonActif() ? "🔊" : "🔇"}</button>
+    ${e.type === "intro" || e.type === "fin" ? `<div class="rv-3d" data-recap-3d="${e.type}" aria-hidden="true"></div>` : ""}
     <div class="rc-haut">${sur}</div>
     <div class="bilan-contenu">${milieu}<span ${ent("rc-bouton")}>${bouton}</span></div>
     <button class="bilan-zone prec" data-bilan-aller="-1" aria-label="Écran précédent" ${i === 0 ? "disabled" : ""}></button>
@@ -430,13 +488,16 @@ let installe = false;
 export function installerBilan() {
   if (installe) return; installe = true;
   document.addEventListener("click", (e) => {
-    if (e.target.closest("[data-bilan-ouvrir]")) { vuInvitation(); setState({ bilan: { annee: anneeDuBilan(), i: 0 }, invitationBilan: null }); return; }
+    if (e.target.closest("[data-bilan-ouvrir]")) { chargerGsap(); vuInvitation(); setState({ bilan: { annee: anneeDuBilan(), i: 0 }, invitationBilan: null }); return; }
     const fermerInvit = e.target.closest("[data-bilan-invit-fermer]");
     if (fermerInvit && state.invitationBilan && (!fermerInvit.classList.contains("modal-overlay") || e.target === fermerInvit)) { vuInvitation(); setState({ invitationBilan: null }); return; }
     if (!state.bilan) return;
-    if (e.target.closest("[data-bilan-fermer]")) { setState({ bilan: null }); return; }
+    if (e.target.closest("[data-bilan-fermer]")) { arreterAmbiance(); setState({ bilan: null }); return; }
     if (e.target.closest("[data-bilan-partager]")) { partager(); return; }
     if (e.target.closest("[data-bilan-video]")) { const b = calculerBilan(state.bilan.annee); if (b) import('./recap-video.js').then((m) => m.partagerVideoRecap(b)); return; }
+    dernierPoint = { x: e.clientX, y: e.clientY };
+    const son = e.target.closest("[data-bilan-son]");
+    if (son) { const v = basculerSon(); son.textContent = v ? "🔊" : "🔇"; son.setAttribute("aria-label", v ? "Couper le son" : "Activer le son"); if (v) demarrerAmbiance(); return; }
     const aller = e.target.closest("[data-bilan-aller]");
     if (aller) {
       if (navigator.vibrate) { try { navigator.vibrate(8); } catch (err) { /* rien */ } }
