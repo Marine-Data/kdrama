@@ -35,6 +35,8 @@ export async function creerVideoRecap(b, surProgres = () => {}) {
   try { await document.fonts.load("40px 'Press Start 2P'"); await document.fonts.load("800 40px Inter"); } catch (e) { /* police de secours */ }
   const p0 = b.duos[0];
   const [affiche, elle, lui] = await Promise.all([chargerImage(b.prefere?.poster_url), chargerImage(p0?.elle.photo), chargerImage(p0?.lui.photo)]);
+  const tj = b.toujours, visTj = tj ? [...tj.coeur, ...(tj.fidele ? [tj.fidele] : [])] : [];
+  const imgsTj = await Promise.all(visTj.map((x) => chargerImage(x.photo)));
   const carrousel = (b.classement || []).slice(0, 10);
   const imgs = new Map(await Promise.all([...new Set([...carrousel, ...(b.top3 || []), ...(b.flops || [])])].map(async (d) => [d, await chargerImage(d.poster_url)])));
   // affiche en rouleau : image, barres de bois, sceau de note
@@ -164,6 +166,14 @@ export async function creerVideoRecap(b, surProgres = () => {}) {
       medaillon(W / 2 - 220, 760, 175, elle, "#f6d5dc", (t - .1) / .9); medaillon(W / 2 + 220, 760, 175, lui, "#cfe8e1", (t - .35) / .9);
       lettres(`${nomAffiche(p0.elle.nom)} & ${nomAffiche(p0.lui.nom)}`, 1100, 66, "800 TAILLEpx Inter, sans-serif", t, .6, false, "#4a2333");
       texte(`${p0.titre}${p0.note ? ` · ${fmtNote(Number(p0.note))}` : ""}`, W / 2, 1180, "500 46px Inter, sans-serif", "#6b4a5a", entre(t, 1.3)); } },
+    ...(tj ? [{ d: 3.6, tacs: [.3, 1.2], f: (t) => { fond("#f6efe0", "#e4d6ba"); feuillesOr(t * .4); etiquette("Depuis mon tout premier drama", Y_TITRE, "#5a4632", entre(t, 0));
+      let y = 520; const m = (x) => (x.moy !== null ? ` · ${fmtNote(Math.round(x.moy * 10) / 10)}/10` : "");
+      const bloc = (titre, x, sous, debut) => { texte(titre.toUpperCase(), W / 2, y, "700 30px Inter, sans-serif", "#b8433a", entre(t, debut)); lettres(nomAffiche(x.nom), y + 82, 66, "800 TAILLEpx Inter, sans-serif", t, debut + .1, false, "#3a2a20");
+        texte(`${sous} · ${x.n} dramas${m(x)}`, W / 2, y + 140, "500 36px Inter, sans-serif", "#6b5a4a", entre(t, debut + .4)); y += 210; };
+      tj.plumes.forEach((x, k) => bloc(k ? "Et aussi" : "Ma plume de cœur", x, "scénariste", .2 + k * .4));
+      if (tj.realisateur) bloc("Mon réalisateur", tj.realisateur, "réalisation", 1);
+      visTj.forEach((x, k) => { const cx = W / 2 + (k - (visTj.length - 1) / 2) * 300, cy = Math.min(y + 110, 1300); medaillon(cx, cy, 95, imgsTj[k], x.role === "acteur" ? "#cfe8e1" : "#f6d5dc", (t - 1.4 - k * .2) / .8);
+        texte(nomAffiche(x.nom), cx, cy + 165, "800 36px Inter, sans-serif", "#3a2a20", entre(t, 1.7 + k * .2)); texte(`${x.n} dramas${m(x)}`, cx, cy + 210, "500 30px Inter, sans-serif", "#6b5a4a", entre(t, 1.8 + k * .2)); }); } }] : []),
     { d: 1.7, tacs: [.7], f: (t) => { fond("#121c38", "#2b3f6e"); etoiles(t + 9); lune(820, 420, 60, t + 3); envol(t + 4, 16, 9);
       lettres("À l'année prochaine", 900, 86, "800 TAILLEpx Inter, sans-serif", t, .05, true); texte(`${b.nb} dramas · ${b.episodes} épisodes`, W / 2, 1010, "600 50px Inter, sans-serif", "#dfe5f1", entre(t, .4)); cachet(W / 2, 1300, (t - .6) / .5); } },
   ];
