@@ -19,7 +19,13 @@ export function calculerBilan(annee) {
   if (!vus.length) return null;
   const heures = Math.round(vus.reduce((s, e) => s + (Number(e.episodes) || 0) * (Number(e.duree) || 0), 0) / 60);
   const episodes = vus.reduce((s, e) => s + (Number(e.episodes) || 0), 0);
-  const prefere = vus.slice().sort((a, b) => (Number(b.note) || 0) - (Number(a.note) || 0) || (b.chef_doeuvre - a.chef_doeuvre))[0];
+  // Un seul classement pour tout le récap : la note, puis le coup de cœur, puis le plus récent.
+  const aUneNote = (e) => e.note !== null && e.note !== undefined && e.note !== "";
+  const classement = vus.slice().sort((a, b) => (Number(b.note) || 0) - (Number(a.note) || 0) || (Number(!!b.chef_doeuvre) - Number(!!a.chef_doeuvre)) || String(b.date_visionnage).localeCompare(String(a.date_visionnage)));
+  const prefere = classement[0];
+  const notes = classement.filter(aUneNote);
+  const top3 = notes.slice(0, 3);
+  const flops = notes.length >= 4 ? notes.slice(3).reverse().slice(0, 3) : [];
   const compte = (role) => {
     const c = new Map();
     vus.forEach((d) => (d.personnes_liees || []).filter((p) => p.role === role && p.principal !== false).forEach((p) => c.set(p.nom, (c.get(p.nom) || 0) + 1)));
@@ -64,15 +70,17 @@ export function calculerBilan(annee) {
     return elle && lui ? { titre: d.titre, note: d.note, elle: { nom: elle.nom, photo: photoDe(elle) }, lui: { nom: lui.nom, photo: photoDe(lui) } } : null;
   }).filter(Boolean);
   const liste = vus.slice().sort((a, b) => String(a.date_visionnage).localeCompare(String(b.date_visionnage)));
-  return { annee, nb: vus.length, liste, tousVisages, duos, heures, episodes, prefere, actrice: compte("actrice"), acteur: compte("acteur"), moisRecord, nbMois: parMois[moisRecord], saison, humeur, mots, ame };
+  return { annee, nb: vus.length, liste, classement, top3, flops, tousVisages, duos, heures, episodes, prefere, actrice: compte("actrice"), acteur: compte("acteur"), moisRecord, nbMois: parMois[moisRecord], saison, humeur, mots, ame };
 }
 
 function ecrans(b) {
   const e = [];
   e.push({ type: "intro", fond: "nuit", sur: "Ton année", annee: b.annee, titre: "en k-dramas", texte: "Allume les lanternes : voici ce que tu as vécu cette année." });
   e.push({ type: "chiffres", fond: "ocre", sur: "Ton année en chiffres", nb: b.nb, episodes: b.episodes, heures: b.heures });
-  e.push({ type: "grille", fond: "papier", sur: `Tes ${b.nb} drama${b.nb > 1 ? "s" : ""} de ${b.annee}`, grille: b.liste });
+  e.push({ type: "grille", fond: "papier", sur: `Tes ${b.nb} drama${b.nb > 1 ? "s" : ""} de ${b.annee}`, grille: b.classement });
   if (b.prefere) e.push({ type: "drama", fond: "prunier", sur: "Ton drama de l'année", drama: b.prefere, titre: b.prefere.titre, texte: b.prefere.chef_doeuvre ? "Un chef-d'œuvre, rien de moins." : "" });
+  if (b.top3.length >= 3) e.push({ type: "podium", fond: "ocre", sur: "Ton top 3", podium: b.top3 });
+  if (b.flops.length) e.push({ type: "flops", fond: "pluie", sur: `Te${b.flops.length > 1 ? `s ${b.flops.length}` : "on"} flop${b.flops.length > 1 ? "s" : ""}`, flops: b.flops });
   // Les visages : seulement s'ils reviennent dans au moins deux dramas de l'année.
   if ((b.actrice && b.actrice.n >= 2) || (b.acteur && b.acteur.n >= 2)) e.push({ type: "visages-annee", fond: "jade", sur: "Les visages de ton année", duo: [b.actrice, b.acteur].filter((x) => x && x.n >= 2) });
   if (b.tousVisages.length) e.push({ type: "visages", fond: "papier", sur: "Tous les visages de ton année", visages: b.tousVisages.slice(0, 16), reste: Math.max(0, b.tousVisages.length - 16) });
@@ -207,14 +215,25 @@ export function renderBilan() {
       <p ${ent("rc-chiffres-sous")}>épisodes regardés${e.heures ? `, soit ${e.heures} heures` : ""}</p>
       <p ${ent("rc-chiffres-note")}>De quoi faire le tour de Séoul à pied… plusieurs fois.</p>`;
   } else if (e.type === "grille") {
-    const liste = e.grille.slice().sort((x, y) => (Number(y.note) || 0) - (Number(x.note) || 0)).slice(0, 12);
+    const liste = e.grille.slice(0, 12);
     const pas = 360 / liste.length, rayon = Math.round(Math.max(150, liste.length * 19));
     milieu = `<div class="rv-projecteur" aria-hidden="true"></div>
       <div class="rv-carrousel-zone" data-carrousel="1"><div class="rv-sol"></div><div class="rv-carrousel" style="--r:${rayon}px">${liste.map((d, k) => `<span class="rv-face" style="--a:${(k * pas).toFixed(1)}deg">${rouleau(d)}</span>`).join("")}</div></div>
-      <p ${ent("rc-etiquette centre")}>Drama de l'année</p><h2 ${ent("bilan-titre")}>${esc(liste[0].titre)}</h2><p ${ent("rv-aide")}>Glisse pour faire tourner le carrousel</p>`;
+      <p ${ent("rc-etiquette centre")}>Drama de l'année</p><h2 ${ent("bilan-titre")}>${esc(b.prefere.titre)}</h2><p ${ent("rv-aide")}>Glisse pour faire tourner le carrousel</p>`;
   } else if (e.type === "drama") {
     milieu = `<div class="rv-incline-cadre"><div class="rv-incline">${rouleau(e.drama, true)}<span class="rv-reflet"></span>${eclats()}</div>${e.drama.chef_doeuvre ? `<span class="rv-sceau-rond">CHEF-<br>D'ŒUVRE<br><b>${b.annee}</b></span>` : ""}<span class="rv-ombre-sol"></span></div>
       <h2 class="bilan-titre rv-cin">${lettres(e.titre)}</h2>${e.texte ? `<p ${ent("bilan-texte rc-italique")}>${esc(e.texte)}</p>` : ""}`;
+  } else if (e.type === "podium") {
+    const [p1, p2, p3] = e.podium;
+    const marche = (d, rang, hauteur) => `<div class="rv-marche r${rang}" style="--h:${hauteur}px;--i:${3 - rang}">
+        <span class="rv-marche-affiche">${rouleau(d)}</span>
+        <span class="rv-marche-bloc"><span class="rv-marche-dessus"></span><b class="rc-pix">${rang}</b></span>
+        <small>${esc(d.titre)}</small></div>`;
+    milieu = `<div class="rv-podium">${marche(p2, 2, 92)}${marche(p1, 1, 132)}${marche(p3, 3, 66)}</div>
+      <p ${ent("bilan-texte")}>Tes trois coups de cœur de l'année.</p>`;
+  } else if (e.type === "flops") {
+    milieu = `<div class="rv-flops">${e.flops.map((d, k) => `<div class="rv-flop" style="--i:${k};--r:${[-8, 4, -3][k]}deg">${rouleau(d)}<small>${esc(d.titre)}</small></div>`).join("")}</div>
+      <p ${ent("bilan-texte")}>Pas pour toi cette fois… on passe à autre chose ☔</p>`;
   } else if (e.type === "visages-annee") {
     milieu = `<div class="rc-duo-annee rv-duo"><span class="rv-aura"></span>${e.duo.map((p, k) => `<div><span class="rv-piece rv-spec" style="--i:${k}">${medaillon(p, p === b.acteur ? "acteur" : "actrice", 116)}</span><b>${esc(nomAffiche(p.nom))}</b><small>${p.n} drama${p.n > 1 ? "s" : ""}</small></div>`).join("")}</div>`;
   } else if (e.type === "visages") {
@@ -239,6 +258,7 @@ export function renderBilan() {
   if (e.fond === "nuit") decor = DECORS.nuit() + RAYONS + bokeh(e.type === "fin" ? 10 : 9, e.type === "fin" ? 77 : 11) + envol(e.type === "fin" ? 16 : 5, e.type === "fin" ? 7 : 1);
   else if (e.fond === "prunier") decor = `<img class="rc-bas rc-branche ${e.type === "duos" ? "droite" : ""}" src="images/${e.type === "duos" ? "recap-prunier-2" : "recap-prunier"}.svg" alt="">${petales(e.type === "duos" ? 7 : 12)}${e.type === "drama" ? `<span class="rv-bokeh-rose">${bokeh(7, 41)}</span>` : ""}`;
   else if (e.fond === "ocre") decor = DECORS.ocre() + feuillesOr(16);
+  else if (e.fond === "pluie") decor = `<span class="rv-pluie">${Array.from({ length: 40 }, (_, k) => `<i style="left:${(k * 37) % 100}%;--d:${(.6 + (k % 5) * .12).toFixed(2)}s;animation-delay:${(-(k % 9) * .13).toFixed(2)}s;opacity:${(.25 + (k % 4) * .15).toFixed(2)}"></i>`).join("")}</span><img class="rc-bas" src="images/recap-encre.svg" alt="">`;
   else decor = DECORS[e.fond] ? DECORS[e.fond]() : "";
   return `<div class="bilan-ecran rc-${e.fond} rc-type-${e.type}${deja ? " rc-deja" : ""}" id="bilanEcran" data-type="${e.type}" role="dialog" aria-label="Ton année ${b.annee} en k-dramas, écran ${i + 1} sur ${liste.length}">
     <span class="rc-grain" aria-hidden="true"></span><span class="rv-vignette" aria-hidden="true"></span>
@@ -253,9 +273,9 @@ export function renderBilan() {
 }
 
 // ---------- image à partager (format story 9:16) ----------
-const PALETTES = { nuit: ["#121c38", "#2b3f6e"], ocre: ["#fbeed6", "#e7b082"], papier: ["#f6efe0", "#ece0c8"], prunier: ["#fdf1f1", "#f1c3cd"], jade: ["#eef7f3", "#b4d9cd"] };
-const ENCRE = { nuit: "#f6ecd3", ocre: "#3a2318", papier: "#3a2a20", prunier: "#4a2333", jade: "#1f4a41" };
-const DECOR_IMG = { nuit: "images/recap-nuit.svg", ocre: "images/recap-hanok.svg", papier: "images/recap-encre.svg", jade: "images/recap-bambou.svg", prunier: "images/recap-prunier-2.svg" };
+const PALETTES = { pluie: ["#e6ecf4", "#b9c6d8"], nuit: ["#121c38", "#2b3f6e"], ocre: ["#fbeed6", "#e7b082"], papier: ["#f6efe0", "#ece0c8"], prunier: ["#fdf1f1", "#f1c3cd"], jade: ["#eef7f3", "#b4d9cd"] };
+const ENCRE = { pluie: "#2b3a52", nuit: "#f6ecd3", ocre: "#3a2318", papier: "#3a2a20", prunier: "#4a2333", jade: "#1f4a41" };
+const DECOR_IMG = { pluie: "images/recap-encre.svg", nuit: "images/recap-nuit.svg", ocre: "images/recap-hanok.svg", papier: "images/recap-encre.svg", jade: "images/recap-bambou.svg", prunier: "images/recap-prunier-2.svg" };
 function chargerImage(src) {
   return new Promise((ok) => {
     if (!src) { ok(null); return; }
@@ -348,6 +368,16 @@ async function dessinerStory(e, b, resume) {
         if (y + h < 1600) await affiche(x, y, w, h, l[k]);
       }
     } else if (e.type === "drama") { await affiche(W / 2 - 250, 400, 500, 700, e.drama); centre(e.titre, "800 72px Inter, sans-serif", encre, 1250); if (e.texte) centre(e.texte, "italic 500 42px Inter, sans-serif", encre, 1330); }
+    else if (e.type === "podium") {
+      const pos = [[W / 2 - 300, 1, 2], [W / 2, 0, 1], [W / 2 + 300, 2, 3]];
+      for (const [cx, k, rang] of pos) { const d = e.podium[k]; const hb = [340, 250, 180][rang - 1]; const y0 = 1500 - hb;
+        ctx.fillStyle = ["#e3c06a", "#c9d3e6", "#d9a070"][rang - 1]; ctx.fillRect(cx - 130, y0, 260, hb); ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.fillRect(cx - 130, y0, 260, 14);
+        ctx.fillStyle = "#5a3a26"; ctx.font = "70px 'Press Start 2P', monospace"; ctx.textAlign = "center"; ctx.fillText(String(rang), cx, y0 + hb / 2 + 35);
+        await affiche(cx - 110, y0 - 340, 220, 308, d); }
+    } else if (e.type === "flops") {
+      for (const [k, d] of e.flops.entries()) { ctx.save(); ctx.filter = "grayscale(.6)"; await affiche(120 + k * 300, 620 + (k % 2) * 80, 240, 336, d); ctx.restore(); }
+      lignes("Pas pour toi cette fois… on passe à autre chose", "500 42px Inter, sans-serif", encre, 1260, 60);
+    }
     else if (e.type === "visages-annee") { for (const [k, p] of e.duo.entries()) { const cx = e.duo.length > 1 ? W / 2 + (k ? 210 : -210) : W / 2; await medaillonC(cx, 820, 160, p.photo, p === b.acteur ? "lui" : "elle"); centre(nomAffiche(p.nom), "800 46px Inter, sans-serif", encre, 1080); ctx.textAlign = "center"; } e.duo.forEach((p, k) => { const cx = e.duo.length > 1 ? W / 2 + (k ? 210 : -210) : W / 2; ctx.fillStyle = encre; ctx.font = "800 46px Inter, sans-serif"; ctx.fillText(nomAffiche(p.nom), cx, 1080); ctx.font = "500 36px Inter, sans-serif"; ctx.fillText(`${p.n} dramas`, cx, 1140); }); }
     else if (e.type === "visages") { papier(70, 360, 940, 1300); for (const [k, p] of e.visages.slice(0, 16).entries()) { const cx = 200 + (k % 4) * 227, cy = 500 + Math.floor(k / 4) * 290; await medaillonC(cx, cy, 72, p.photo, p.role === "acteur" ? "lui" : "elle"); ctx.fillStyle = "#3a2a20"; ctx.font = "700 28px Inter, sans-serif"; ctx.textAlign = "center"; ctx.fillText(nomAffiche(p.nom).slice(0, 16), cx, cy + 130); } }
     else if (e.type === "duos") {

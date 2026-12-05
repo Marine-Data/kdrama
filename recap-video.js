@@ -33,6 +33,18 @@ export async function creerVideoRecap(b, surProgres = () => {}) {
   try { await document.fonts.load("40px 'Press Start 2P'"); await document.fonts.load("800 40px Inter"); } catch (e) { /* police de secours */ }
   const p0 = b.duos[0];
   const [affiche, elle, lui] = await Promise.all([chargerImage(b.prefere?.poster_url), chargerImage(p0?.elle.photo), chargerImage(p0?.lui.photo)]);
+  const carrousel = (b.classement || []).slice(0, 10);
+  const imgs = new Map(await Promise.all([...new Set([...carrousel, ...(b.top3 || []), ...(b.flops || [])])].map(async (d) => [d, await chargerImage(d.poster_url)])));
+  // affiche en rouleau : image, barres de bois, sceau de note
+  const rouleau = (d, cx, cy, w, alpha = 1, gris = 0) => {
+    const h = w * 1.4, im = imgs.get(d); ctx.save(); ctx.globalAlpha = alpha; ctx.translate(cx, cy);
+    ctx.shadowColor = "rgba(40,25,15,.35)"; ctx.shadowBlur = w * .2; ctx.shadowOffsetY = w * .1; ctx.fillStyle = "#efe2c4"; ctx.fillRect(-w / 2 - 5, -h / 2 - 5, w + 10, h + 10); ctx.shadowColor = "transparent";
+    if (im) { ctx.save(); ctx.beginPath(); ctx.rect(-w / 2, -h / 2, w, h); ctx.clip(); if (gris) ctx.filter = `grayscale(${gris}) brightness(.92)`; const sc = Math.max(w / im.width, h / im.height); ctx.drawImage(im, -im.width * sc / 2, -im.height * sc / 2, im.width * sc, im.height * sc); ctx.restore(); }
+    else { ctx.fillStyle = "#6b4a3a"; ctx.fillRect(-w / 2, -h / 2, w, h); ctx.fillStyle = "#fff"; ctx.font = `700 ${Math.round(w / 9)}px Inter, sans-serif`; ctx.textAlign = "center"; ctx.fillText(String(d.titre).slice(0, 14), 0, h / 2 - 20); }
+    ctx.fillStyle = "#6b4430"; ctx.fillRect(-w / 2 - 6, -h / 2 - w * .07, w + 12, w * .07); ctx.fillRect(-w / 2 - 6, h / 2, w + 12, w * .07);
+    if (d.note !== null && d.note !== undefined && d.note !== "") { const t2 = w * .26; ctx.translate(w / 2 - t2 * .25, h / 2 - t2 * .15); ctx.rotate(-.12); ctx.fillStyle = "#b8433a"; ctx.fillRect(-t2 / 2, -t2 / 2, t2, t2); ctx.fillStyle = "#fff8e6"; ctx.font = `${Math.round(t2 * .36)}px 'Press Start 2P', monospace`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(fmtNote(Number(d.note)), 0, 2); }
+    ctx.restore();
+  };
   const pseudo = state.profil?.pseudo || "";
 
   // ---------- éléments ----------
@@ -103,6 +115,14 @@ export async function creerVideoRecap(b, surProgres = () => {}) {
       texte(`drama${b.nb > 1 ? "s" : ""} terminé${b.nb > 1 ? "s" : ""}`, W / 2, 1000, "800 70px Inter, sans-serif", "#3a2318", entre(t, .6));
       const ep = String(Math.round(b.episodes * sortie((t - .8) / 1.2))); [...ep.padStart(String(b.episodes).length, " ")].forEach((ch, k, l) => { if (ch !== " ") volet(W / 2 - l.length * 55 + k * 110, 1110, 96, 130, ch, (t - .8 - k * .08) / .5, "#1f4a41", "#e3f2ee", 52); });
       texte("épisodes regardés", W / 2, 1320, "600 48px Inter, sans-serif", "#3a2318", entre(t, 1.1)); } },
+    { d: 3.2, f: (t) => { fond("#f6efe0", "#e4d6ba"); etiquette(`Mes ${b.nb} dramas de ${b.annee}`, 360, "#5a4632", entre(t, 0));
+      const pr = ctx.createLinearGradient(0, 420, 0, 1500); pr.addColorStop(0, "rgba(255,240,200,.55)"); pr.addColorStop(1, "rgba(255,240,200,0)"); ctx.fillStyle = pr; ctx.beginPath(); ctx.moveTo(W / 2 - 50, 420); ctx.lineTo(W / 2 + 50, 420); ctx.lineTo(W / 2 + 420, 1500); ctx.lineTo(W / 2 - 420, 1500); ctx.fill();
+      const sol = ctx.createRadialGradient(W / 2, 1270, 20, W / 2, 1270, 480); sol.addColorStop(0, "rgba(201,162,74,.28)"); sol.addColorStop(1, "rgba(201,162,74,0)"); ctx.fillStyle = sol; ctx.beginPath(); ctx.ellipse(W / 2, 1270, 480, 90, 0, 0, 7); ctx.fill();
+      const n = carrousel.length || 1, R = 330, rot = -t * .9 + .4;
+      carrousel.map((d, k) => { const a = rot + k * Math.PI * 2 / n; return { d, x: Math.sin(a) * R, z: Math.cos(a) }; }).sort((p, q) => p.z - q.z).forEach(({ d, x, z }) => {
+        const sc = .62 + .38 * (z + 1) / 2, w = 250 * sc; rouleau(d, W / 2 + x, 960 - (1 - sc) * 60, w, .35 + .65 * (z + 1) / 2);
+      });
+      texte("DRAMA DE L'ANNÉE", W / 2, 1450, "800 32px Inter, sans-serif", "#b8433a", entre(t, .8)); if (b.prefere) texte(b.prefere.titre, W / 2, 1540, "800 72px Inter, sans-serif", "#3a2a20", entre(t, 1)); } },
     { d: 3, f: (t) => { fond("#fdf1f1", "#f1c3cd"); petales(t); if (!b.prefere) return; etiquette("Mon drama de l'année", 330, "#8a3a52", entre(t, 0));
       const aw = 560, ah = 790, ang = Math.sin(t * 1.4) * .12, p = sortie(t / .8);
       ctx.save(); ctx.translate(W / 2, 420 + ah / 2); ctx.globalAlpha = p; ctx.transform(Math.cos(ang), Math.sin(ang) * .15, 0, 1, 0, 0); ctx.scale(.85 + .15 * p, .85 + .15 * p);
@@ -116,6 +136,19 @@ export async function creerVideoRecap(b, surProgres = () => {}) {
         ctx.fillStyle = "#b8433a"; ctx.fillRect(-80, -80, 160, 160); ctx.strokeStyle = "#fff3e0"; ctx.lineWidth = 5; ctx.strokeRect(-68, -68, 136, 136);
         ctx.fillStyle = "#fff3e0"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "54px 'Press Start 2P', monospace"; ctx.fillText(fmtNote(Number(b.prefere.note)), 0, 6); ctx.restore(); } }
       if (b.prefere.chef_doeuvre) texte("Un chef-d'œuvre, rien de moins.", W / 2, 1480, "italic 500 46px Inter, sans-serif", "#4a2333", entre(t, 1.4)); } },
+    ...(b.top3 && b.top3.length >= 3 ? [{ d: 3, f: (t) => { fond("#fbeed6", "#e7b082"); feuillesOr(t * .7); etiquette("Mon top 3", 360, "#8a5a3b", entre(t, 0));
+      [[1, -330, 260, ["#e7ecf4", "#aab6c8"]], [0, 0, 380, ["#f3d98c", "#c9a24a"]], [2, 330, 190, ["#ecc49b", "#b97a4a"]]].forEach(([k, dx, hb, [c1, c2]], ordre) => {
+        const p = ressort((t - .2 - ordre * .25) / .9), x = W / 2 + dx, base = 1560, y0 = base - hb * lim(p);
+        const g = ctx.createLinearGradient(0, y0, 0, base); g.addColorStop(0, c1); g.addColorStop(1, c2); ctx.fillStyle = g; ctx.fillRect(x - 150, y0, 300, base - y0);
+        ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.fillRect(x - 150, y0, 300, 16); if (k === 0) { ctx.save(); ctx.shadowColor = "rgba(227,192,106,.7)"; ctx.shadowBlur = 50; ctx.fillStyle = "rgba(255,240,200,.15)"; ctx.fillRect(x - 150, y0, 300, base - y0); ctx.restore(); }
+        ctx.fillStyle = "#5a3a26"; ctx.font = "80px 'Press Start 2P', monospace"; ctx.textAlign = "center"; ctx.globalAlpha = lim(p); ctx.fillText(String(k + 1), x, y0 + Math.min(hb, base - y0) / 2 + 40); ctx.globalAlpha = 1;
+        const pa = sortie((t - .7 - ordre * .25) / .6); if (pa > 0) rouleau(b.top3[k], x, y0 - 230 - (1 - pa) * 120, k === 0 ? 290 : 240, pa);
+      }); } }] : []),
+    ...(b.flops && b.flops.length ? [{ d: 2.6, f: (t) => { fond("#e6ecf4", "#b9c6d8");
+      ctx.strokeStyle = "rgba(60,80,110,.45)"; ctx.lineWidth = 2.5; for (let k = 0; k < 70; k++) { const x = (k * 157) % (W + 200) - (t * 260) % 200, y = ((t * 1400 + k * 271) % (H + 200)) - 100; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 14, y + 70); ctx.stroke(); }
+      etiquette(b.flops.length > 1 ? `Mes ${b.flops.length} flops` : "Mon flop", 420, "#2b3a52", entre(t, 0));
+      b.flops.forEach((d, k) => { const p = ressort((t - .2 - k * .2) / .9), n = b.flops.length, x = W / 2 + (k - (n - 1) / 2) * 310; ctx.save(); ctx.translate(x, 900 - (1 - p) * 300); ctx.rotate([-.14, .07, -.05][k] * lim(p)); ctx.globalAlpha = lim(p * 2); rouleau(d, 0, 0, 260, 1, .6); ctx.restore(); });
+      texte("Pas pour moi cette fois… ☔", W / 2, 1360, "600 52px Inter, sans-serif", "#2b3a52", entre(t, 1)); } }] : []),
     { d: 2.8, f: (t) => { fond("#fdf1f1", "#f1c3cd"); petales(t * .6); if (!p0) return; etiquette("Mon duo préféré", 480, "#b8433a", entre(t, 0));
       const aura = ctx.createRadialGradient(W / 2, 760, 20, W / 2, 760, 520); aura.addColorStop(0, `rgba(255,236,200,${(.7 + .2 * Math.sin(t * 3)).toFixed(2)})`); aura.addColorStop(1, "rgba(242,182,196,0)"); ctx.fillStyle = aura; ctx.fillRect(0, 300, W, 900);
       medaillon(W / 2 - 220, 760, 175, elle, "#f6d5dc", (t - .1) / .9); medaillon(W / 2 + 220, 760, 175, lui, "#cfe8e1", (t - .35) / .9);

@@ -2192,3 +2192,30 @@ button.en-cours-titre span { opacity: .5; font-weight: 400; }
 .rv-video-attente .rv-video-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
 .rv-video-attente .rv-video-actions button { width: 100%; }
 .rv-video-attente video { display: block; width: 46%; margin: 0 auto 12px; border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,.4); }
+
+/* Récap : podium 3D et flops sous la pluie */
+.rc-pluie { background: linear-gradient(180deg, #e6ecf4 0%, #cfd8e5 60%, #b9c6d8 100%); color: #2b3a52; }
+.rv-pluie { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+.rv-pluie i { position: absolute; top: -40px; width: 1.2px; height: 34px; background: linear-gradient(transparent, rgba(60,80,110,.7)); transform: rotate(12deg); animation: rv-pluie var(--d) linear infinite; }
+@keyframes rv-pluie { to { transform: translate(-60px, 110vh) rotate(12deg); } }
+.rv-podium { display: flex; align-items: flex-end; justify-content: center; gap: 8px; perspective: 700px; margin-top: 4vh; }
+.rv-marche { display: flex; flex-direction: column; align-items: center; width: 104px; animation: rv-monte .9s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * .25s + .2s); }
+@keyframes rv-monte { from { transform: translateY(80px); opacity: 0; } to { transform: none; opacity: 1; } }
+.rv-marche-affiche { position: relative; z-index: 2; margin-bottom: -6px; animation: rv-pose .7s cubic-bezier(.3,1.4,.5,1) both; animation-delay: calc(var(--i) * .25s + .7s); }
+.rv-marche.r1 .rv-marche-affiche .rc-rouleau { width: 96px; } .rv-marche .rc-rouleau { width: 78px; }
+@keyframes rv-pose { from { transform: translateY(-60px) rotate(-6deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.rv-marche-bloc { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: var(--h); transform-style: preserve-3d;
+  background: linear-gradient(180deg, var(--c1), var(--c2)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.35), 0 18px 24px rgba(74,46,31,.25); }
+.rv-marche-dessus { position: absolute; left: 0; right: 0; top: 0; height: 22px; transform-origin: top; transform: rotateX(70deg); background: linear-gradient(180deg, rgba(255,255,255,.65), var(--c1)); }
+.rv-marche-bloc b { font-size: 30px; color: #5a3a26; text-shadow: 1px 1px 0 rgba(255,255,255,.5), 2px 2px 0 rgba(0,0,0,.15); }
+.rv-marche.r1 { --c1: #f3d98c; --c2: #c9a24a; } .rv-marche.r2 { --c1: #e7ecf4; --c2: #aab6c8; } .rv-marche.r3 { --c1: #ecc49b; --c2: #b97a4a; }
+.rv-marche.r1 .rv-marche-bloc { box-shadow: inset 0 0 0 1px rgba(255,255,255,.45), 0 0 30px rgba(227,192,106,.45), 0 18px 24px rgba(74,46,31,.25); }
+.rv-marche small { margin-top: 8px; font-size: 11px; font-weight: 700; line-height: 1.2; text-align: center; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.rv-flops { display: flex; justify-content: center; gap: 14px; margin-top: 2vh; }
+.rv-flop { display: flex; flex-direction: column; align-items: center; width: 96px; animation: rv-tombe 1s cubic-bezier(.3,1.3,.5,1) both; animation-delay: calc(var(--i) * .2s + .2s); }
+.rv-flop .rc-rouleau { width: 92px; filter: grayscale(.55) brightness(.92); }
+.rv-flop small { margin-top: 10px; font-size: 11px; font-weight: 700; text-align: center; line-height: 1.2; }
+@keyframes rv-tombe { from { transform: translateY(-70px) rotate(0); opacity: 0; } to { transform: rotate(var(--r)); opacity: 1; } }
+.rc-deja .rv-marche, .rc-deja .rv-marche-affiche { animation: none; }
+.rc-deja .rv-flop { animation: none; transform: rotate(var(--r)); }
+@media (prefers-reduced-motion: reduce) { .rv-pluie { display: none; } .rv-marche, .rv-marche-affiche, .rv-flop { animation-duration: .01s !important; animation-delay: 0s !important; } }
