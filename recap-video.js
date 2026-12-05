@@ -35,10 +35,10 @@ export async function creerVideoRecap(b, surProgres = () => {}) {
   try { await document.fonts.load("40px 'Press Start 2P'"); await document.fonts.load("800 40px Inter"); } catch (e) { /* police de secours */ }
   const p0 = b.duos[0];
   const [affiche, elle, lui] = await Promise.all([chargerImage(b.prefere?.poster_url), chargerImage(p0?.elle.photo), chargerImage(p0?.lui.photo)]);
-  const tj = b.toujours, visTj = tj ? [...tj.coeur, ...(tj.fidele ? [tj.fidele] : [])] : [];
+  const tj = b.toujours, visTj = tj ? tj.visages : [], persTj = tj ? [...tj.coulisses, ...tj.visages] : [];
   const imgsTj = await Promise.all(visTj.map((x) => chargerImage(x.photo)));
   const carrousel = (b.classement || []).slice(0, 10);
-  const imgs = new Map(await Promise.all([...new Set([...carrousel, ...(b.top3 || []), ...(b.flops || [])])].map(async (d) => [d, await chargerImage(d.poster_url)])));
+  const imgs = new Map(await Promise.all([...new Set([...carrousel, ...(b.top3 || []), ...(b.flops || []), ...persTj.flatMap((x) => x.titres.slice(0, 6))])].map(async (d) => [d, await chargerImage(d.poster_url)])));
   // affiche en rouleau : image, barres de bois, sceau de note
   const rouleau = (d, cx, cy, w, alpha = 1, gris = 0) => {
     const h = w * 1.4, im = imgs.get(d); ctx.save(); ctx.globalAlpha = alpha; ctx.translate(cx, cy);
@@ -166,14 +166,24 @@ export async function creerVideoRecap(b, surProgres = () => {}) {
       medaillon(W / 2 - 220, 760, 175, elle, "#f6d5dc", (t - .1) / .9); medaillon(W / 2 + 220, 760, 175, lui, "#cfe8e1", (t - .35) / .9);
       lettres(`${nomAffiche(p0.elle.nom)} & ${nomAffiche(p0.lui.nom)}`, 1100, 66, "800 TAILLEpx Inter, sans-serif", t, .6, false, "#4a2333");
       texte(`${p0.titre}${p0.note ? ` · ${fmtNote(Number(p0.note))}` : ""}`, W / 2, 1180, "500 46px Inter, sans-serif", "#6b4a5a", entre(t, 1.3)); } },
-    ...(tj ? [{ d: 3.6, tacs: [.3, 1.2], f: (t) => { fond("#f6efe0", "#e4d6ba"); feuillesOr(t * .4); etiquette("Depuis mon tout premier drama", Y_TITRE, "#5a4632", entre(t, 0));
-      let y = 520; const m = (x) => (x.moy !== null ? ` · ${fmtNote(Math.round(x.moy * 10) / 10)}/10` : "");
-      const bloc = (titre, x, sous, debut) => { texte(titre.toUpperCase(), W / 2, y, "700 30px Inter, sans-serif", "#b8433a", entre(t, debut)); lettres(nomAffiche(x.nom), y + 82, 66, "800 TAILLEpx Inter, sans-serif", t, debut + .1, false, "#3a2a20");
-        texte(`${sous} · ${x.n} dramas${m(x)}`, W / 2, y + 140, "500 36px Inter, sans-serif", "#6b5a4a", entre(t, debut + .4)); y += 210; };
-      tj.plumes.forEach((x, k) => bloc(k ? "Et aussi" : "Ma plume de cœur", x, "scénariste", .2 + k * .4));
-      if (tj.realisateur) bloc("Mon réalisateur", tj.realisateur, "réalisation", 1);
-      visTj.forEach((x, k) => { const cx = W / 2 + (k - (visTj.length - 1) / 2) * 300, cy = Math.min(y + 110, 1300); medaillon(cx, cy, 95, imgsTj[k], x.role === "acteur" ? "#cfe8e1" : "#f6d5dc", (t - 1.4 - k * .2) / .8);
-        texte(nomAffiche(x.nom), cx, cy + 165, "800 36px Inter, sans-serif", "#3a2a20", entre(t, 1.7 + k * .2)); texte(`${x.n} dramas${m(x)}`, cx, cy + 210, "500 30px Inter, sans-serif", "#6b5a4a", entre(t, 1.8 + k * .2)); }); } }] : []),
+    // Depuis le tout premier drama : une scène par personne, son nom et ses affiches qui surgissent.
+    ...persTj.map((x) => { const af = x.titres.slice(0, 6), acteur = x.metier === "acteur" || x.metier === "actrice";
+      const couleurs = { "scénariste": ["#fbeed6", "#e7b082", "#8a5a3b"], "réalisation": ["#e3f2ee", "#a9d3c8", "#1f4a41"], actrice: ["#fdf1f1", "#f1c3cd", "#8a3a52"], acteur: ["#e3f2ee", "#a9d3c8", "#1f4a41"] }[x.metier] || ["#f6efe0", "#e4d6ba", "#5a4632"];
+      return { d: 2.6, tacs: [.25, ...af.map((_, k) => .75 + k * .12)], f: (t) => {
+        fond(couleurs[0], couleurs[1]); if (x.metier === "actrice") petales(t * .6); else feuillesOr(t * .5);
+        etiquette("Depuis mon 1er drama", Y_TITRE, couleurs[2], entre(t, 0)); texte(x.etiquette.toUpperCase(), W / 2, Y_TITRE + 56, "700 30px Inter, sans-serif", "#b8433a", entre(t, .1));
+        if (acteur) { const aura = ctx.createRadialGradient(W / 2, 600, 20, W / 2, 600, 330); aura.addColorStop(0, "rgba(255,240,210,.85)"); aura.addColorStop(1, "rgba(255,240,210,0)"); ctx.fillStyle = aura; ctx.fillRect(0, 280, W, 640);
+          medaillon(W / 2, 580, 130, imgsTj[visTj.indexOf(x)], x.role === "acteur" ? "#cfe8e1" : "#f6d5dc", (t - .05) / .7); }
+        else { const p = (t - .1) / .5; if (p > 0) { ctx.save(); ctx.translate(W / 2, 600); ctx.rotate(-.1); const sc = 1 + (1 - ressort(p)) * 1.2; ctx.scale(sc, sc); ctx.globalAlpha = lim(p * 3);
+          ctx.shadowColor = "rgba(120,40,30,.35)"; ctx.shadowBlur = 40; ctx.shadowOffsetY = 20; ctx.fillStyle = "#b8433a"; ctx.fillRect(-130, -130, 260, 260); ctx.shadowColor = "transparent"; ctx.strokeStyle = "#fff3e0"; ctx.lineWidth = 7; ctx.strokeRect(-112, -112, 224, 224);
+          ctx.fillStyle = "#fff3e0"; ctx.textAlign = "center"; ctx.font = "800 96px 'Noto Sans KR', sans-serif"; ctx.fillText(x.metier === "scénariste" ? "작가" : "감독", 0, 34); ctx.restore(); } }
+        const nom = nomAffiche(x.nom); lettres(nom, 860, nom.length > 16 ? 76 : 96, "800 TAILLEpx Inter, sans-serif", t, .3, false, "#2a1d16");
+        texte(`${x.metier} · ${x.n} dramas vus${x.moy !== null ? ` · ${fmtNote(Math.round(x.moy * 10) / 10)}/10` : ""}`, W / 2, 925, "600 38px Inter, sans-serif", couleurs[2], entre(t, .6));
+        const par = af.length <= 3 ? af.length : Math.ceil(af.length / 2), w = af.length <= 3 ? 270 : 160;
+        af.forEach((d, k) => { const p = (t - .7 - k * .12) / .6; if (p <= 0) return; const ligne = Math.floor(k / par), col = k % par, n = Math.min(par, af.length - ligne * par);
+          const cx = W / 2 + (col - (n - 1) / 2) * (w + 34), cy = 965 + w * .7 + 20 + ligne * (w * 1.4 + 50);
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate((1 - sortie(p)) * (k % 2 ? .5 : -.5) + [-.12, .09, -.05, .1, -.08, .05][k]); const sc = .2 + .8 * ressort(p); ctx.scale(sc, sc); rouleau(d, 0, 0, w, lim(p * 3)); ctx.restore(); });
+      } }; }),
     { d: 1.7, tacs: [.7], f: (t) => { fond("#121c38", "#2b3f6e"); etoiles(t + 9); lune(820, 420, 60, t + 3); envol(t + 4, 16, 9);
       lettres("À l'année prochaine", 900, 86, "800 TAILLEpx Inter, sans-serif", t, .05, true); texte(`${b.nb} dramas · ${b.episodes} épisodes`, W / 2, 1010, "600 50px Inter, sans-serif", "#dfe5f1", entre(t, .4)); cachet(W / 2, 1300, (t - .6) / .5); } },
   ];
