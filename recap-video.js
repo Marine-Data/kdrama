@@ -201,7 +201,7 @@ export async function creerVideoRecap(b, surProgres = () => {}) {
             const cfg = { codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 };
             if ((await AudioEncoder.isConfigSupported(cfg)).supported) { configAudio = cfg; codecMux = mux; break; }
           }
-          if (configAudio) musique = await musiqueVideo(total + .3, reperes);
+          if (configAudio) { const debuts = []; scenes.reduce((d, sc) => { debuts.push(d); return d + sc.d; }, 0); musique = await musiqueVideo(total + .3, reperes, debuts); }
         }
       } catch (e) { musique = null; }
       const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: "avc", width: W, height: H }, ...(musique ? { audio: { codec: codecMux, sampleRate: 48000, numberOfChannels: 2 } } : {}), fastStart: "in-memory", firstTimestampBehavior: "offset" });
