@@ -107,7 +107,8 @@ function passeFiltres(d) {
 }
 function filtresHtml() {
   const f = filtres();
-  return FILTRES.map(([cle, val, nom]) => `<button type="button" class="rg-filtre ${f[cle] === val ? "actif" : ""}" data-rg-filtre="${cle}:${val}" aria-pressed="${f[cle] === val}">${nom}</button>`).join("");
+  return FILTRES.map(([cle, val, nom]) => `<button type="button" class="rg-filtre ${f[cle] === val ? "actif" : ""}" data-rg-filtre="${cle}:${val}" aria-pressed="${f[cle] === val}">${nom}</button>`).join("")
+    + (filtresActifs() ? `<button type="button" class="rg-filtre rg-filtre-effacer" data-rg-sans-filtre="1">✕ Effacer</button>` : "");
 }
 
 // ---------- lignes de résultat ----------
@@ -230,7 +231,7 @@ function resultatsHtml(q) {
   if (t.length < 2) {
     if (!filtresActifs()) return accueilHtml();
     const liste = (state.entries || []).filter(passeFiltres).sort((a, b) => (b.annee || 0) - (a.annee || 0));
-    return bloc(`Dramas · ${liste.length}`, "dramas", liste.map(ligneDrama), 12) || `<p class="tr-note">Aucun drama avec ces filtres.</p>`;
+    return bloc(`Dramas · ${liste.length}`, "dramas", liste.map(ligneDrama), 12) || `<p class="tr-note">Aucun drama avec ces filtres.</p><button type="button" class="ghost-btn" data-rg-sans-filtre="1">Effacer les filtres</button>`;
   }
   const dramas = (state.entries || []).map((d) => ({ d, s: Math.max(score(q, d.titre), score(q, d.titre_kr), score(q, d.titre_fr)) }))
     .filter((x) => x.s > 0 && passeFiltres(x.d)).sort((a, b) => b.s - a.s || (b.d.annee || 0) - (a.d.annee || 0)).map((x) => x.d);
@@ -333,6 +334,9 @@ function installer() {
       const [cle, val] = filtre.dataset.rgFiltre.split(":");
       const f = { ...filtres() };
       f[cle] = f[cle] === val ? null : val;
+      // « Note 8+ » ne concerne que les dramas vus : il s'exclut avec « À voir » et « Pas encore vus ».
+      if (cle === "note" && f.note && f.statut && f.statut !== "vu") f.statut = null;
+      if (cle === "statut" && f.statut && f.statut !== "vu") f.note = null;
       state.rechercheGlobale.filtres = f; state.rechercheGlobale.tout = null;
       majResultats(); return;
     }
@@ -346,7 +350,7 @@ function installer() {
       majResultats(); chercherAmies(state.rechercheGlobale.q); return;
     }
     if (e.target.closest("[data-rg-effacer]")) { try { localStorage.removeItem(CLE_RECENTES); } catch (err) { /* rien */ } majResultats(); return; }
-    if (e.target.closest("[data-rg-sans-filtre]")) { state.rechercheGlobale.filtres = {}; majResultats(); return; }
+    if (e.target.closest("[data-rg-sans-filtre]")) { state.rechercheGlobale.filtres = {}; state.rechercheGlobale.tout = null; majResultats(); return; }
     const ajouter = e.target.closest("[data-rg-ajouter]");
     if (ajouter) {
       const titre = ajouter.dataset.rgAjouter;

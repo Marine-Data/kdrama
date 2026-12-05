@@ -1744,7 +1744,9 @@ function coupsDeCoeurHtml(entries, isMe) {
 }
 
 function dernierVuHtml(entries, isMe, profilId) {
-  const cle = (e) => e.date_visionnage || String(e.vu_le || "").slice(0, 10);
+  // Seulement les dramas avec une vraie date « Vu le » : un drama ajouté en vrac (sans date)
+  // ne doit pas passer pour le dernier regardé.
+  const cle = (e) => e.date_visionnage || "";
   const dernier = entries.filter(cle).sort((a, b) => cle(b).localeCompare(cle(a)) || String(b.vu_le || "").localeCompare(String(a.vu_le || "")))[0];
   if (!dernier) return "";
   const liked = hasLikedVisionnage(dernier.visionnage_id);
