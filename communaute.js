@@ -7,7 +7,7 @@ import {
   hasLikedVisionnage, getVisionnageLikeCount, getVisionnageCommentCount, isFollowing,
 } from './social.js';
 import { stampHtml } from './catalogue.js';
-import { chargerImpressions, impressionCardHtml } from './impressions.js';
+import { chargerImpressions, impressionCardHtml, audienceDe } from './impressions.js';
 import { chargerModeration, estBloque } from './moderation.js';
 import { EVENTAIL_MINI } from './icones.js';
 import { podiumNuitHtml } from './ambiances.js';
@@ -68,7 +68,7 @@ function entreesBrutes() {
     ...(state.activitesAVoir || []).map((m) => ({ type: "a_voir", date: m.created_at, data: m })),
     ...(state.tierlists || []).filter((t) => t.est_publique).map((t) => ({ type: "tierlist", date: t.created_at, data: t })),
     ...(state.activitesCadeaux || []).map((c) => ({ type: "cadeau", date: c.created_at, data: c })),
-    ...(state.impressions || []).filter((i) => !i.prive).map((i) => ({ type: "impression", date: i.created_at, data: i })),
+    ...(state.impressions || []).filter((i) => audienceDe(i) !== "moi").map((i) => ({ type: "impression", date: i.created_at, data: i })),
     // Un drama vu qui a déjà un avis écrit n'apparaît qu'une fois : par son avis.
     ...(state.activitesVisionnages || []).filter((v) => v.dramas && !avisParCle.has(`${v.user_id}|${v.drama_id}`))
       .map((v) => ({ type: "visionnage", date: v.created_at, data: v })),
