@@ -2532,3 +2532,38 @@ html.mode-soir .impression-spoiler-coche { background: rgba(227,168,87,.12); col
 .rc-duo-annee.deux .rc-visage-affiches { max-width: 160px; }
 .rc-duo-annee.deux .rc-visage-affiches .rv-pop { width: 62px; }
 .rc-visage-affiches .rv-pop small { font-size: 9px; }
+
+/* =====================================================================
+   Récap — profondeur et 3D : parallaxe au doigt / à l'inclinaison,
+   médaillons épais comme des pièces, affiches en perspective avec reflets.
+   ===================================================================== */
+.bilan-ecran[class*="rc-"] { perspective: 1100px; }
+.bilan-ecran[class*="rc-"] .bilan-contenu { transform: rotateY(calc(var(--rx, 0) * 5deg)) rotateX(calc(var(--ry, 0) * -4deg)); will-change: transform; }
+.bilan-ecran[class*="rc-"] .rc-decor { translate: calc(var(--rx, 0) * -14px) calc(var(--ry, 0) * -7px); }
+.bilan-ecran[class*="rc-"] .rc-haut { translate: calc(var(--rx, 0) * 4px) 0; }
+/* médaillons : une vraie pièce avec de l'épaisseur et un reflet qui tourne avec l'inclinaison */
+.rc-type-visages-annee .rc-med, .rc-type-duos .rv-piece .rc-med, .rc-type-visages .rc-med { box-shadow: 0 1px 0 #d8b468, 0 2px 0 #c9a24a, 0 3px 0 #b8903c, 0 4px 0 #a47e33, 0 5px 0 #8d6b2a, 0 14px 22px rgba(40,25,10,.35) !important; }
+.rc-type-visages-annee .rc-med::after, .rc-type-duos .rv-piece .rc-med::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: 3;
+  background: linear-gradient(calc(120deg + var(--rx, 0) * 40deg), rgba(255,255,255,0) 35%, rgba(255,255,255,.45) 50%, rgba(255,255,255,0) 65%); mix-blend-mode: soft-light; }
+.rc-type-visages-annee .rv-piece .rc-med { animation: rv-piece-flotte 5s ease-in-out infinite; }
+@keyframes rv-piece-flotte { 0%, 100% { transform: translateY(0) rotateY(-8deg); } 50% { transform: translateY(-8px) rotateY(8deg); } }
+/* affiches sous les visages : en éventail sur un sol, avec reflet */
+.rc-visage-affiches { perspective: 700px; transform-style: preserve-3d; }
+.rc-visage-affiches .rv-pop:nth-child(odd) { --ry3: 14deg; } .rc-visage-affiches .rv-pop:nth-child(even) { --ry3: -14deg; }
+.rc-visage-affiches .rv-pop .rc-rouleau { transform: rotateY(var(--ry3, 0deg)) translateZ(10px); box-shadow: 0 14px 22px rgba(20,60,50,.3); }
+/* flops : affiches qui penchent en profondeur sous la pluie, reflet dans la flaque */
+.rv-flops { perspective: 800px; transform-style: preserve-3d; }
+.rv-flop .rc-rouleau { transform: rotateY(calc(var(--r) * 3)) rotateX(6deg); box-shadow: 0 18px 26px rgba(30,40,60,.35); }
+.rv-flop:nth-child(2) .rc-rouleau { transform: translateZ(40px) rotateX(6deg) scale(1.04); }
+.rc-type-flops .bilan-contenu::after { content: ""; position: absolute; left: 50%; top: 45%; width: 320px; height: 60px; margin-left: -160px; border-radius: 50%; z-index: -1;
+  background: radial-gradient(ellipse, rgba(140,160,190,.45), transparent 70%); transform: rotateX(70deg); }
+.rv-pluie i:nth-child(3n) { filter: blur(1.2px); transform: scale(1.6); }
+/* tous les visages : une table vue légèrement d'en haut, les pièces posées dessus */
+.rc-type-visages .rc-visages-grille { transform: rotateX(14deg); transform-style: preserve-3d; }
+.rc-type-visages .rc-visage .rc-med { transform: translateZ(14px); }
+.rc-type-visages .rc-papier.rc-visages { box-shadow: 0 1px 0 #e6d6b4, 0 4px 0 #ddcaa4, 0 8px 0 #cdb68c, 0 26px 40px rgba(74,46,31,.28); }
+/* duos : les cartes de la liste sont des tablettes posées en relief */
+.rc-type-duos .rv-couple { box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 3px 0 rgba(138,58,82,.14), 0 10px 18px rgba(138,58,82,.16) !important; }
+/* âme sœur : le pourcentage en relief, plan d'orbite incliné */
+
+@media (prefers-reduced-motion: reduce) { .bilan-ecran[class*="rc-"] .bilan-contenu { transform: none; } .rc-type-visages-annee .rv-piece .rc-med { animation: none; } }

@@ -570,6 +570,20 @@ async function partager() {
 
 let installe = false;
 export function installerBilan() {
+  // Profondeur : le récap suit le doigt (ou l'inclinaison du téléphone) — le décor glisse à l'opposé du contenu.
+  let cx = 0, cy = 0, tx = 0, ty = 0, boucle = null;
+  const viser = (x, y) => { tx = Math.max(-1, Math.min(1, x)); ty = Math.max(-1, Math.min(1, y)); if (!boucle) boucle = requestAnimationFrame(suivre); };
+  const suivre = () => {
+    cx += (tx - cx) * .08; cy += (ty - cy) * .08;
+    const el = document.getElementById("bilanEcran");
+    if (el) { el.style.setProperty("--rx", cx.toFixed(3)); el.style.setProperty("--ry", cy.toFixed(3)); }
+    boucle = Math.abs(tx - cx) + Math.abs(ty - cy) > .002 && el ? requestAnimationFrame(suivre) : null;
+  };
+  const reduit = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduit) {
+    document.addEventListener("pointermove", (e) => { if (state.bilan) viser((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1); }, { passive: true });
+    window.addEventListener("deviceorientation", (e) => { if (state.bilan && e.gamma !== null) viser(e.gamma / 25, (e.beta - 45) / 25); }, { passive: true });
+  }
   if (installe) return; installe = true;
   document.addEventListener("click", (e) => {
     const choisir = e.target.closest("[data-bilan-choisir]");
