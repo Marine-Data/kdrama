@@ -1750,7 +1750,8 @@ export function renderDramaModal() {
   const peutModifier = isLoggedIn();
 
   return `<div class="modal-overlay" id="dramaModalOverlay">
-    <div class="modal-sheet" id="dramaModalSheet">
+    <div class="modal-sheet ${d.poster_url ? "fiche-immersive" : ""}" id="dramaModalSheet"${d.poster_url ? ` style="--affiche:url('${esc(d.poster_url).replace(/'/g, "%27")}')"` : ""}>
+      ${d.poster_url ? `<span class="fiche-halo" aria-hidden="true"></span>` : ""}
       <div class="modal-handle"></div>
       <div class="modal-header">
         ${state.modalStack.length > 0 ? `<button class="retour-nomme" id="dramaModalBack" aria-label="Retour à ${esc(libelleRetour())}">‹ <span>${esc(libelleRetour())}</span></button>` : positionFicheHtml()}
