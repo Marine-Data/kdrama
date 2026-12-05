@@ -51,6 +51,9 @@ export function calculerToujours(entrees = state.mesEntries || []) {
     ...(fideleSeul ? [{ ...fideleSeul, etiquette: fideleSeul.role === "acteur" ? "Celui qui revient le plus" : "Celle qui revient le plus", metier: fideleSeul.role }] : [])];
   return { plumes, realisateur, coeur, fidele: fideleSeul, coulisses, visages, nb: entrees.length };
 }
+const cleChoix = (a) => `kdrama_recap_drama_${a}`;
+function choixDramaAnnee(a) { try { return localStorage.getItem(cleChoix(a)); } catch (e) { return null; } }
+function choisirDramaAnnee(a, id) { try { localStorage.setItem(cleChoix(a), String(id)); } catch (e) { /* rien */ } }
 export function calculerBilan(annee) {
   const vus = (state.mesEntries || []).filter((e) => e.date_visionnage && new Date(e.date_visionnage).getFullYear() === annee);
   if (!vus.length) return null;
@@ -59,6 +62,12 @@ export function calculerBilan(annee) {
   // Un seul classement pour tout le récap : la note, puis le coup de cœur, puis le plus récent.
   const aUneNote = (e) => e.note !== null && e.note !== undefined && e.note !== "";
   const classement = vus.slice().sort((a, b) => (Number(b.note) || 0) - (Number(a.note) || 0) || (Number(!!b.chef_doeuvre) - Number(!!a.chef_doeuvre)) || String(b.date_visionnage).localeCompare(String(a.date_visionnage)));
+  // Ex aequo en tête (même note, même coup de cœur) : c'est elle qui choisit son drama de l'année.
+  const tete = classement[0];
+  const exaequo = tete ? classement.filter((d) => Number(d.note) === Number(tete.note) && !!d.chef_doeuvre === !!tete.chef_doeuvre) : [];
+  const choix = choixDramaAnnee(annee);
+  const k = exaequo.length > 1 ? classement.findIndex((d) => String(d.id) === choix && exaequo.includes(d)) : -1;
+  if (k > 0) classement.unshift(...classement.splice(k, 1));
   const prefere = classement[0];
   const notes = classement.filter(aUneNote);
   const top3 = notes.slice(0, 3);
@@ -69,7 +78,9 @@ export function calculerBilan(annee) {
     const [nom, n] = [...c.entries()].sort((a, b) => b[1] - a[1])[0] || [];
     if (!nom) return null;
     const p = (state.people || []).find((x) => x.nom === nom && x.role === role);
-    return { nom, n, photo: p?.photo_url || null };
+    // ses dramas de l'année, du mieux noté au moins bien noté
+    const titres = classement.filter((d) => (d.personnes_liees || []).some((q) => q.role === role && q.nom === nom && q.principal !== false));
+    return { nom, n, photo: p?.photo_url || null, titres };
   };
   const parMois = Array.from({ length: 12 }, () => 0);
   vus.forEach((e) => { parMois[new Date(e.date_visionnage).getMonth()] += 1; });
@@ -107,7 +118,7 @@ export function calculerBilan(annee) {
     return elle && lui ? { titre: d.titre, note: d.note, elle: { nom: elle.nom, photo: photoDe(elle) }, lui: { nom: lui.nom, photo: photoDe(lui) } } : null;
   }).filter(Boolean);
   const liste = vus.slice().sort((a, b) => String(a.date_visionnage).localeCompare(String(b.date_visionnage)));
-  return { annee, toujours: calculerToujours(), nb: vus.length, liste, classement, top3, flops, tousVisages, duos, heures, episodes, prefere, actrice: compte("actrice"), acteur: compte("acteur"), moisRecord, nbMois: parMois[moisRecord], saison, humeur, mots, ame };
+  return { annee, exaequo: exaequo.length > 1 ? exaequo : [], toujours: calculerToujours(), nb: vus.length, liste, classement, top3, flops, tousVisages, duos, heures, episodes, prefere, actrice: compte("actrice"), acteur: compte("acteur"), moisRecord, nbMois: parMois[moisRecord], saison, humeur, mots, ame };
 }
 
 function ecrans(b) {
@@ -115,7 +126,7 @@ function ecrans(b) {
   e.push({ type: "intro", fond: "nuit", sur: "Ton année", annee: b.annee, titre: "en k-dramas", texte: "Allume les lanternes : voici ce que tu as vécu cette année." });
   e.push({ type: "chiffres", fond: "ocre", sur: "Ton année en chiffres", nb: b.nb, episodes: b.episodes, heures: b.heures });
   e.push({ type: "grille", fond: "papier", sur: `Tes ${b.nb} drama${b.nb > 1 ? "s" : ""} de ${b.annee}`, grille: b.classement });
-  if (b.prefere) e.push({ type: "drama", fond: "prunier", sur: "Ton drama de l'année", drama: b.prefere, titre: b.prefere.titre, texte: b.prefere.chef_doeuvre ? "Un chef-d'œuvre, rien de moins." : "" });
+  if (b.prefere) e.push({ type: "drama", fond: "prunier", sur: "Ton drama de l'année", drama: b.prefere, titre: b.prefere.titre, texte: b.prefere.chef_doeuvre ? "Un chef-d'œuvre, rien de moins." : "", exaequo: b.exaequo });
   if (b.top3.length >= 3) e.push({ type: "podium", fond: "ocre", sur: "Ton top 3", podium: b.top3 });
   if (b.flops.length) e.push({ type: "flops", fond: "pluie", sur: `Te${b.flops.length > 1 ? `s ${b.flops.length}` : "on"} flop${b.flops.length > 1 ? "s" : ""}`, flops: b.flops });
   // Les visages : seulement s'ils reviennent dans au moins deux dramas de l'année.
@@ -336,7 +347,9 @@ export function renderBilan() {
       <p ${ent("rc-etiquette centre")}>Drama de l'année</p><h2 ${ent("bilan-titre")}>${esc(b.prefere.titre)}</h2><p ${ent("rv-aide")}>Glisse pour faire tourner le carrousel</p>`;
   } else if (e.type === "drama") {
     milieu = `<div class="rv-incline-cadre"><div class="rv-incline">${rouleau(e.drama, true)}<span class="rv-reflet"></span>${eclats()}</div>${e.drama.chef_doeuvre ? `<span class="rv-sceau-rond">CHEF-<br>D'ŒUVRE<br><b>${b.annee}</b></span>` : ""}<span class="rv-ombre-sol"></span></div>
-      <h2 class="bilan-titre rv-cin">${lettres(e.titre)}</h2>${e.texte ? `<p ${ent("bilan-texte rc-italique")}>${esc(e.texte)}</p>` : ""}`;
+      <h2 class="bilan-titre rv-cin">${lettres(e.titre)}</h2>${e.texte ? `<p ${ent("bilan-texte rc-italique")}>${esc(e.texte)}</p>` : ""}
+      ${e.exaequo.length > 1 ? `<div class="rc-exaequo" data-partage-ignorer><p>Ex aequo à ${esc(fmtNote(Number(e.drama.note)))}/10 : choisis ton drama de l'année</p>
+        <div class="rc-exaequo-choix">${e.exaequo.map((d) => `<button type="button" class="${String(d.id) === String(e.drama.id) ? "actif" : ""}" data-bilan-choisir="${esc(d.id)}" aria-pressed="${String(d.id) === String(e.drama.id)}" aria-label="${esc(d.titre)}">${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="">` : `<span>${esc(d.titre)}</span>`}</button>`).join("")}</div></div>` : ""}`;
   } else if (e.type === "podium") {
     const [p1, p2, p3] = e.podium;
     const marche = (d, rang, hauteur) => `<div class="rv-marche r${rang}" style="--h:${hauteur}px;--i:${3 - rang}">
@@ -349,7 +362,8 @@ export function renderBilan() {
     milieu = `<div class="rv-flops">${e.flops.map((d, k) => `<div class="rv-flop" style="--i:${k};--r:${[-8, 4, -3][k]}deg">${rouleau(d)}<small>${esc(d.titre)}</small></div>`).join("")}</div>
       <p ${ent("bilan-texte")}>Pas pour toi cette fois… on passe à autre chose ☔</p>`;
   } else if (e.type === "visages-annee") {
-    milieu = `<div class="rc-duo-annee rv-duo"><span class="rv-aura"></span>${e.duo.map((p, k) => `<div><span class="rv-piece rv-spec" style="--i:${k}">${medaillon(p, p === b.acteur ? "acteur" : "actrice", 116)}</span><b>${esc(nomAffiche(p.nom))}</b><small>${p.n} drama${p.n > 1 ? "s" : ""}</small></div>`).join("")}</div>`;
+    milieu = `<div class="rc-duo-annee rv-duo${e.duo.length > 1 ? " deux" : ""}"><span class="rv-aura"></span>${e.duo.map((p, k) => `<div><span class="rv-piece rv-spec" style="--i:${k}">${medaillon(p, p === b.acteur ? "acteur" : "actrice", e.duo.length > 1 ? 96 : 116)}</span><b>${esc(nomAffiche(p.nom))}</b><small>${p.n} drama${p.n > 1 ? "s" : ""}</small>
+        <span class="rc-visage-affiches">${(p.titres || []).slice(0, 4).map((d, j) => `<span class="rv-pop" style="--i:${j + k * 2};--r:${[-6, 5, -3, 4][j]}deg">${rouleau(d)}<small>${esc(d.titre)}</small></span>`).join("")}</span></div>`).join("")}</div>`;
   } else if (e.type === "visages") {
     milieu = `<div class="rc-papier rc-visages">${coins()}<div class="rc-visages-grille">${e.visages.map((p) => `<div ${ent("rc-visage")}>${medaillon(p, p.role, 58)}${p.n > 1 ? `<i class="rc-fois">${p.n}</i>` : ""}<b>${esc(nomAffiche(p.nom))}</b><small>${esc(p.titres[0])}</small></div>`).join("")}</div>${e.reste ? `<p class="rc-reste">et ${e.reste} autres visages</p>` : ""}</div>`;
   } else if (e.type === "duos") {
@@ -511,7 +525,7 @@ async function dessinerStory(e, b, resume) {
       for (const [k, d] of e.flops.entries()) { ctx.save(); ctx.filter = "grayscale(.6)"; await affiche(120 + k * 300, 620 + (k % 2) * 80, 240, 336, d); ctx.restore(); }
       lignes("Pas pour toi cette fois… on passe à autre chose", "500 42px Inter, sans-serif", encre, 1260, 60);
     }
-    else if (e.type === "visages-annee") { for (const [k, p] of e.duo.entries()) { const cx = e.duo.length > 1 ? W / 2 + (k ? 210 : -210) : W / 2; await medaillonC(cx, 820, 160, p.photo, p === b.acteur ? "lui" : "elle"); centre(nomAffiche(p.nom), "800 46px Inter, sans-serif", encre, 1080); ctx.textAlign = "center"; } e.duo.forEach((p, k) => { const cx = e.duo.length > 1 ? W / 2 + (k ? 210 : -210) : W / 2; ctx.fillStyle = encre; ctx.font = "800 46px Inter, sans-serif"; ctx.fillText(nomAffiche(p.nom), cx, 1080); ctx.font = "500 36px Inter, sans-serif"; ctx.fillText(`${p.n} dramas`, cx, 1140); }); }
+    else if (e.type === "visages-annee") { for (const [k, p] of e.duo.entries()) { const cx = e.duo.length > 1 ? W / 2 + (k ? 210 : -210) : W / 2; await medaillonC(cx, 700, 150, p.photo, p === b.acteur ? "lui" : "elle"); const af = (p.titres || []).slice(0, e.duo.length > 1 ? 2 : 4), w = e.duo.length > 1 ? 170 : 190; for (const [j, d] of af.entries()) await affiche(cx + (j - (af.length - 1) / 2) * (w + 20) - w / 2, 1180, w, w * 1.4, d); ctx.textAlign = "center"; } e.duo.forEach((p, k) => { const cx = e.duo.length > 1 ? W / 2 + (k ? 210 : -210) : W / 2; ctx.fillStyle = encre; ctx.font = "800 46px Inter, sans-serif"; ctx.fillText(nomAffiche(p.nom), cx, 960); ctx.font = "500 36px Inter, sans-serif"; ctx.fillText(`${p.n} dramas`, cx, 1020); }); }
     else if (e.type === "visages") { papier(70, 360, 940, 1300); for (const [k, p] of e.visages.slice(0, 16).entries()) { const cx = 200 + (k % 4) * 227, cy = 500 + Math.floor(k / 4) * 290; await medaillonC(cx, cy, 72, p.photo, p.role === "acteur" ? "lui" : "elle"); ctx.fillStyle = "#3a2a20"; ctx.font = "700 28px Inter, sans-serif"; ctx.textAlign = "center"; ctx.fillText(nomAffiche(p.nom).slice(0, 16), cx, cy + 130); } }
     else if (e.type === "duos") {
       papier(90, 380, 900, 1240); etiquette("Ton duo préféré", 480, "#b8433a");
@@ -558,6 +572,8 @@ let installe = false;
 export function installerBilan() {
   if (installe) return; installe = true;
   document.addEventListener("click", (e) => {
+    const choisir = e.target.closest("[data-bilan-choisir]");
+    if (choisir && state.bilan) { choisirDramaAnnee(state.bilan.annee, choisir.dataset.bilanChoisir); dernierEcran = null; setState({ bilan: { ...state.bilan } }); return; }
     if (e.target.closest("[data-bilan-debloquer]")) { ouvrirAllumer(); return; }
     if (e.target.closest("[data-bilan-ouvrir]")) { chargerGsap(); vuInvitation(); setState({ bilan: { annee: anneeDuBilan(), i: 0 }, invitationBilan: null }); return; }
     const fermerInvit = e.target.closest("[data-bilan-invit-fermer]");
