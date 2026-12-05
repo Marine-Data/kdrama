@@ -2310,3 +2310,7 @@ html.mode-soir .fiche-halo::before { opacity: .35; }
 .journal-audience .audience-choix { margin-left: 0; }
 .journal-audience-ico { font-size: 12px; opacity: .85; }
 html.mode-soir .audience-choix select, html.mode-soir .impression-audience button:not(.actif) { background: #22305a; color: #e9dcc0; border-color: #5a6b9a; }
+.impression-spoiler-coche { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1.5px dashed #e3a857; background: #fff8ec; font-size: 13px; color: #6b4a1c; cursor: pointer; line-height: 1.35; }
+.impression-spoiler-coche input { margin-top: 2px; width: 18px; height: 18px; accent-color: #d9822b; flex: none; }
+html.mode-soir .impression-spoiler-coche { background: rgba(227,168,87,.12); color: #f1d9a8; }
+.impression-marque-spoiler { margin-left: auto; font-size: 12px; font-weight: 700; color: #b8651c; } .impression-marque-spoiler + .audience-choix { margin-left: 8px; }
