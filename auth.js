@@ -14,6 +14,9 @@ import { appliquerInvitation } from './ensemble.js';
    Dépend de : `sb` (client Supabase déjà initialisé).
    ============================================================ */
 
+// Retour depuis le lien « mot de passe oublié » : l'adresse porte ?reinit=1. On le lit tout de suite,
+// avant que Supabase ne nettoie l'adresse, pour ouvrir ensuite l'écran « nouveau mot de passe ».
+const RETOUR_REINIT = /[?&]reinit=1/.test(location.search) || /type=recovery/.test(location.hash);
 // ---- état additionnel (à fusionner dans l'objet `state` global) ----
 // ---- initialisation : récupère la session existante au chargement ----
 export async function initAuth() {
@@ -36,6 +39,11 @@ export async function initAuth() {
     console.error("Erreur récupération session (l'app démarre quand même, en mode non connecté)", e);
     state.session = null;
   }
+  if (RETOUR_REINIT) {
+    try { const u = new URL(location.href); u.searchParams.delete("reinit"); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch (e) { /* ignoré */ }
+    if (state.session) { state.showAuthModal = true; state.authScreen = "nouveau"; state.authForm = { email: "", password: "", password2: "", pseudo: "" }; }
+    else { state.showAuthModal = true; state.authScreen = "oubli"; state.authError = "Ce lien a expiré ou a déjà servi. Demande-en un nouveau ci-dessous."; }
+  }
 
   // Écoute les changements (connexion, déconnexion, refresh token).
   // On recharge systématiquement la couche personnelle (visionnages,
@@ -46,8 +54,9 @@ export async function initAuth() {
   // le renouvellement du jeton au démarrage). Attendre une requête Supabase à l'intérieur bloquerait
   // tout : la requête attend le verrou, qui attend la fin du rappel. On sort donc du rappel avant
   // de charger quoi que ce soit (recommandation de la documentation Supabase).
-  sb.auth.onAuthStateChange((_event, session) => {
+  sb.auth.onAuthStateChange((evenement, session) => {
     state.session = session;
+    if (evenement === "PASSWORD_RECOVERY") { state.showAuthModal = true; state.authScreen = "nouveau"; state.authError = null; }
     setTimeout(async () => {
       if (session) {
         await loadProfilCourant();
@@ -86,7 +95,7 @@ export function updateAuthForm(patch) {
 }
 
 export function switchAuthScreen(screen) {
-  setState({ authScreen: screen, authError: null, authErrorCode: null, authForm: { email: "", password: "", pseudo: "" } });
+  setState({ authScreen: screen, authError: null, authErrorCode: null, authEnvoye: null, authForm: { email: screen === "oubli" ? (state.authForm.email || "") : "", password: "", password2: "", pseudo: "" } });
 }
 
 // Renvoie le mail de confirmation à l'adresse saisie (filet de sécurité de l'inscription).
@@ -106,6 +115,43 @@ export async function handleResendConfirmation() {
     setState({ authError: trop
       ? "Un mail vient d’être envoyé il y a peu : attends quelques minutes avant de réessayer."
       : "Impossible de renvoyer le mail pour le moment." });
+  }
+}
+
+// Mot de passe oublié : envoie un lien de réinitialisation. Le message est le même que le compte existe
+// ou non, pour ne pas révéler quelles adresses sont inscrites.
+export async function handleMotDePasseOublie() {
+  const email = (state.authForm.email || "").trim();
+  if (!email) { setState({ authError: "Indique l'email de ton compte." }); return; }
+  setState({ authLoading: true, authError: null });
+  try {
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}${location.pathname}?reinit=1` });
+    if (error) throw error;
+    setState({ authLoading: false, authEnvoye: email });
+  } catch (e) {
+    console.error(e);
+    const trop = e.code === "over_email_send_rate_limit" || e.code === "over_request_rate_limit";
+    setState({ authLoading: false, authError: trop ? "Un lien vient d'être envoyé il y a peu : attends quelques minutes avant de réessayer." : "Envoi impossible pour le moment — réessaie dans un instant." });
+  }
+}
+
+// Après le clic sur le lien du mail : choisir le nouveau mot de passe.
+export async function handleNouveauMotDePasse() {
+  const { password, password2 } = state.authForm;
+  if (!password || password.length < 6) { setState({ authError: "Choisis un mot de passe d'au moins 6 caractères." }); return; }
+  if (password !== password2) { setState({ authError: "Les deux mots de passe ne sont pas identiques." }); return; }
+  setState({ authLoading: true, authError: null });
+  try {
+    const { error } = await sb.auth.updateUser({ password });
+    if (error) throw error;
+    setState({ authLoading: false, showAuthModal: false, authScreen: "login", authForm: { email: "", password: "", pseudo: "" } });
+    showToast("Mot de passe changé ✓ Tu es connectée.", 5000);
+  } catch (e) {
+    console.error(e);
+    const msg = e.code === "same_password" ? "C'est déjà ton mot de passe actuel : choisis-en un autre."
+      : e.code === "weak_password" ? "Ce mot de passe est trop faible — essaie d'en choisir un autre."
+      : "Changement impossible — le lien a peut-être expiré. Redemande un lien depuis « Mot de passe oublié ».";
+    setState({ authLoading: false, authError: msg });
   }
 }
 
@@ -350,7 +396,47 @@ export function dismissPushPrompt() {
 }
 
 // ---- rendu : modal de connexion / inscription (accessible depuis tout onglet) ----
+function renderEcranMotDePasse() {
+  const f = state.authForm, nouveau = state.authScreen === "nouveau";
+  const corps = nouveau
+    ? `<p style="margin:0; font-size:13.5px; line-height:1.5; color:var(--ink-soft);">Choisis ton nouveau mot de passe.</p>
+      <label class="auth-label">Nouveau mot de passe
+        <input id="auth-password" type="password" value="${esc(f.password || "")}" placeholder="6 caractères minimum" autocomplete="new-password">
+      </label>
+      <label class="auth-label">Confirme-le
+        <input id="auth-password2" type="password" value="${esc(f.password2 || "")}" placeholder="Le même, une seconde fois" autocomplete="new-password">
+      </label>`
+    : state.authEnvoye
+      ? `<div class="auth-envoye"><b>Regarde ta boîte mail 💌</b><span>Si un compte existe pour <b>${esc(state.authEnvoye)}</b>, un lien pour choisir un nouveau mot de passe vient de partir. Pense à regarder dans les spams.</span></div>
+        <button type="button" class="text-btn" id="authRenvoyerLien" style="align-self:flex-start; font-size:12.5px;">Renvoyer le lien</button>`
+      : `<p style="margin:0; font-size:13.5px; line-height:1.5; color:var(--ink-soft);">Indique l'email de ton compte : tu recevras un lien pour choisir un nouveau mot de passe.</p>
+        <label class="auth-label">Email
+          <input id="auth-email" type="email" value="${esc(f.email)}" placeholder="toi@exemple.com" autocomplete="email">
+        </label>`;
+  return `<div class="modal-overlay" id="authModalOverlay">
+    <div class="modal-sheet" id="authModalSheet">
+      <div class="modal-handle"></div>
+      <img class="auth-scene" src="./images/roseaux-couchant.svg" alt="">
+      <div class="modal-header" style="padding:0 18px;">
+        <div style="flex:1;"><h3 style="font-family:'Press Start 2P',cursive; font-size:13px; margin:0; color:var(--blue-deep);">${nouveau ? "Nouveau mot de passe" : "Mot de passe oublié"}</h3></div>
+        <button class="icon-btn" id="authModalClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; flex-direction:column; gap:11px; padding-top:6px;">
+          ${corps}
+          ${state.authError ? `<p style="color:var(--seal); font-size:12.5px; margin:0;">${esc(state.authError)}</p>` : ""}
+          ${nouveau ? "" : `<button type="button" class="text-btn" id="authRetourConnexion" style="align-self:flex-start; font-size:12.5px;">← Retour à la connexion</button>`}
+        </div>
+      </div>
+      ${nouveau || !state.authEnvoye ? `<div class="modal-footer">
+        <button class="primary-btn" id="authSubmitBtn" ${state.authLoading ? "disabled" : ""}>${state.authLoading ? "Patience…" : nouveau ? "Enregistrer mon mot de passe" : "M'envoyer le lien"}</button>
+      </div>` : ""}
+    </div>
+  </div>`;
+}
+
 export function renderAuthModal() {
+  if (state.authScreen === "oubli" || state.authScreen === "nouveau") return renderEcranMotDePasse();
   const f = state.authForm;
   const isSignup = state.authScreen === "signup";
   return `<div class="modal-overlay" id="authModalOverlay">
@@ -380,6 +466,7 @@ export function renderAuthModal() {
             <input id="auth-password" type="password" value="${esc(f.password)}" placeholder="Ton mot de passe" autocomplete="${isSignup ? "new-password" : "current-password"}">
             ${isSignup ? `<small style="font-size:12px; color:var(--ink-soft); font-weight:400;">6 caractères minimum</small>` : ""}
           </label>
+          ${!isSignup ? `<button type="button" id="authOubliBtn" style="background:none; border:none; padding:2px 0; margin-top:-4px; color:var(--blue-deep); font-size:13px; font-weight:700; text-align:right; align-self:flex-end; cursor:pointer;">Mot de passe oublié ?</button>` : ""}
           ${!isSignup ? `<button type="button" id="authResendBtn" style="background:none; border:none; padding:4px 0; color:var(--blue-deep); font-size:12.5px; text-decoration:underline; text-align:left; cursor:pointer;">Je n’ai pas reçu le mail de confirmation</button>` : ""}
           ${isSignup ? `<label style="display:flex; gap:8px; align-items:flex-start; font-size:12.5px; color:var(--ink-soft);">
             <input type="checkbox" id="auth-accord" ${f.accord ? "checked" : ""} style="margin-top:2px; flex-shrink:0;">
@@ -414,6 +501,10 @@ export function attachAuthModalListeners() {
   if (emailInput) emailInput.addEventListener("input", (e) => { state.authForm.email = e.target.value; });
   const passwordInput = document.getElementById("auth-password");
   if (passwordInput) passwordInput.addEventListener("input", (e) => { state.authForm.password = e.target.value; });
+  document.getElementById("auth-password2")?.addEventListener("input", (e) => { state.authForm.password2 = e.target.value; });
+  document.getElementById("authOubliBtn")?.addEventListener("click", () => switchAuthScreen("oubli"));
+  document.getElementById("authRetourConnexion")?.addEventListener("click", () => { const email = state.authForm.email; switchAuthScreen("login"); state.authForm.email = email || ""; render(); });
+  document.getElementById("authRenvoyerLien")?.addEventListener("click", () => { state.authForm.email = state.authEnvoye; setState({ authEnvoye: null }); handleMotDePasseOublie(); });
   const pseudoInput = document.getElementById("auth-pseudo");
   if (pseudoInput) pseudoInput.addEventListener("input", (e) => { state.authForm.pseudo = e.target.value; });
   const accordInput = document.getElementById("auth-accord");
@@ -429,7 +520,9 @@ export function attachAuthModalListeners() {
   const submitBtn = document.getElementById("authSubmitBtn");
   if (submitBtn) {
     submitBtn.addEventListener("click", () => {
-      state.authScreen === "signup" ? handleSignup() : handleLogin();
+      if (state.authScreen === "oubli") handleMotDePasseOublie();
+      else if (state.authScreen === "nouveau") handleNouveauMotDePasse();
+      else state.authScreen === "signup" ? handleSignup() : handleLogin();
     });
   }
 }

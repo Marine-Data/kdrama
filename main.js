@@ -1322,7 +1322,7 @@ export function render() {
     ${renderCollectionModal()}
     ${renderCadeauModal()}
     ${renderHistoriqueQuizModal()}
-    ${(state.showAuthModal && !isLoggedIn()) ? renderAuthModal() : ""}
+    ${(state.showAuthModal && (!isLoggedIn() || state.authScreen === "nouveau")) ? renderAuthModal() : ""}
     ${renderTmdbKeyModal()}
     ${renderFabAddBtn()}
     ${renderRechercheGlobale()}
