@@ -2567,3 +2567,8 @@ html.mode-soir .impression-spoiler-coche { background: rgba(227,168,87,.12); col
 /* âme sœur : le pourcentage en relief, plan d'orbite incliné */
 
 @media (prefers-reduced-motion: reduce) { .bilan-ecran[class*="rc-"] .bilan-contenu { transform: none; } .rc-type-visages-annee .rv-piece .rc-med { animation: none; } }
+
+/* Mot de passe oublié */
+.auth-envoye { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 12px; background: #fbf8f1; outline: 1.5px dashed #9fb7d8; outline-offset: -5px; font-size: 13.5px; line-height: 1.5; color: var(--ink, #23324f); }
+.auth-envoye > b { font-size: 15px; color: var(--blue-deep, #3f5f96); }
+#authModalSheet .text-btn { color: var(--blue-deep, #3f5f96); font-weight: 600; }
