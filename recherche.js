@@ -361,7 +361,11 @@ function installer() {
       if (cle === "note" && f.note && f.statut && f.statut !== "vu") f.statut = null;
       if (cle === "statut" && f.statut && f.statut !== "vu") f.note = null;
       state.rechercheGlobale.filtres = f; state.rechercheGlobale.tout = null;
-      majResultats(); return;
+      majResultats(); remonterEnHaut();
+      // Le bouton cliqué vient d'être reconstruit : sans ça, le focus est perdu.
+      // Seulement avec souris/trackpad, pour ne pas rouvrir le clavier sur mobile.
+      if (pointeurPrecis()) document.getElementById("rgInput")?.focus();
+      return;
     }
     const tout = e.target.closest("[data-rg-tout]");
     if (tout) { state.rechercheGlobale.tout = tout.dataset.rgTout; majResultats(); return; }
@@ -370,10 +374,10 @@ function installer() {
       const champ = document.getElementById("rgInput");
       state.rechercheGlobale.q = recente.dataset.rgRecente;
       if (champ) { champ.value = state.rechercheGlobale.q; champ.focus(); }
-      majResultats(); chercherAmies(state.rechercheGlobale.q); return;
+      majResultats(); remonterEnHaut(); chercherAmies(state.rechercheGlobale.q); return;
     }
     if (e.target.closest("[data-rg-effacer]")) { try { localStorage.removeItem(CLE_RECENTES); } catch (err) { /* rien */ } majResultats(); return; }
-    if (e.target.closest("[data-rg-sans-filtre]")) { state.rechercheGlobale.filtres = {}; state.rechercheGlobale.tout = null; majResultats(); return; }
+    if (e.target.closest("[data-rg-sans-filtre]")) { state.rechercheGlobale.filtres = {}; state.rechercheGlobale.tout = null; majResultats(); remonterEnHaut(); return; }
     const ajouter = e.target.closest("[data-rg-ajouter]");
     if (ajouter) {
       const titre = ajouter.dataset.rgAjouter;
@@ -394,17 +398,55 @@ export function attachRechercheGlobaleListeners() {
   if (!overlay) return;
   const fermer = () => setState({ rechercheGlobale: null });
   overlay.addEventListener("click", (e) => { if (e.target === overlay) fermer(); });
-  document.getElementById("rgInput")?.addEventListener("keydown", (e) => { if (e.key === "Escape") fermer(); });
+  // Clavier : Échap ferme (depuis le champ ou un résultat), ↓ entre dans
+  // les résultats, ↑/↓ s'y déplacent, Entrée dans le champ ouvre le premier.
+  overlay.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.preventDefault(); fermer(); return; }
+    const champ = document.getElementById("rgInput");
+    const items = elementsNavigables();
+    if (e.target === champ) {
+      if (e.key === "ArrowDown" && items.length) { e.preventDefault(); items[0].focus(); }
+      else if (e.key === "Enter") {
+        const premier = document.querySelector("#rgResultats .rg-ligne");
+        if (premier) { e.preventDefault(); premier.click(); }
+      }
+      return;
+    }
+    const i = items.indexOf(e.target);
+    if (i < 0) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); (items[i + 1] || items[i]).focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); if (i === 0) champ?.focus(); else items[i - 1].focus(); }
+  });
   document.getElementById("rechercheGlobaleClose")?.addEventListener("click", fermer);
+  // Le clavier mobile se ferme dès qu'on fait défiler les résultats au doigt
+  // (touchmove : uniquement un geste réel, jamais un défilement programmé).
+  overlay.querySelector(".modal-body")?.addEventListener("touchmove", (e) => {
+    const champ = document.getElementById("rgInput");
+    if (champ && e.target !== champ && document.activeElement === champ) champ.blur();
+  }, { passive: true });
   document.getElementById("rgInput")?.addEventListener("input", (e) => {
     state.rechercheGlobale.q = e.target.value;
     state.rechercheGlobale.tout = null;
     majResultats();
+    remonterEnHaut();
     majBoutonEffacer(e.target.value);
     clearTimeout(minuteur);
     const q = e.target.value;
     minuteur = setTimeout(() => chercherAmies(q), 350);
   });
+}
+
+// Une nouvelle recherche (frappe, filtre) repart du haut de la liste.
+function remonterEnHaut() {
+  const corps = document.querySelector("#rechercheGlobaleSheet .modal-body");
+  if (corps) corps.scrollTop = 0;
+}
+// Souris/trackpad (desktop) : on peut redonner le focus au champ sans
+// faire surgir un clavier virtuel.
+const pointeurPrecis = () => window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+// Éléments parcourus avec ↑/↓ : lignes de résultats, visages, puces.
+function elementsNavigables() {
+  return [...document.querySelectorAll("#rgResultats .rg-ligne, #rgResultats .rg-visage-btn, #rgResultats .rg-puce, #rgResultats .rg-voir-tout")];
 }
 
 // Affiche/retire le bouton ✕ du champ de recherche sans reconstruire
@@ -423,6 +465,7 @@ function majBoutonEffacer(valeur) {
       state.rechercheGlobale.tout = null;
       if (champ) { champ.value = ""; champ.focus(); }
       majResultats();
+      remonterEnHaut();
       majBoutonEffacer("");
     });
     boite.appendChild(bouton);
