@@ -1119,7 +1119,7 @@ export function renderListView() {
     <div class="filter-row">
       <label class="filter-label" style="display:flex; align-items:center; gap:6px;">
         <input type="checkbox" id="filterIdolesCheckbox" ${state.filterIdoles ? "checked" : ""}>
-        🎤 K-dramas avec des idols
+        🎤 Avec idols
       </label>
     </div>
     ${(state.filterDecade || state.filterMinNote || state.filterScenariste || state.filterIdoles) ? `<button class="text-btn" id="clearFiltersBtn">✕ Réinitialiser les filtres</button>` : ""}
