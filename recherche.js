@@ -92,9 +92,15 @@ function dramasDe(nom) {
 const FILTRES = [
   ["statut", "vu", "Vus"], ["statut", "avoir", "À voir"], ["statut", "pasvu", "Pas encore vus"],
   ["decennie", "2000", "2000s"], ["decennie", "2010", "2010s"], ["decennie", "2020", "2020s"], ["note", "8", "Note 8+"],
+  ["idol", "1", "🎤 Avec des idols"],
 ];
 const filtres = () => (state.rechercheGlobale && state.rechercheGlobale.filtres) || {};
 const filtresActifs = () => Object.values(filtres()).some(Boolean);
+// Noms (acteur/actrice) marqués "idol / chanteur·se" sur leur fiche
+// "personnes" (table), pour le filtre "🎤 Avec des idols".
+function nomsIdoles() {
+  return new Set((state.people || []).filter((p) => p.est_idole_ou_chanteur).map((p) => p.nom));
+}
 function passeFiltres(d) {
   const f = filtres();
   if (f.statut && statutDrama(d).cle !== f.statut) return false;
@@ -102,6 +108,10 @@ function passeFiltres(d) {
   if (f.note) {
     const vu = (state.mesEntries || []).find((e) => e.id === d.id);
     if (!vu || !(Number(vu.note) >= Number(f.note))) return false;
+  }
+  if (f.idol) {
+    const noms = nomsIdoles();
+    if (!personnesDuDrama(d).some((n) => noms.has(n))) return false;
   }
   return true;
 }
