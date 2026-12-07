@@ -935,6 +935,23 @@ export async function uploadPersonPhoto(file, nom, role) {
   }
 }
 
+// Bascule le statut "idole / chanteur·se" d'une personne (checkbox
+// dans personModal). Simple flag sur "personnes", utilisé ensuite
+// comme filtre catalogue ("K-dramas avec des idols").
+export async function toggleEstIdole(personneId, valeur) {
+  if (!personneId) return;
+  try {
+    const { error } = await sb.from("personnes").update({ est_idole_ou_chanteur: valeur }).eq("id", personneId);
+    if (error) throw error;
+    const p = state.people.find((pp) => pp.id === personneId);
+    if (p) p.est_idole_ou_chanteur = valeur;
+    render();
+  } catch (e) {
+    console.error("Erreur toggle idole", e);
+    showToast("Échec de la mise à jour.");
+  }
+}
+
 // Enregistre une correction de nom et/ou de rôle sur une fiche
 // personne existante (identifiée par son id). Met à jour "personnes",
 // puis "drama_personnes" (qui duplique le rôle pour faciliter les
@@ -990,6 +1007,12 @@ export async function enregistrerModificationPersonne() {
   }
 }
 
+// Ensemble des noms (acteur/actrice) marqués "idole / chanteur·se"
+// dans la table "personnes", pour le filtre "K-dramas avec des idols".
+function nomsIdoles() {
+  return new Set((state.people || []).filter((p) => p.est_idole_ou_chanteur).map((p) => p.nom));
+}
+
 // ============== FILTER / SORT ==============
 export function getFilteredEntries() {
   let list = isLoggedIn() ? state.mesEntries : state.entries;
@@ -1007,6 +1030,10 @@ export function getFilteredEntries() {
   }
   if (state.filterScenariste) {
     list = list.filter((d) => (d.scenariste || "").toLowerCase().includes(state.filterScenariste.toLowerCase()));
+  }
+  if (state.filterIdoles) {
+    const noms = nomsIdoles();
+    list = list.filter((d) => [...splitPeople(d.acteur), ...splitPeople(d.actrice)].some((n) => noms.has(n)));
   }
   const byNum = (a, b, key, dir) => {
     const av = a[key] === null || a[key] === undefined || a[key] === "" ? -Infinity : Number(a[key]);
@@ -1066,7 +1093,7 @@ export function renderListView() {
       </select>
       <span class="sort-chevron">▾</span>
     </div>
-    <button class="icon-btn" id="filterToggleBtn" aria-label="Filtres" style="${state.showFilters || state.filterDecade || state.filterMinNote || state.filterScenariste ? `border-color:var(--seal); color:var(--seal);` : ""}">⚙</button>
+    <button class="icon-btn" id="filterToggleBtn" aria-label="Filtres" style="${state.showFilters || state.filterDecade || state.filterMinNote || state.filterScenariste || state.filterIdoles ? `border-color:var(--seal); color:var(--seal);` : ""}">⚙</button>
     <button class="icon-btn" id="viewModeToggleBtn" aria-label="Changer de vue">${state.viewMode === "liste" ? "▦" : "☰"}</button>
   </div>
   ${state.showFilters ? `
@@ -1089,7 +1116,13 @@ export function renderListView() {
       <span class="filter-label">Scénariste</span>
       <input id="filterScenaristeInput" placeholder="Nom..." value="${esc(state.filterScenariste)}">
     </div>
-    ${(state.filterDecade || state.filterMinNote || state.filterScenariste) ? `<button class="text-btn" id="clearFiltersBtn">✕ Réinitialiser les filtres</button>` : ""}
+    <div class="filter-row">
+      <label class="filter-label" style="display:flex; align-items:center; gap:6px;">
+        <input type="checkbox" id="filterIdolesCheckbox" ${state.filterIdoles ? "checked" : ""}>
+        🎤 K-dramas avec des idols
+      </label>
+    </div>
+    ${(state.filterDecade || state.filterMinNote || state.filterScenariste || state.filterIdoles) ? `<button class="text-btn" id="clearFiltersBtn">✕ Réinitialiser les filtres</button>` : ""}
     ${connecte ? `<div style="border-top:1px solid var(--line); margin-top:6px; padding-top:10px;">
       <button class="ghost-btn" id="tmdbImportBtn" style="width:100%;" ${state.tmdbImportEnCours ? "disabled" : ""}>
         ${state.tmdbImportEnCours ? `Import en cours… (${state.tmdbImportProgress}/${state.tmdbImportTotal})` : "📥 Importer des k-dramas populaires depuis TMDB"}
@@ -1760,6 +1793,7 @@ export function renderPersonModal() {
   const personneId = findPersonneId(profile.name, profile.role);
   const peutModifier = isLoggedIn() && personneId;
   const enEdition = peutModifier && state.editingPersonneDraft && state.editingPersonneDraft.id === personneId;
+  const estIdole = (state.people || []).find((p) => p.id === personneId)?.est_idole_ou_chanteur === true;
 
   return `<div class="modal-overlay" id="personModalOverlay">
     <div class="modal-sheet" id="personModalSheet">
@@ -1774,9 +1808,10 @@ export function renderPersonModal() {
         ${LUMIERE_SOIR_SVG}
         ${photo ? `<img src="${esc(photo)}" alt="" class="pf-photo">` : `<span class="pf-photo pf-photo-vide">${PRUNIER_SVG}</span>`}
         <h3>${esc(nomAffiche(profile.name))}</h3>
-        <p class="modal-role">${roleLabel(profile.role)}</p>
+        <p class="modal-role">${roleLabel(profile.role)}${estIdole ? ` · <span class="pf-badge-idole">🎤 Idole / Chanteur·se</span>` : ""}</p>
       </div>
       <div class="modal-body">
+        ${peutModifier && !enEdition ? `<label class="pf-idole-toggle"><input type="checkbox" id="personModalToggleIdole" ${estIdole ? "checked" : ""}> Idole / Chanteur·se (K-pop ou autre)</label>` : ""}
         ${enEdition ? `
         <div class="field-label-wrap" style="margin-bottom:4px;">
           <span class="field-label">Nom</span>

@@ -26,7 +26,7 @@ import { initAuth, renderAuthModal, attachAuthModalListeners, loadProfilCourant,
 import { renderTierlistViewerModal, attachTierlistViewerListeners, loadTierlists, getTierlistLikeCount, renderTierlistsView, renderTierlistBuilder, renderTierlistFormSheet, attachTierlistListeners } from './tierlist.js';
 import { loadQuizDuJour, loadLeaderboardQuiz, renderQuizView, renderHistoriqueQuizModal, attachQuizListeners } from './quiz.js';
 import { ouvrirCadeau, fermerCadeau, ouvrirCollection, ouvrirRechercheProfil, loadCommunaute, chargerMaCollectionActeurs, chargerNotificationsSuggestions, chargerNotificationsAbonnements, chargerNotificationsInteractions, renderCommunauteView, renderAbonnementsView, renderJeuxView, renderProfilPublicView, renderComposerSheet, renderRechercheProfilModal, attachCommunauteListeners, ajouterDepuisSuggestion, envoyerSuggestion, fermerCollection, fermerNotifSuggestions, fermerRechercheProfil, fermerSuggererA, getNotificationsNonLues, lancerRechercheProfilDebounced, marquerAbonnementsVus, marquerInteractionsVues, marquerSuggestionsVues, openComposer, openProfilPublic, ouvrirNotifSuggestions, ouvrirSuggererA, ouvrirCommentairesEntry } from './social.js';
-import { openNew, openEdit, closeForm, updateDraft, attachCastingResultListeners, renderCastingSelector, handlePosterUpload, removePoster, saveDraft, searchPosterOnline, searchPersonPhotoOnline, getTmdbApiKey, setTmdbApiKey, demanderCleTmdbSiAbsente, rechercherSurTmdb, appliquerResultatTmdb, importerCatalogueTmdb, renderTmdbKeyModal, renderTmdbSearchResults, shareDrama, deleteEntry, openNewAVoir, openEditAVoir, closeAVoirForm, updateAVoirDraft, handleAVoirPosterUpload, removeAVoirPoster, saveAVoirDraft, deleteAVoirEntry, exportData, surpriseMe, markAsWatched, uploadAvatar, uploadPersonPhoto, enregistrerModificationPersonne, getFilteredEntries, getAvailableDecades, getStats, renderListView, renderListResults, renderGridContent, renderYearDramaList, renderTrendsNavDrawer, attachTrendsNavDrawerListeners, attachCarnetListeners, renderTrendsView, renderTrendsSections, renderAVoirView, renderAVoirFormSheet, renderFormSheet, renderPersonModal, ajouterPersonneAuCasting, retirerPersonneDuCasting, renderDramaModal } from './catalogue.js';
+import { openNew, openEdit, closeForm, updateDraft, attachCastingResultListeners, renderCastingSelector, handlePosterUpload, removePoster, saveDraft, searchPosterOnline, searchPersonPhotoOnline, getTmdbApiKey, setTmdbApiKey, demanderCleTmdbSiAbsente, rechercherSurTmdb, appliquerResultatTmdb, importerCatalogueTmdb, renderTmdbKeyModal, renderTmdbSearchResults, shareDrama, deleteEntry, openNewAVoir, openEditAVoir, closeAVoirForm, updateAVoirDraft, handleAVoirPosterUpload, removeAVoirPoster, saveAVoirDraft, deleteAVoirEntry, exportData, surpriseMe, markAsWatched, uploadAvatar, uploadPersonPhoto, enregistrerModificationPersonne, toggleEstIdole, getFilteredEntries, getAvailableDecades, getStats, renderListView, renderListResults, renderGridContent, renderYearDramaList, renderTrendsNavDrawer, attachTrendsNavDrawerListeners, attachCarnetListeners, renderTrendsView, renderTrendsSections, renderAVoirView, renderAVoirFormSheet, renderFormSheet, renderPersonModal, ajouterPersonneAuCasting, retirerPersonneDuCasting, renderDramaModal } from './catalogue.js';
 import { ICONE_CARNET, ICONE_COMMUNAUTE, ICONE_JEUX, ICONE_QUIZ, ICONE_OST, ICONE_TIERLIST, EVENTAIL_MINI, SCEAU_AJOUT, ICONE_LOUPE } from './icones.js';
 
 // ============== CONFIG ==============
@@ -90,6 +90,7 @@ export let state = {
   filterDecade: "",
   filterMinNote: "",
   filterScenariste: "",
+  filterIdoles: false,
   showFilters: false,
   confirmDuplicateAdd: false,
 
@@ -1550,8 +1551,10 @@ function attachListeners() {
   if (filterNoteSelect) filterNoteSelect.addEventListener("change", (e) => setState({ filterMinNote: e.target.value }));
   const filterScenaristeInput = document.getElementById("filterScenaristeInput");
   if (filterScenaristeInput) filterScenaristeInput.addEventListener("input", (e) => { state.filterScenariste = e.target.value; });
+  const filterIdolesCheckbox = document.getElementById("filterIdolesCheckbox");
+  if (filterIdolesCheckbox) filterIdolesCheckbox.addEventListener("change", (e) => setState({ filterIdoles: e.target.checked }));
   const clearFiltersBtn = document.getElementById("clearFiltersBtn");
-  if (clearFiltersBtn) clearFiltersBtn.addEventListener("click", () => setState({ filterDecade: "", filterMinNote: "", filterScenariste: "" }));
+  if (clearFiltersBtn) clearFiltersBtn.addEventListener("click", () => setState({ filterDecade: "", filterMinNote: "", filterScenariste: "", filterIdoles: false }));
 
   attachListItemListeners();
 
@@ -1651,6 +1654,15 @@ function attachListeners() {
   });
   const personModalEditSave = document.getElementById("personModalEditSave");
   if (personModalEditSave) personModalEditSave.addEventListener("click", enregistrerModificationPersonne);
+  const personModalToggleIdole = document.getElementById("personModalToggleIdole");
+  if (personModalToggleIdole) {
+    personModalToggleIdole.addEventListener("change", (e) => {
+      if (!state.personModal) return;
+      const id = findPersonneId(state.personModal.nom, state.personModal.role);
+      if (!id) { showToast("Impossible de modifier cette fiche."); return; }
+      toggleEstIdole(id, e.target.checked);
+    });
+  }
   const personPhotoInput = document.getElementById("personPhotoInput");
   if (personPhotoInput) {
     personPhotoInput.addEventListener("change", (e) => {

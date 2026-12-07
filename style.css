@@ -1305,6 +1305,9 @@
 /* Ajustements : le texte sous les portraits reste sur le papier, jamais sur la lumière */
 .pf-hero { overflow: visible; overflow-x: clip; padding-bottom: 4px; }
 .pf-hero .modal-role { margin-bottom: 0; }
+.pf-badge-idole { color: var(--ink); opacity: 0.85; }
+.pf-idole-toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); margin: 2px 0 14px; cursor: pointer; }
+.pf-idole-toggle input { width: auto; margin: 0; }
 .cf-principaux-scene .lumiere-soir { height: 92px; }
 .cf-principaux-scene .cf-principaux { padding-top: 10px; background: linear-gradient(to bottom, transparent 92px, var(--paper-raised, #fbfdff) 92px); }
 .cf-principaux-scene .cf-principal-photo { width: 72px; height: 72px; }
