@@ -56,6 +56,11 @@ export function suivreNavigation() {
 }
 
 export function installerNavigation() {
+  // Fermer une fenêtre retire son étape de l'historique (history.go) : sans
+  // ceci, le navigateur restaurait alors une ancienne position de défilement
+  // enregistrée pour cette étape, et la page sautait sous la fenêtre fermée.
+  // L'appli gère elle-même le défilement (setState, position par onglet).
+  try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) { /* ignoré */ }
   window.addEventListener("popstate", () => {
     if (ignorer > 0) { ignorer -= 1; return; }
     profondeur = Math.max(0, profondeur - 1);

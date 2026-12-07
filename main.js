@@ -266,6 +266,15 @@ export function emptyAVoirDraft() {
   return { id: null, mes_a_voir_id: null, titre: "", titre_kr: "", annee: "", scenariste: "", realisateur: "", acteur: "", actrice: "", resume: "", poster_url: "" };
 }
 
+// Remet une position de défilement sans animation. La page a
+// `scroll-behavior: smooth` (style.css) : un simple scrollTo faisait glisser
+// toute la page à chaque rendu ou changement d'onglet, et si le header se
+// repliait pendant la glissade, on atterrissait ailleurs.
+function remettreDefilement(x, y) {
+  if (Math.round(window.scrollX) === Math.round(x) && Math.round(window.scrollY) === Math.round(y)) return;
+  window.scrollTo({ left: x, top: y, behavior: "instant" });
+}
+
 export function setState(patch) {
   state = { ...state, ...patch };
   // render() reconstruit tout le DOM via innerHTML, ce qui fait perdre
@@ -277,8 +286,16 @@ export function setState(patch) {
   const ongletAvant = ongletAffiche;
   render();
   // Changement d'onglet : on retrouve la position où on avait laissé ce nouvel onglet.
-  if (state.activeTab !== ongletAvant) window.scrollTo(0, positionOnglet(state.activeTab));
-  else window.scrollTo(scrollX, scrollY);
+  if (state.activeTab !== ongletAvant) {
+    // Le header est replié quand on a quitté l'onglet plus bas : on le replie
+    // AVANT de restaurer la position, sinon il se replie juste après et décale
+    // tout de sa hauteur (on retombait deux cartes plus haut).
+    const cible = positionOnglet(state.activeTab);
+    const header = document.querySelector(".app-header");
+    if (header && cible > 60 && !header.classList.contains("compact")) { headerScrolledState = true; header.classList.add("scrolled"); }
+    remettreDefilement(0, cible);
+  }
+  else remettreDefilement(scrollX, scrollY);
 }
 
 let ongletAffiche = null;
