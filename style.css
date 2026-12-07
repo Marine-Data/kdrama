@@ -1673,10 +1673,11 @@
 .rg-visage-btn .rg-visage { width: 54px; height: 54px; flex-basis: 54px; }
 .rg-mot b em { font-style: normal; font-weight: 500; color: var(--ink-faint); font-size: 12px; }
 .rg-extrait { white-space: normal; line-height: 1.4; }
-.rg-extrait mark { background: var(--gold-soft); color: var(--ink); padding: 0 2px; border-radius: 2px; }
+.rg-extrait mark { background: var(--seal-soft); color: var(--pink-deep); padding: 0 2px; border-radius: 2px; }
 .rg-rien { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 0; }
 .rg-rien .tr-note { text-align: center; }
 .rg-astuce { margin: 18px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.rg-debut-motif { width: 38px; height: 38px; margin: 10px auto 4px; color: var(--seal); opacity: .55; }
 .rg-en-ligne { text-align: center; text-decoration: none; }
 .rg-note { margin: 4px 0 8px; }
 

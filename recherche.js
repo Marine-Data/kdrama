@@ -234,14 +234,16 @@ function accueilHtml() {
   }
   if (!blocs.length) {
     // Écran vide (compte tout neuf) : des suggestions concrètes plutôt
-    // qu'une phrase d'aide, pour donner un premier geste à faire.
-    blocs.push(`<p class="rg-titre">Idées pour commencer</p><div class="rg-puces">${[
-      ["decennie", "2020", "✨ 2020s"], ["note", "8", "⭐ Note 8+"], ["idol", "1", "🎤 Avec idols"], ["statut", "avoir", "📌 À voir"],
+    // qu'une phrase d'aide, pour donner un premier geste à faire. Le
+    // motif fleur (sceau déjà utilisé en en-tête de l'app) réchauffe
+    // ce premier contact plutôt qu'une icône générique.
+    blocs.push(`<div class="rg-debut-motif">${FLOWER_MOTIF_SVG}</div><p class="rg-titre" style="text-align:center;">Idées pour commencer</p><div class="rg-puces" style="justify-content:center;">${[
+      ["decennie", "2020", "2020s"], ["note", "8", "Note 8+"], ["idol", "1", "Avec idols"], ["statut", "avoir", "À voir"],
     ].map(([cle, val, nom]) => `<button type="button" class="rg-puce" data-rg-filtre="${cle}:${val}">${nom}</button>`).join("")}</div>`);
   }
   // Astuce discrète (toujours visible) : la recherche à deux noms n'est
   // sinon pas devinable — « Song Kang Kim Yoo-jung » → leurs dramas ensemble.
-  blocs.push(`<p class="tr-note rg-astuce">💡 Tape deux noms d'acteurs à la suite pour voir leurs dramas en commun.</p>`);
+  blocs.push(`<p class="tr-note rg-astuce">Tape deux noms d'acteurs à la suite pour voir leurs dramas en commun.</p>`);
   return blocs.join("");
 }
 
@@ -251,7 +253,7 @@ function resultatsHtml(q) {
   if (t.length < 2) {
     if (!filtresActifs()) return accueilHtml();
     const liste = (state.entries || []).filter(passeFiltres).sort((a, b) => (b.annee || 0) - (a.annee || 0));
-    return bloc(`🎬 Dramas · ${liste.length}`, "dramas", liste.map(ligneDrama), 12) || `<p class="tr-note">Aucun drama avec ces filtres.</p><button type="button" class="ghost-btn" data-rg-sans-filtre="1">Effacer les filtres</button>`;
+    return bloc(`Dramas · ${liste.length}`, "dramas", liste.map(ligneDrama), 12) || `<p class="tr-note">Aucun drama avec ces filtres.</p><button type="button" class="ghost-btn" data-rg-sans-filtre="1">Effacer les filtres</button>`;
   }
   const dramas = (state.entries || []).map((d) => ({ d, s: Math.max(score(q, d.titre), score(q, d.titre_kr), score(q, d.titre_fr)) }))
     .filter((x) => x.s > 0 && passeFiltres(x.d)).sort((a, b) => b.s - a.s || (b.d.annee || 0) - (a.d.annee || 0)).map((x) => x.d);
@@ -266,8 +268,8 @@ function resultatsHtml(q) {
   }
   if (duo) blocs.push(`<p class="rg-titre">${esc(nomAffiche(duo.a.nom))} et ${esc(nomAffiche(duo.b.nom))} ensemble</p>${duo.communs.length
     ? duo.communs.map(ligneDrama).join("") : `<p class="tr-note rg-note">Pas encore de drama en commun dans le catalogue.</p>`}`);
-  blocs.push(bloc(`🎬 Dramas${dramas.length ? ` · ${dramas.length}` : ""}`, "dramas", dramas.map(ligneDrama)));
-  blocs.push(bloc(`🎭 Actrices, acteurs, équipe${personnes.length ? ` · ${personnes.length}` : ""}`, "personnes", personnes.map(lignePersonne)));
+  blocs.push(bloc(`Dramas${dramas.length ? ` · ${dramas.length}` : ""}`, "dramas", dramas.map(ligneDrama)));
+  blocs.push(bloc(`Actrices, acteurs, équipe${personnes.length ? ` · ${personnes.length}` : ""}`, "personnes", personnes.map(lignePersonne)));
   if (isLoggedIn() && !filtresActifs()) {
     const liste = amiesQ === q ? amies : [];
     if (liste.length) blocs.push(`<p class="rg-titre">Amies</p>${liste.map((a) => `
