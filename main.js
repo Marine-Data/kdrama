@@ -250,7 +250,7 @@ export const BADGE_CHEF = `<span class="badge-chef">${EVENTAIL_MINI} Chef-d'œuv
 export function emptyDraft() {
   return {
     id: null, visionnage_id: null, titre: "", titre_kr: "", annee: "", scenariste: "", realisateur: "", acteur: "", actrice: "",
-    note: "", episodes: "", duree: "", poster_url: "", date_visionnage: "", chef_doeuvre: false,
+    note: "", episodes: "", duree: "", poster_url: "", date_visionnage: "", chef_doeuvre: false, mode: "vu", episode: 1, liens_plateformes: [],
     // Casting structuré pour le nouveau sélecteur de personnes : un
     // tableau {id, nom} par rôle (id null = personne pas encore créée
     // en base, sera créée à l'enregistrement). Les champs texte
@@ -1718,6 +1718,27 @@ function attachListeners() {
   const fieldMap = { "f-titre": "titre", "f-titre_kr": "titre_kr", "f-annee": "annee", "f-note": "note", "f-episodes": "episodes", "f-duree": "duree", "f-date_visionnage": "date_visionnage" };
   const champChef = document.getElementById("f-chef_doeuvre");
   if (champChef) champChef.addEventListener("change", (e) => { state.draft = { ...state.draft, chef_doeuvre: e.target.checked }; });
+  document.querySelectorAll("[data-f-mode]").forEach((b) => b.addEventListener("click", () => setState({ draft: { ...state.draft, mode: b.dataset.fMode } })));
+  const fPas = (delta) => {
+    const dr = state.draft; const max = dr.episodes ? Number(dr.episodes) : 999;
+    setState({ draft: { ...dr, episode: Math.min(max, Math.max(1, (dr.episode || 1) + delta)) } });
+  };
+  document.getElementById("fEpisodeMoins")?.addEventListener("click", () => fPas(-1));
+  document.getElementById("fEpisodePlus")?.addEventListener("click", () => fPas(1));
+  document.getElementById("fAjouterLien")?.addEventListener("click", () => {
+    const champLien = document.getElementById("f-nouveau-lien");
+    const url = (champLien?.value || "").trim();
+    if (!url) return;
+    if (!/^https?:\/\//i.test(url)) { showToast("Le lien doit commencer par http:// ou https://"); return; }
+    const liens = [...(state.draft.liens_plateformes || [])];
+    if (!liens.includes(url)) liens.push(url);
+    setState({ draft: { ...state.draft, liens_plateformes: liens } });
+  });
+  document.querySelectorAll("[data-retirer-lien]").forEach((b) => b.addEventListener("click", () => {
+    const i = Number(b.dataset.retirerLien);
+    const liens = (state.draft.liens_plateformes || []).filter((_, idx) => idx !== i);
+    setState({ draft: { ...state.draft, liens_plateformes: liens } });
+  }));
   Object.keys(fieldMap).forEach((id) => {
     const input = document.getElementById(id);
     if (input) {

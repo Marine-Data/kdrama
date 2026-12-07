@@ -1152,6 +1152,17 @@
 .ar-pas { width: 48px; height: 48px; border: 2px solid var(--ink, #2b3a55); border-radius: 50%; background: #fff; font-size: 22px; font-weight: 700; color: var(--ink, #2b3a55); cursor: pointer; line-height: 1; }
 .ar-pas:disabled { opacity: .35; cursor: default; }
 .ar-total { font-size: 13px; color: var(--ink-soft, #4a5a75); }
+.ar-modes-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* ---- Où regarder : liens plateformes ---- */
+.liens-plateformes-liste { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.lien-plateforme-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px 5px 12px; border-radius: 999px; background: var(--seal-soft, #fbe3ea); color: var(--ink, #2b3a55); font-size: 12.5px; font-weight: 700; }
+.lien-plateforme-retirer { width: 20px; height: 20px; border: none; border-radius: 50%; background: rgba(0,0,0,.08); color: var(--ink, #2b3a55); font-size: 11px; line-height: 1; cursor: pointer; }
+.lien-plateforme-ajout { display: flex; gap: 6px; }
+.lien-plateforme-ajout input { flex: 1; }
+.lien-plateforme-ajout .ghost-btn { white-space: nowrap; }
+.fiche-ou-regarder { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.lien-plateforme-btn { display: inline-flex; align-items: center; font-weight: 700; }
 
 /* ===== Journal épisode par épisode, brouillons, « Ce n'est pas ce drama », titres proches ===== */
 .frise { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 4px; }
