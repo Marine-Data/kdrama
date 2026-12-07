@@ -92,7 +92,7 @@ function dramasDe(nom) {
 const FILTRES = [
   ["statut", "vu", "Vus"], ["statut", "avoir", "À voir"], ["statut", "pasvu", "Pas encore vus"],
   ["decennie", "2000", "2000s"], ["decennie", "2010", "2010s"], ["decennie", "2020", "2020s"], ["note", "8", "Note 8+"],
-  ["idol", "1", "🎤 Avec des idols"],
+  ["idol", "1", "🎤 Avec idols"],
 ];
 const filtres = () => (state.rechercheGlobale && state.rechercheGlobale.filtres) || {};
 const filtresActifs = () => Object.values(filtres()).some(Boolean);
