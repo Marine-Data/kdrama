@@ -767,6 +767,13 @@ export async function saveAVoirDraft() {
         if (error) throw error;
         aVoirId = inserted.id;
       }
+      // Le titre doit aussi exister dans le catalogue commun `dramas` :
+      // sinon il reste introuvable dans la recherche et sa fiche ne s'ouvre pas.
+      if (!(state.entries || []).some((e) => memeTitre(e.titre, metadonnees.titre))) {
+        const { resume, ...pourDramas } = metadonnees;
+        const { error: errDrama } = await sb.from("dramas").insert([pourDramas]);
+        if (errDrama) console.error("Fiche catalogue non créée", errDrama);
+      }
     }
 
     // Lien personnel : upsert sur (user_id, a_voir_id).
