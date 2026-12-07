@@ -1808,10 +1808,10 @@ export function renderPersonModal() {
         ${LUMIERE_SOIR_SVG}
         ${photo ? `<img src="${esc(photo)}" alt="" class="pf-photo">` : `<span class="pf-photo pf-photo-vide">${PRUNIER_SVG}</span>`}
         <h3>${esc(nomAffiche(profile.name))}</h3>
-        <p class="modal-role">${roleLabel(profile.role)}${estIdole ? ` · <span class="pf-badge-idole">🎤 Idole / Chanteur·se</span>` : ""}</p>
+        <p class="modal-role">${roleLabel(profile.role)}${estIdole ? ` · <span class="pf-badge-idole">🎤 Idol / Chanteur·se</span>` : ""}</p>
       </div>
       <div class="modal-body">
-        ${peutModifier && !enEdition ? `<label class="pf-idole-toggle"><input type="checkbox" id="personModalToggleIdole" ${estIdole ? "checked" : ""}> Idole / Chanteur·se (K-pop ou autre)</label>` : ""}
+        ${peutModifier && !enEdition ? `<label class="pf-idole-toggle"><input type="checkbox" id="personModalToggleIdole" ${estIdole ? "checked" : ""}> Idol / Chanteur·se (K-pop ou autre)</label>` : ""}
         ${enEdition ? `
         <div class="field-label-wrap" style="margin-bottom:4px;">
           <span class="field-label">Nom</span>
