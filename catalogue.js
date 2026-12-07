@@ -36,6 +36,29 @@ export function stampHtml(note, mini) {
 }
 
 // ============== CRUD ==============
+// ---- liens plateformes (où regarder) ----
+const PLATEFORMES = [
+  [/viki\.com/i, "Viki"], [/netflix\.com/i, "Netflix"], [/disneyplus\.com|disney\.com/i, "Disney+"],
+  [/crunchyroll\.com/i, "Crunchyroll"], [/wavve\.com/i, "Wavve"], [/tving\.com/i, "TVING"],
+  [/kocowa\.com/i, "Kocowa"], [/hulu\.com/i, "Hulu"], [/viu\.com/i, "Viu"], [/kissasian/i, "KissAsian"],
+  [/youtube\.com|youtu\.be/i, "YouTube"], [/primevideo\.com|amazon\./i, "Prime Video"], [/appletv\.com|tv\.apple\.com/i, "Apple TV+"],
+];
+export function nomPlateforme(url) {
+  const trouve = PLATEFORMES.find(([re]) => re.test(url));
+  if (trouve) return trouve[1];
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return "Lien"; }
+}
+function liensPlateformesEditHtml(liens) {
+  return `<div class="field-label-wrap">
+    <span class="field-label">Où regarder</span>
+    ${liens.length ? `<div class="liens-plateformes-liste">${liens.map((l, i) => `<span class="lien-plateforme-chip">${esc(nomPlateforme(l))}<button type="button" class="lien-plateforme-retirer" data-retirer-lien="${i}" aria-label="Retirer ce lien">✕</button></span>`).join("")}</div>` : ""}
+    <div class="lien-plateforme-ajout">
+      <input type="url" id="f-nouveau-lien" placeholder="https://www.viki.com/tv/…" inputmode="url">
+      <button type="button" class="ghost-btn" id="fAjouterLien">+ Ajouter</button>
+    </div>
+  </div>`;
+}
+
 export function openNew() {
   setState({ draft: emptyDraft(), editingId: null, showForm: true, confirmDuplicateAdd: false, castingSearchQuery: { acteur: "", actrice: "", scenariste: "", realisateur: "" } });
 }
@@ -79,6 +102,7 @@ export function openEdit(d) {
       scenariste: d.scenariste || "", realisateur: d.realisateur || "", acteur: d.acteur || "", actrice: d.actrice || "",
       note: d.note ?? "", episodes: d.episodes ?? "", duree: d.duree ?? "", poster_url: d.poster_url || "",
       date_visionnage: d.date_visionnage || "", chef_doeuvre: !!d.chef_doeuvre, humeurs: d.humeurs || [],
+      liens_plateformes: Array.isArray(d.liens_plateformes) ? d.liens_plateformes : [],
       castingSelection: castingSelectionDepuisDrama(d),
     },
     editingId: d.id, showForm: true, confirmDuplicateAdd: false, castingSearchQuery: { acteur: "", actrice: "", scenariste: "", realisateur: "" },
@@ -277,6 +301,7 @@ export async function saveDraft() {
     episodes: d.episodes === "" ? null : Number(d.episodes),
     duree: d.duree === "" ? null : Number(d.duree),
     poster_url: d.poster_url || null,
+    liens_plateformes: Array.isArray(d.liens_plateformes) ? d.liens_plateformes : [],
   };
   // Données personnelles : vivent dans `mes_visionnages`.
   const noteValue = d.note === "" ? null : Number(d.note);
@@ -307,6 +332,32 @@ export async function saveDraft() {
     // Fiche d'une amie réutilisée : on ne remplace pas son casting, sauf s'il est vide.
     const castingExistant = ficheReutilisee && [ficheReutilisee.acteur, ficheReutilisee.actrice, ficheReutilisee.scenariste, ficheReutilisee.realisateur].some((x) => x && String(x).trim());
     if (!castingExistant) await synchroniserCastingDrama(dramaId, d.castingSelection);
+
+    // Mode « Je le regarde » (uniquement pour un nouvel ajout) : on ne note
+    // pas un visionnage terminé, on place le drama dans « En cours » avec
+    // l'épisode indiqué, via le catalogue `a_voir` (séparé de `mes_visionnages`).
+    if (!state.editingId && (d.mode || "vu") === "regarde") {
+      const memeAVoir = (state.aVoirCatalogue || []).find((a) => memeTitre(a.titre, metadonnees.titre));
+      let aVoirId;
+      if (memeAVoir) {
+        aVoirId = memeAVoir.id;
+      } else {
+        const { data: insertedAVoir, error: errAVoir } = await sb.from("a_voir").insert([{
+          titre: metadonnees.titre, titre_kr: metadonnees.titre_kr, annee: metadonnees.annee, poster_url: metadonnees.poster_url,
+        }]).select().single();
+        if (errAVoir) throw errAVoir;
+        aVoirId = insertedAVoir.id;
+      }
+      const { error: errLien } = await sb.from("mes_a_voir").upsert({
+        user_id: currentUserId(), a_voir_id: aVoirId,
+        episode_en_cours: Math.max(1, Number(d.episode) || 1), episodes_total: metadonnees.episodes || null,
+      }, { onConflict: "user_id,a_voir_id" });
+      if (errLien) throw errLien;
+      showToast(`▶ ${metadonnees.titre} : épisode ${Math.max(1, Number(d.episode) || 1)}, dans « En cours ».`, 3500);
+      await loadData();
+      closeForm();
+      return;
+    }
 
     // Mon visionnage personnel : upsert sur (user_id, drama_id).
     const { error: errVisionnage } = await sb.from("mes_visionnages").upsert({
@@ -1647,15 +1698,31 @@ export function renderFormSheet() {
           </div>
           ${!d.poster_url ? `<button type="button" class="text-btn" id="searchPosterBtn" style="margin-top:4px;">🔍 Chercher l'affiche en ligne</button>` : ""}
         </div>
+        <label>Année<input id="f-annee" type="number" inputmode="numeric" value="${esc(d.annee)}" placeholder="2024"></label>
+        ${liensPlateformesEditHtml(d.liens_plateformes || [])}
+        ${!state.editingId ? `
+        <div class="ar-modes ar-modes-2" role="radiogroup" aria-label="Où en es-tu ?">
+          ${[["regarde", "▶ Je le regarde"], ["vu", "✓ Je l'ai vu"]].map(([m, l]) =>
+            `<button type="button" class="ar-mode ${(d.mode || "vu") === m ? "actif" : ""}" role="radio" aria-checked="${(d.mode || "vu") === m}" data-f-mode="${m}">${l}</button>`).join("")}
+        </div>` : ""}
+        ${(!state.editingId && (d.mode || "vu") === "regarde") ? `
+        <div class="ar-episode">
+          <span>Je suis à l'épisode</span>
+          <div class="ar-compteur">
+            <button type="button" class="ar-pas" id="fEpisodeMoins" aria-label="Épisode précédent" ${(d.episode || 1) <= 1 ? "disabled" : ""}>–</button>
+            <b id="f-episode-valeur">${esc(d.episode || 1)}</b>
+            <button type="button" class="ar-pas" id="fEpisodePlus" aria-label="Épisode suivant" ${d.episodes && (d.episode || 1) >= Number(d.episodes) ? "disabled" : ""}>+</button>
+          </div>
+          ${d.episodes ? `<span class="ar-total">sur ${esc(d.episodes)}</span>` : ""}
+        </div>` : `
         <div class="field-pair">
-          <label>Année<input id="f-annee" type="number" inputmode="numeric" value="${esc(d.annee)}" placeholder="2024"></label>
           <label>Note /10<input id="f-note" type="number" inputmode="decimal" step="0.5" min="0" max="10" value="${esc(d.note)}" placeholder="8 ou 8.5"></label>
         </div>
         ${fleursHtml("f-note", d.note)}
         ${humeursHtml(d.humeurs, "draft")}
         <label>Vu le<input id="f-date_visionnage" type="date" value="${esc(d.date_visionnage)}"></label>
         <label class="champ-chef"><input id="f-chef_doeuvre" type="checkbox" ${d.chef_doeuvre ? "checked" : ""}><span>${EVENTAIL_MINI} Chef-d'œuvre<small>Ta mention spéciale, visible sur ton profil</small></span></label>
-        ${rappelImpressionsHtml(d.titre)}
+        ${rappelImpressionsHtml(d.titre)}`}
         <button type="button" class="ghost-btn cc-ouvrir" id="ccOuvrirBrouillon">🎭 Choisir le casting avec les photos</button>
         ${renderCastingSelector("acteur", "Acteurs")}
         ${renderCastingSelector("actrice", "Actrices")}
@@ -1668,7 +1735,7 @@ export function renderFormSheet() {
       </div>
       <div class="sheet-footer">
         <button class="ghost-btn" id="formCancel">Annuler</button>
-        <button class="primary-btn" id="formSave">${state.editingId ? "Enregistrer" : "Ajouter à ma liste"}</button>
+        <button class="primary-btn" id="formSave">${state.editingId ? "Enregistrer" : (d.mode || "vu") === "regarde" ? "Ajouter à « En cours »" : "Ajouter à ma liste"}</button>
       </div>
     </div>
   </div>`;
@@ -1772,6 +1839,7 @@ export function renderDramaModal() {
           <div class="modal-stat"><span class="v">${esc(d.annee || "—")}</span><span class="l">Année</span></div>
           <div class="modal-stat"><span class="v">${d.episodes ? esc(d.episodes) : "—"}</span><span class="l">Épisodes</span></div>
         </div>
+        ${(d.liens_plateformes || []).length ? `<div class="fiche-ou-regarder">${d.liens_plateformes.map((l) => `<a class="ghost-btn lien-plateforme-btn" href="${esc(l)}" target="_blank" rel="noopener noreferrer">▶ Regarder sur ${esc(nomPlateforme(l))}</a>`).join("")}</div>` : ""}
         <p class="modal-section-h">Casting & équipe</p>
         ${castingFicheHtml(d) || `
         <div class="modal-title-row"><span>Acteur principal</span><span class="modal-note" style="color:var(--ink); font-family:'Inter',sans-serif; font-weight:600;">${castingLinksHtml(d.acteur, "acteur") || "—"}</span></div>
