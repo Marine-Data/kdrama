@@ -1688,6 +1688,8 @@
 .rg-consulte span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 #rgInput::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
 html.mode-soir .rg-ajout-avoir { background: transparent; color: #a9c1ec; border-color: #3a4c75; }
+.rg-suggestion { margin: 10px 0 4px; text-align: center; font-size: 14px; color: var(--ink); }
+.rg-suggestion-btn { border: 0; background: none; padding: 0 2px; font: inherit; font-weight: 700; color: var(--pink-deep); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .rg-debut-motif { width: 38px; height: 38px; margin: 10px auto 4px; color: var(--seal); opacity: .55; }
 .rg-en-ligne { text-align: center; text-decoration: none; }
 .rg-note { margin: 4px 0 8px; }

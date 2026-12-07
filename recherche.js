@@ -339,12 +339,49 @@ function resultatsHtml(q) {
   const html = blocs.join("");
   if (html) return html;
   // Jamais de cul-de-sac : on propose d'ajouter le drama ou de chercher en ligne.
+  const proche = filtresActifs() ? null : leven(q);
   return `<div class="rg-rien">
+    ${proche ? `<p class="rg-suggestion">Tu voulais dire <button type="button" class="rg-suggestion-btn" data-rg-recente="${esc(proche)}">${esc(proche)}</button> ?</p>` : ""}
     <p class="tr-note">Rien trouvé pour « ${esc(q)} »${filtresActifs() ? " avec ces filtres" : ""}.</p>
     ${filtresActifs() ? `<button type="button" class="ghost-btn" data-rg-sans-filtre="1">Chercher sans les filtres</button>` : ""}
     ${isLoggedIn() ? `<button type="button" class="primary-btn" data-rg-ajouter="${esc(q)}">➕ Ajouter « ${esc(q)} » au catalogue</button>` : ""}
     <a class="ghost-btn rg-en-ligne" href="https://fr.wikipedia.org/w/index.php?search=${encodeURIComponent(q)}" target="_blank" rel="noopener">🌐 Chercher « ${esc(q)} » en ligne</a>
   </div>`;
+}
+
+// « Tu voulais dire… ? » : quand rien ne correspond, le titre ou le nom le
+// plus proche, avec une tolérance plus large que la recherche elle-même
+// (1 lettre sur un mot court, jusqu'à ~40 % sur un mot plus long), comparé mot par mot et en entier.
+function leven(q) {
+  const qc = canon(q).replace(/ /g, "");
+  if (qc.length < 4) return null;
+  const distance = (a, b) => {
+    let prec = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const cour = [i];
+      for (let j = 1; j <= b.length; j++) cour[j] = Math.min(prec[j] + 1, cour[j - 1] + 1, prec[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prec = cour;
+    }
+    return prec[b.length];
+  };
+  const candidats = [
+    ...(state.entries || []).flatMap((d) => [d.titre, d.titre_fr].filter(Boolean)),
+    ...personnesUniques().map((p) => nomAffiche(p.nom)),
+  ];
+  let meilleur = null, meilleureDist = Infinity;
+  for (const c of new Set(candidats)) {
+    const entier = canon(c).replace(/ /g, "");
+    // En entier, ou contre une suite de mots de même longueur que la requête.
+    const motsC = canon(c).split(" ");
+    const nbMots = Math.max(1, canon(q).split(" ").length);
+    let d = distance(qc, entier);
+    for (let i = 0; i + nbMots <= motsC.length; i++) {
+      const morceau = motsC.slice(i, i + nbMots).join("");
+      if (Math.abs(morceau.length - qc.length) <= 2) d = Math.min(d, distance(qc, morceau));
+    }
+    if (d < meilleureDist) { meilleureDist = d; meilleur = c; }
+  }
+  return meilleur && meilleureDist <= (qc.length < 6 ? 1 : Math.floor(qc.length * 0.4)) ? meilleur : null;
 }
 
 function majResultats() {
@@ -470,7 +507,7 @@ export function attachRechercheGlobaleListeners() {
     if (e.target === champ) {
       if (e.key === "ArrowDown" && items.length) { e.preventDefault(); items[0].focus(); }
       else if (e.key === "Enter") {
-        const premier = document.querySelector("#rgResultats .rg-ligne");
+        const premier = document.querySelector("#rgResultats .rg-ligne, #rgResultats .rg-suggestion-btn");
         if (premier) { e.preventDefault(); premier.click(); }
       }
       return;
@@ -509,7 +546,7 @@ function remonterEnHaut() {
 const pointeurPrecis = () => window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 // Éléments parcourus avec ↑/↓ : lignes de résultats, visages, puces.
 function elementsNavigables() {
-  return [...document.querySelectorAll("#rgResultats .rg-ligne, #rgResultats .rg-ajout-avoir, #rgResultats .rg-visage-btn, #rgResultats .rg-puce, #rgResultats .rg-voir-tout")];
+  return [...document.querySelectorAll("#rgResultats .rg-suggestion-btn, #rgResultats .rg-ligne, #rgResultats .rg-ajout-avoir, #rgResultats .rg-visage-btn, #rgResultats .rg-puce, #rgResultats .rg-voir-tout")];
 }
 
 // Affiche/retire le bouton ✕ du champ de recherche sans reconstruire
