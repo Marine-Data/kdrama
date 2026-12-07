@@ -1154,6 +1154,14 @@
 .ar-total { font-size: 13px; color: var(--ink-soft, #4a5a75); }
 .ar-modes-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
+.form-plus-details { margin: 10px 0 4px; border-top: 1px solid var(--line, #c9d8ec); padding-top: 10px; }
+.form-plus-details summary { cursor: pointer; font-weight: 700; font-size: 14px; color: var(--blue-deep, #3f5f96); list-style: none; }
+.form-plus-details summary::-webkit-details-marker { display: none; }
+.form-plus-details summary::before { content: "▸"; display: inline-block; margin-right: 6px; transition: transform .15s; }
+.form-plus-details[open] summary::before { transform: rotate(90deg); }
+.form-plus-details summary small { font-weight: 500; color: var(--ink-faint, #93a6c2); }
+.form-plus-details > *:not(summary) { margin-top: 10px; }
+
 /* ---- Où regarder : liens plateformes ---- */
 .liens-plateformes-liste { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .lien-plateforme-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px 5px 12px; border-radius: 999px; background: var(--seal-soft, #fbe3ea); color: var(--ink, #2b3a55); font-size: 12.5px; font-weight: 700; }
