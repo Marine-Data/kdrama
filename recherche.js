@@ -256,8 +256,8 @@ function resultatsHtml(q) {
   }
   if (duo) blocs.push(`<p class="rg-titre">${esc(nomAffiche(duo.a.nom))} et ${esc(nomAffiche(duo.b.nom))} ensemble</p>${duo.communs.length
     ? duo.communs.map(ligneDrama).join("") : `<p class="tr-note rg-note">Pas encore de drama en commun dans le catalogue.</p>`}`);
-  blocs.push(bloc("Dramas", "dramas", dramas.map(ligneDrama)));
-  blocs.push(bloc("Actrices, acteurs, équipe", "personnes", personnes.map(lignePersonne)));
+  blocs.push(bloc(`Dramas${dramas.length ? ` · ${dramas.length}` : ""}`, "dramas", dramas.map(ligneDrama)));
+  blocs.push(bloc(`Actrices, acteurs, équipe${personnes.length ? ` · ${personnes.length}` : ""}`, "personnes", personnes.map(lignePersonne)));
   if (isLoggedIn() && !filtresActifs()) {
     const liste = amiesQ === q ? amies : [];
     if (liste.length) blocs.push(`<p class="rg-titre">Amies</p>${liste.map((a) => `
@@ -317,7 +317,8 @@ export function renderRechercheGlobale() {
       </div>
       <div class="modal-body">
         <div class="search-box"><span aria-hidden="true">🔍</span>
-          <input id="rgInput" type="search" value="${esc(r.q)}" placeholder="Titre, actrice, acteur, amie, un mot…" autocomplete="off" aria-label="Chercher">
+          <input id="rgInput" type="search" value="${esc(r.q)}" placeholder="Titre, actrice, acteur, amie, un mot…" autocomplete="off" enterkeyhint="search" aria-label="Chercher">
+          ${r.q ? `<button class="clear-q" id="rgClearInput" aria-label="Effacer la recherche">✕</button>` : ""}
         </div>
         <div id="rgFiltres" class="rg-filtres" role="group" aria-label="Filtres">${filtresHtml()}</div>
         <div id="rgResultats" class="rg-resultats" aria-live="polite">${resultatsHtml(r.q)}</div>
@@ -386,8 +387,31 @@ export function attachRechercheGlobaleListeners() {
     state.rechercheGlobale.q = e.target.value;
     state.rechercheGlobale.tout = null;
     majResultats();
+    majBoutonEffacer(e.target.value);
     clearTimeout(minuteur);
     const q = e.target.value;
     minuteur = setTimeout(() => chercherAmies(q), 350);
   });
+}
+
+// Affiche/retire le bouton ✕ du champ de recherche sans reconstruire
+// tout l'écran (le champ garde le focus pendant la frappe).
+function majBoutonEffacer(valeur) {
+  const boite = document.querySelector("#rechercheGlobaleSheet .search-box");
+  if (!boite) return;
+  let bouton = document.getElementById("rgClearInput");
+  if (valeur && !bouton) {
+    bouton = document.createElement("button");
+    bouton.className = "clear-q"; bouton.id = "rgClearInput"; bouton.textContent = "✕";
+    bouton.setAttribute("aria-label", "Effacer la recherche");
+    bouton.addEventListener("click", () => {
+      const champ = document.getElementById("rgInput");
+      state.rechercheGlobale.q = "";
+      state.rechercheGlobale.tout = null;
+      if (champ) { champ.value = ""; champ.focus(); }
+      majResultats();
+      majBoutonEffacer("");
+    });
+    boite.appendChild(bouton);
+  } else if (!valeur && bouton) { bouton.remove(); }
 }
