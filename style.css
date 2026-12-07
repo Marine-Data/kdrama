@@ -1676,6 +1676,7 @@
 .rg-extrait mark { background: var(--gold-soft); color: var(--ink); padding: 0 2px; border-radius: 2px; }
 .rg-rien { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 0; }
 .rg-rien .tr-note { text-align: center; }
+.rg-astuce { margin: 18px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
 .rg-en-ligne { text-align: center; text-decoration: none; }
 .rg-note { margin: 4px 0 8px; }
 
