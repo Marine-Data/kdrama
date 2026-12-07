@@ -4,7 +4,8 @@
 //  - écran de départ quand le champ est vide (récentes, tes visages, ce que regardent tes amies, ta liste à voir) ;
 //  - résultats parlants (ton statut, la moyenne de tes amies, deux dramas connus pour une personne) ;
 //  - filtres en un toucher ; deux noms ensemble ; jamais de cul-de-sac.
-import { state, setState, esc, sb, currentUserId, isLoggedIn, FLOWER_MOTIF_SVG, fmtNote } from './main.js';
+import { state, setState, esc, sb, currentUserId, isLoggedIn, FLOWER_MOTIF_SVG, fmtNote, showToast } from './main.js';
+import { ajouterAVoirDepuisCatalogue, nomPlateforme } from './catalogue.js';
 import { nomAffiche, PRUNIER_SVG } from './casting.js';
 import { openProfilPublic } from './social.js';
 import { idsSuivis } from './communaute.js';
@@ -122,20 +123,36 @@ function filtresHtml() {
 }
 
 // ---------- lignes de résultat ----------
+// Met en évidence la partie du texte qui correspond à la frappe (insensible
+// aux accents et à la casse). Pas de surlignage pour une correspondance
+// approximative (faute, variante de romanisation) : rien d'exact à montrer.
+function surligner(texte) {
+  const t = String(texte || "");
+  const q = String((state.rechercheGlobale && state.rechercheGlobale.q) || "").trim();
+  if (norm(q).length < 2) return esc(t);
+  const plat = (x) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const tp = plat(t), qp = plat(q);
+  const i = tp.length === t.length ? tp.indexOf(qp) : -1;
+  if (i < 0) return esc(t);
+  return `${esc(t.slice(0, i))}<span class="rg-correspond">${esc(t.slice(i, i + qp.length))}</span>${esc(t.slice(i + qp.length))}`;
+}
 function ligneDrama(d) {
   const st = statutDrama(d);
   const amiesTxt = moyenneAmies(d);
-  return `<button type="button" class="rg-ligne" data-rg-drama="${esc(d.titre)}">
+  const ligne = `<button type="button" class="rg-ligne" data-rg-drama="${esc(d.titre)}">
       ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" class="rg-affiche" loading="lazy">` : `<span class="rg-affiche motif-flower">${FLOWER_MOTIF_SVG}</span>`}
-      <span class="rg-texte"><b>${esc(d.titre)}</b><small>${[d.annee, d.episodes ? `${d.episodes} ép.` : null, amiesTxt || null].filter(Boolean).map((x) => (x === amiesTxt ? x : esc(x))).join(" · ")}</small></span>
+      <span class="rg-texte"><b>${surligner(d.titre)}</b><small>${[d.annee, d.episodes ? `${d.episodes} ép.` : null, amiesTxt || null].filter(Boolean).map((x) => (x === amiesTxt ? x : esc(x))).join(" · ")}</small></span>
       ${st.html}
     </button>`;
+  // Pas encore vu ni à voir : ajout direct à la liste, sans ouvrir la fiche.
+  if (!isLoggedIn() || st.cle !== "pasvu") return ligne;
+  return `<div class="rg-ligne-groupe">${ligne}<button type="button" class="rg-ajout-avoir" data-rg-avoir="${esc(d.id)}" aria-label="Ajouter ${esc(d.titre)} à ma liste à voir">+ À voir</button></div>`;
 }
 function lignePersonne(p) {
   const connus = dramasDe(p.nom).slice(0, 2).map((d) => d.titre);
   return `<button type="button" class="rg-ligne" data-rg-personne="${esc(p.nom)}" data-rg-role="${esc(p.role)}">
       ${p.photo_url ? `<img src="${esc(p.photo_url)}" alt="" class="rg-visage" loading="lazy">` : `<span class="rg-visage">${PRUNIER_SVG}</span>`}
-      <span class="rg-texte"><b>${esc(nomAffiche(p.nom))}</b><small>${[ROLES[p.role], connus.join(", ")].filter(Boolean).map(esc).join(" · ")}</small></span>
+      <span class="rg-texte"><b>${surligner(nomAffiche(p.nom))}</b><small>${[ROLES[p.role], connus.join(", ")].filter(Boolean).map(esc).join(" · ")}</small></span>
     </button>`;
 }
 function bloc(titre, cle, lignes, max = 6) {
@@ -201,12 +218,37 @@ function dansTesMots(q) {
 }
 
 // ---------- écran de départ ----------
-const CLE_RECENTES = "kdrama_recherches_recentes";
-const recentes = () => { try { return JSON.parse(localStorage.getItem(CLE_RECENTES) || "[]"); } catch (e) { return []; } };
-function memoriserRecherche(q) {
-  const t = String(q || "").trim();
-  if (norm(t).length < 2) return;
-  try { localStorage.setItem(CLE_RECENTES, JSON.stringify([t, ...recentes().filter((x) => norm(x) !== norm(t))].slice(0, 8))); } catch (e) { /* tant pis */ }
+// « Récemment consultés » : les fiches ouvertes depuis la recherche (pas le
+// texte tapé), pour y revenir en un geste.
+const CLE_CONSULTES = "kdrama_recherche_consultes";
+const consultes = () => { try { return JSON.parse(localStorage.getItem(CLE_CONSULTES) || "[]"); } catch (e) { return []; } };
+const cleConsulte = (x) => `${x.type}|${x.titre || x.nom || x.id}|${x.role || ""}`;
+function memoriserConsulte(item) {
+  try { localStorage.setItem(CLE_CONSULTES, JSON.stringify([item, ...consultes().filter((x) => cleConsulte(x) !== cleConsulte(item))].slice(0, 10))); } catch (e) { /* tant pis */ }
+}
+function consultesHtml() {
+  const items = consultes().map((x) => {
+    if (x.type === "drama") {
+      const d = (state.entries || []).find((e) => e.titre === x.titre);
+      if (!d) return "";
+      return `<button type="button" class="rg-visage-btn rg-consulte" data-rg-drama="${esc(d.titre)}">
+        ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" class="rg-consulte-affiche" loading="lazy">` : `<span class="rg-consulte-affiche motif-flower">${FLOWER_MOTIF_SVG}</span>`}<span>${esc(d.titre)}</span></button>`;
+    }
+    if (x.type === "personne") {
+      const p = personnesUniques().find((pp) => pp.nom === x.nom && pp.role === x.role);
+      if (!p) return "";
+      return `<button type="button" class="rg-visage-btn" data-rg-personne="${esc(p.nom)}" data-rg-role="${esc(p.role)}">
+        ${p.photo_url ? `<img src="${esc(p.photo_url)}" alt="" class="rg-visage" loading="lazy">` : `<span class="rg-visage">${PRUNIER_SVG}</span>`}<span>${esc(nomAffiche(p.nom))}</span></button>`;
+    }
+    if (x.type === "amie" && isLoggedIn()) {
+      return `<button type="button" class="rg-visage-btn" data-rg-amie="${esc(x.id)}" data-rg-pseudo="${esc(x.pseudo || "")}" data-rg-avatar="${esc(x.avatar || "")}">
+        ${x.avatar ? `<img src="${esc(x.avatar)}" alt="" class="rg-visage" loading="lazy">` : `<span class="rg-visage motif-flower">${FLOWER_MOTIF_SVG}</span>`}<span>${esc(x.pseudo || "Amie")}</span></button>`;
+    }
+    return "";
+  }).filter(Boolean);
+  if (!items.length) return "";
+  return `<div class="rg-entete-bloc"><p class="rg-titre">Récemment consultés</p><button type="button" class="text-btn" data-rg-effacer="1">Effacer</button></div>
+    <div class="rg-visages">${items.join("")}</div>`;
 }
 function mesVisages() {
   const compte = new Map();
@@ -217,9 +259,8 @@ function mesVisages() {
 }
 function accueilHtml() {
   const blocs = [];
-  const r = recentes();
-  if (r.length) blocs.push(`<div class="rg-entete-bloc"><p class="rg-titre">Recherches récentes</p><button type="button" class="text-btn" data-rg-effacer="1">Effacer</button></div>
-    <div class="rg-puces">${r.map((x) => `<button type="button" class="rg-puce" data-rg-recente="${esc(x)}">🕘 ${esc(x)}</button>`).join("")}</div>`);
+  const vus = consultesHtml();
+  if (vus) blocs.push(vus);
   const visages = mesVisages();
   if (visages.length) blocs.push(`<p class="rg-titre">Tes visages</p><div class="rg-visages">${visages.map((p) => `<button type="button" class="rg-visage-btn" data-rg-personne="${esc(p.nom)}" data-rg-role="${esc(p.role)}">
       ${p.photo_url ? `<img src="${esc(p.photo_url)}" alt="" class="rg-visage" loading="lazy">` : `<span class="rg-visage">${PRUNIER_SVG}</span>`}<span>${esc(nomAffiche(p.nom))}</span></button>`).join("")}</div>`);
@@ -268,6 +309,18 @@ function resultatsHtml(q) {
   }
   if (duo) blocs.push(`<p class="rg-titre">${esc(nomAffiche(duo.a.nom))} et ${esc(nomAffiche(duo.b.nom))} ensemble</p>${duo.communs.length
     ? duo.communs.map(ligneDrama).join("") : `<p class="tr-note rg-note">Pas encore de drama en commun dans le catalogue.</p>`}`);
+  // « viki », « netflix »… : les dramas qui ont un lien vers cette plateforme.
+  const parPlateforme = new Map();
+  (state.entries || []).forEach((d) => (Array.isArray(d.liens_plateformes) ? d.liens_plateformes : []).forEach((l) => {
+    const nom = nomPlateforme(l);
+    if (!parPlateforme.has(nom)) parPlateforme.set(nom, new Set());
+    parPlateforme.get(nom).add(d);
+  }));
+  parPlateforme.forEach((liste, nom) => {
+    if (score(q, nom) < 85) return;
+    const ds = [...liste].filter(passeFiltres).sort((a, b) => (b.annee || 0) - (a.annee || 0));
+    blocs.push(bloc(`Sur ${esc(nom)} · ${ds.length}`, `plateforme-${nom}`, ds.map(ligneDrama)));
+  });
   blocs.push(bloc(`Dramas${dramas.length ? ` · ${dramas.length}` : ""}`, "dramas", dramas.map(ligneDrama)));
   blocs.push(bloc(`Actrices, acteurs, équipe${personnes.length ? ` · ${personnes.length}` : ""}`, "personnes", personnes.map(lignePersonne)));
   if (isLoggedIn() && !filtresActifs()) {
@@ -345,13 +398,23 @@ function installer() {
   if (installe) return; installe = true;
   document.addEventListener("click", (e) => {
     if (!state.rechercheGlobale) return;
-    const q = state.rechercheGlobale.q;
+    const ajout = e.target.closest("[data-rg-avoir]");
+    if (ajout) {
+      if (ajout.disabled) return;
+      ajout.disabled = true; ajout.textContent = "…";
+      const d = (state.entries || []).find((x) => x.id === ajout.dataset.rgAvoir);
+      ajouterAVoirDepuisCatalogue(ajout.dataset.rgAvoir, { silencieux: true }).then((ok) => {
+        if (ok && d) showToast(`${d.titre} ajouté à ta liste à voir.`);
+        majResultats();
+      });
+      return;
+    }
     const drama = e.target.closest("[data-rg-drama]");
-    if (drama) { memoriserRecherche(q); setState({ rechercheGlobale: null, dramaModal: drama.dataset.rgDrama, personModal: null, modalStack: [] }); return; }
+    if (drama) { memoriserConsulte({ type: "drama", titre: drama.dataset.rgDrama }); setState({ rechercheGlobale: null, dramaModal: drama.dataset.rgDrama, personModal: null, modalStack: [] }); return; }
     const pers = e.target.closest("[data-rg-personne]");
-    if (pers) { memoriserRecherche(q); setState({ rechercheGlobale: null, personModal: { nom: pers.dataset.rgPersonne, role: pers.dataset.rgRole }, dramaModal: null, modalStack: [] }); return; }
+    if (pers) { memoriserConsulte({ type: "personne", nom: pers.dataset.rgPersonne, role: pers.dataset.rgRole }); setState({ rechercheGlobale: null, personModal: { nom: pers.dataset.rgPersonne, role: pers.dataset.rgRole }, dramaModal: null, modalStack: [] }); return; }
     const amie = e.target.closest("[data-rg-amie]");
-    if (amie) { memoriserRecherche(q); state.rechercheGlobale = null; openProfilPublic(amie.dataset.rgAmie); return; }
+    if (amie) { memoriserConsulte({ type: "amie", id: amie.dataset.rgAmie, pseudo: amie.dataset.rgPseudo || amie.querySelector("b")?.textContent || "", avatar: amie.dataset.rgAvatar || amie.querySelector("img")?.getAttribute("src") || "" }); state.rechercheGlobale = null; openProfilPublic(amie.dataset.rgAmie); return; }
     const filtre = e.target.closest("[data-rg-filtre]");
     if (filtre) {
       const [cle, val] = filtre.dataset.rgFiltre.split(":");
@@ -376,7 +439,7 @@ function installer() {
       if (champ) { champ.value = state.rechercheGlobale.q; champ.focus(); }
       majResultats(); remonterEnHaut(); chercherAmies(state.rechercheGlobale.q); return;
     }
-    if (e.target.closest("[data-rg-effacer]")) { try { localStorage.removeItem(CLE_RECENTES); } catch (err) { /* rien */ } majResultats(); return; }
+    if (e.target.closest("[data-rg-effacer]")) { try { localStorage.removeItem(CLE_CONSULTES); } catch (err) { /* rien */ } majResultats(); return; }
     if (e.target.closest("[data-rg-sans-filtre]")) { state.rechercheGlobale.filtres = {}; state.rechercheGlobale.tout = null; majResultats(); remonterEnHaut(); return; }
     const ajouter = e.target.closest("[data-rg-ajouter]");
     if (ajouter) {
@@ -446,7 +509,7 @@ function remonterEnHaut() {
 const pointeurPrecis = () => window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 // Éléments parcourus avec ↑/↓ : lignes de résultats, visages, puces.
 function elementsNavigables() {
-  return [...document.querySelectorAll("#rgResultats .rg-ligne, #rgResultats .rg-visage-btn, #rgResultats .rg-puce, #rgResultats .rg-voir-tout")];
+  return [...document.querySelectorAll("#rgResultats .rg-ligne, #rgResultats .rg-ajout-avoir, #rgResultats .rg-visage-btn, #rgResultats .rg-puce, #rgResultats .rg-voir-tout")];
 }
 
 // Affiche/retire le bouton ✕ du champ de recherche sans reconstruire

@@ -1678,6 +1678,16 @@
 .rg-rien .tr-note { text-align: center; }
 .rg-astuce { margin: 18px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
 .rg-ligne:focus-visible, .rg-visage-btn:focus-visible, .rg-puce:focus-visible, .rg-voir-tout:focus-visible { outline: 2px solid var(--blue-deep); outline-offset: -2px; border-radius: 6px; background: rgba(63,95,150,.06); }
+.rg-ligne-groupe { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+.rg-ligne-groupe .rg-ligne { flex: 1 1 auto; min-width: 0; border-bottom: 0; }
+.rg-ajout-avoir { flex: 0 0 auto; min-height: 32px; padding: 0 10px; border-radius: 999px; border: 1.5px dashed #c9dcf2; background: #fff; color: var(--blue-deep); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.rg-ajout-avoir:disabled { opacity: .5; cursor: default; }
+.rg-ajout-avoir:focus-visible { outline: 2px solid var(--blue-deep); outline-offset: 2px; }
+.rg-correspond { background: var(--seal-soft); color: var(--pink-deep); border-radius: 2px; }
+.rg-consulte-affiche { width: 50px; height: 70px; flex: 0 0 70px; border-radius: 4px; object-fit: cover; display: flex; align-items: center; justify-content: center; color: var(--seal); background: #f7f1e3; box-shadow: 0 0 0 1px var(--line); }
+.rg-consulte span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#rgInput::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+html.mode-soir .rg-ajout-avoir { background: transparent; color: #a9c1ec; border-color: #3a4c75; }
 .rg-debut-motif { width: 38px; height: 38px; margin: 10px auto 4px; color: var(--seal); opacity: .55; }
 .rg-en-ligne { text-align: center; text-decoration: none; }
 .rg-note { margin: 4px 0 8px; }
