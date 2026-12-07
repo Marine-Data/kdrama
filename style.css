@@ -1342,7 +1342,14 @@
 .rg-texte { display: flex; flex-direction: column; min-width: 0; }
 .rg-texte b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rg-texte small { font-size: 12px; color: var(--ink-faint); }
-.rg-sheet { min-height: 78vh; }
+/* Hauteur fixe : la feuille ne doit pas grandir/rétrécir selon le nombre
+   de résultats (le champ de saisie sautait de haut en bas pendant la frappe). */
+.rg-sheet { min-height: 0; height: 86vh; height: 86dvh; max-height: 86dvh; }
+/* La barre de défilement (desktop) apparaît/disparaît selon les résultats :
+   on lui réserve sa place pour éviter un décalage horizontal. */
+.rg-sheet .modal-body { scrollbar-gutter: stable; }
+/* 16 px minimum : en dessous, Safari iOS zoome sur le champ au toucher. */
+.rg-sheet .search-box input { font-size: 16px; }
 
 /* ===== Fil de la communauté au nouveau style ===== */
 .fil-medaillon { width: 44px; height: 44px; flex: 0 0 44px; margin: 4px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: #f7f1e3; cursor: pointer;
