@@ -507,6 +507,11 @@
   /* Ajout rapide */
   .ar-sheet { padding: 16px 16px 20px; gap: 12px; }
   .ar-resultats { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; }
+  /* Étape « chercher le titre » : hauteur fixe, la liste prend la place
+     restante (la fenêtre ne grandit plus à chaque lettre tapée). */
+  .ar-sheet.ar-sheet-recherche { height: 72vh; height: 72dvh; }
+  .ar-sheet-recherche .ar-resultats { flex: 1 1 auto; min-height: 0; max-height: none; }
+  .ar-sheet-recherche #ar-recherche { font-size: 16px; }
   .ar-resultat { display: flex; align-items: center; gap: 10px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-raised); text-align: left; cursor: pointer; font-family: inherit; font-size: 14px; color: var(--ink); }
   .ar-resultat:disabled { opacity: .55; cursor: default; }
   .ar-resultat img, .ar-vide { width: 38px; height: 54px; object-fit: cover; border-radius: 4px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
@@ -953,6 +958,9 @@
 }
 .modal-sheet { animation: sheet-up .42s cubic-bezier(.2, .8, .3, 1); }
 @media (prefers-reduced-motion: reduce) { .modal-sheet { animation: none; } }
+/* Fenêtre déjà ouverte avant un nouveau rendu : pas de nouvelle animation
+   d'ouverture (voir capturerFeuilles/restaurerFeuilles dans main.js). */
+.modal-sheet.sans-animation, .sheet.sans-animation, .bulle-impression.sans-animation { animation: none; }
 
 /* ---- Accueil en trois écrans (première visite) ---- */
 .onboarding { min-height: 100vh; min-height: 100dvh; box-sizing: border-box; padding: 56px 24px 32px; display: flex; flex-direction: column; gap: 20px; background: var(--paper, #dceaf8); color: var(--ink, #2b3a55); }
