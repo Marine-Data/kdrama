@@ -1220,7 +1220,52 @@ const sceneChargement = () => estLaNuit()
   ? '<img class="chargement-scene nuit" src="./images/nuit-lac.svg" alt="">'
   : '<img class="chargement-scene" src="./images/balancoire.svg" alt="">';
 
+// ---- Stabilité des fenêtres entre deux rendus ----
+// render() reconstruit tout le DOM : une fenêtre déjà ouverte était recréée
+// à chaque setState (clic sur une humeur, un mode, un toast qui apparaît…),
+// ce qui rejouait son animation d'ouverture (la fenêtre « tremblait ») et
+// remettait son défilement interne en haut. On repère les fenêtres ouvertes
+// avant le rendu et, si elles sont toujours là après, on coupe l'animation
+// et on restaure leur défilement (si leur titre n'a pas changé).
+const SELECTEUR_FEUILLES = ".modal-sheet, .sheet, .bulle-impression";
+function cleFeuille(f) {
+  return f.id || f.getAttribute("aria-label") || (f.parentElement && f.parentElement.id) || f.className.replace(/\s*sans-animation/, "");
+}
+function titreFeuille(f) {
+  const t = f.querySelector("h1, h2, h3");
+  return t ? t.textContent.trim() : "";
+}
+function cleDefilement(el, i) { return `${el.id || el.tagName + "." + (el.className || "").toString()}#${i}`; }
+function capturerFeuilles() {
+  const avant = new Map();
+  document.querySelectorAll(SELECTEUR_FEUILLES).forEach((f) => {
+    const defilements = [];
+    [f, ...f.querySelectorAll("*")].forEach((el, i) => { if (el.scrollTop > 0) defilements.push([cleDefilement(el, i), el.scrollTop]); });
+    avant.set(cleFeuille(f), { titre: titreFeuille(f), defilements });
+  });
+  return avant;
+}
+function restaurerFeuilles(avant) {
+  if (!avant.size) return;
+  document.querySelectorAll(SELECTEUR_FEUILLES).forEach((f) => {
+    const info = avant.get(cleFeuille(f));
+    if (!info) return;
+    f.classList.add("sans-animation");
+    if (!info.defilements.length || info.titre !== titreFeuille(f)) return;
+    const parCle = new Map(info.defilements);
+    [f, ...f.querySelectorAll("*")].forEach((el, i) => {
+      const y = parCle.get(cleDefilement(el, i));
+      if (y) el.scrollTop = y;
+    });
+  });
+}
+
 export function render() {
+  const feuillesAvant = capturerFeuilles();
+  try { renderInterne(); } finally { restaurerFeuilles(feuillesAvant); }
+}
+
+function renderInterne() {
   const root = document.getElementById("app");
   root.classList.remove("searching");
   if (state.loading) {

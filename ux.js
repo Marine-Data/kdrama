@@ -134,7 +134,7 @@ export function renderAjoutRapide() {
   const remplace = a.mode === "remplacer" ? (state.aVoir || []).find((x) => String(x.id) === String(a.remplace)) : null;
   const titre = remplace ? `Quel est le bon drama ?` : "Ajouter un drama";
   return `<div class="modal-overlay" id="arOverlay">
-    <div class="modal-sheet ar-sheet">
+    <div class="modal-sheet ar-sheet${d ? "" : " ar-sheet-recherche"}">
       <div class="impression-entete"><h3>${titre}</h3><button class="icon-btn" id="arFermer">✕</button></div>
       ${remplace && !d ? `<p class="tr-note">Cherche la série que tu regardes vraiment. Elle prendra la place de <b>${esc(remplace.titre)}</b>, avec ton épisode et tous tes mots.</p>` : ""}
       ${d ? `
