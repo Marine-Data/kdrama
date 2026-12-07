@@ -1677,6 +1677,7 @@
 .rg-rien { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 0; }
 .rg-rien .tr-note { text-align: center; }
 .rg-astuce { margin: 18px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.rg-ligne:focus-visible, .rg-visage-btn:focus-visible, .rg-puce:focus-visible, .rg-voir-tout:focus-visible { outline: 2px solid var(--blue-deep); outline-offset: -2px; border-radius: 6px; background: rgba(63,95,150,.06); }
 .rg-debut-motif { width: 38px; height: 38px; margin: 10px auto 4px; color: var(--seal); opacity: .55; }
 .rg-en-ligne { text-align: center; text-decoration: none; }
 .rg-note { margin: 4px 0 8px; }
