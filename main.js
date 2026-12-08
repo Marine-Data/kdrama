@@ -292,7 +292,7 @@ export function setState(patch) {
     // tout de sa hauteur (on retombait deux cartes plus haut).
     const cible = positionOnglet(state.activeTab);
     const header = document.querySelector(".app-header");
-    if (header && cible > 60 && !header.classList.contains("compact")) { headerScrolledState = true; header.classList.add("scrolled"); }
+    if (header && cible > ecartHeader() + 60 && !header.classList.contains("compact")) { headerScrolledState = true; header.classList.add("scrolled"); }
     remettreDefilement(0, cible);
   }
   else remettreDefilement(scrollX, scrollY);
@@ -1457,20 +1457,41 @@ function renderInterne() {
 // au-dessus de 60px on replie, au-dessous de 20px on déplie, et entre
 // les deux on garde l'état précédent (pas de changement = pas de tremblement).
 let headerScrolledState = false;
+// Hauteurs du header mesurées en vrai (déplié / replié) : l'écart dépend de
+// l'onglet et de l'écran (139 px mesurés sur Ma liste, pas 210).
+let hauteurDepliee = 0, hauteurRepliee = 0;
+function ecartHeader() {
+  const h = document.querySelector(".app-header");
+  if (h && !h.classList.contains("compact")) {
+    const hauteur = h.getBoundingClientRect().height;
+    if (h.classList.contains("scrolled")) hauteurRepliee = hauteur; else hauteurDepliee = hauteur;
+  }
+  return hauteurDepliee && hauteurRepliee ? Math.max(0, hauteurDepliee - hauteurRepliee) : 210;
+}
 function computeHeaderScrolled() {
   const y = window.scrollY;
   // Anti-tremblement : sur une page peu remplie (ex. 3 dramas), replier le
-  // header retire ~210px de hauteur ; s'il ne reste alors plus assez à faire
+  // header retire ~140-210px de hauteur ; s'il ne reste alors plus assez à faire
   // défiler, le navigateur ramène le scroll vers le haut, ce qui redéplie le
   // header, qui rallonge la page… et ça oscille (le "tremblement"). On calcule
   // la hauteur "dépliée" (stable quel que soit l'état courant) et on n'autorise
   // le repli que s'il reste une marge de défilement confortable une fois replié.
-  const HEADER_DELTA = 210;
+  const HEADER_DELTA = ecartHeader();
   const expandedScrollHeight = document.documentElement.scrollHeight + (headerScrolledState ? HEADER_DELTA : 0);
   const marge = expandedScrollHeight - window.innerHeight - HEADER_DELTA;
   if (marge < 120) { headerScrolledState = false; return false; }
-  if (y > 60) headerScrolledState = true;
-  else if (y < 20) headerScrolledState = false;
+  // Seuils écartés d'au moins la hauteur que perd le header : quand il se
+  // replie, le navigateur remonte le défilement d'autant pour garder le contenu
+  // immobile (« scroll anchoring »). Avec des seuils à 60/20 px, cette
+  // correction (~140 px) repassait sous le seuil de dépliage → le header se
+  // repliait/dépliait en boucle au premier coup de doigt (14 bascules
+  // mesurées, page bloquée à 60 px). Désormais : repli au-delà de
+  // écart + 60 px, dépliage sous 40 px — la correction ne peut plus franchir
+  // l'autre seuil. On déplie AVANT d'arriver tout en haut : à 0 px le
+  // navigateur ne compense plus, et toute la liste tombait d'un coup
+  // de la hauteur du header.
+  if (y > HEADER_DELTA + 60) headerScrolledState = true;
+  else if (y < 40) headerScrolledState = false;
   return headerScrolledState;
 }
 
