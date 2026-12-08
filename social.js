@@ -1652,7 +1652,7 @@ export function renderProfilPublicView() {
   }
 
   return `<div class="trends-wrap">
-    ${state.profilRetourTab ? `<button class="text-btn" id="profilRetourBtn" style="margin-bottom:10px; font-weight:600;">← Retour</button>` : ""}
+    ${!isMe && state.profilRetourTab ? `<button class="text-btn" id="profilRetourBtn" style="margin-bottom:10px; font-weight:600;">← Retour</button>` : ""}
     ${isMe ? banniereBilanHtml() : ""}
     <section class="tr-section">
       <div class="profil-header-card avec-lumiere">
@@ -1677,7 +1677,7 @@ export function renderProfilPublicView() {
           <div class="profil-stat" style="background:var(--celadon-soft); cursor:pointer;" data-voir-liste-abonnes="${esc(profil.id)}:abonnements"><span class="v">${getFollowingCount(profil.id)}</span><span class="l">Abonnements</span></div>
         </div>
         ${coupsDeCoeurHtml(entriesDuProfil, isMe)}
-        <button class="text-btn" id="partagerAppliBtn" style="margin-top:10px; font-weight:600; color:var(--blue-deep);">💌 Inviter une amie</button>
+        ${isMe ? `<button class="text-btn" id="partagerAppliBtn" style="margin-top:10px; font-weight:600; color:var(--blue-deep);">💌 Inviter une amie</button>` : ""}
       </div>
     </section>
     ${!isMe && estBloque(profil.id) ? `<p class="tr-note profil-bloque">🚫 Tu as bloqué ${esc(profil.pseudo)}. Ses publications sont masquées. Touche ⋯ pour débloquer.</p>` : `
