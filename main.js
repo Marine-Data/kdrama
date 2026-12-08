@@ -1351,7 +1351,8 @@ function renderInterne() {
         <button class="${state.activeTab === "abonnements" ? "active" : ""}" data-tab="abonnements">Amies</button>
       </div>` : ""}
       ${["jeux","quiz","ost","tierlists","tierlist-builder"].includes(state.activeTab) ? `
-      <div class="subnav subnav-grid">
+      <div class="subnav subnav-grid subnav-4">
+        <button class="${state.activeTab === "jeux" ? "active" : ""}" data-tab="jeux">${ICONE_JEUX} Accueil</button>
         <button class="${state.activeTab === "quiz" ? "active" : ""}" data-tab="quiz">${ICONE_QUIZ} Quiz</button>
         <button class="${state.activeTab === "ost" ? "active" : ""}" data-tab="ost">${ICONE_OST} OST</button>
         <button class="${["tierlists","tierlist-builder"].includes(state.activeTab) ? "active" : ""}" data-tab="tierlists">${ICONE_TIERLIST} Tierlists</button>

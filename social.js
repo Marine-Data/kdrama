@@ -1518,7 +1518,7 @@ export function renderProfilPublicView() {
 
   const subnavHtml = `<div class="subnav profil-onglets">
     <button class="${subTab === "carnet" ? "active" : ""}" data-profil-subtab="carnet">Carnet</button>
-    <button class="${subTab === "avis" ? "active" : ""}" data-profil-subtab="avis">Ses avis (${avisDuProfil.length + tierlistsDuProfil.length})</button>
+    <button class="${subTab === "avis" ? "active" : ""}" data-profil-subtab="avis">${isMe ? "Tes" : "Ses"} avis (${avisDuProfil.length + tierlistsDuProfil.length})</button>
     <button class="${subTab === "fun" ? "active" : ""}" data-profil-subtab="fun">Fun</button>
   </div>`;
 
@@ -1669,7 +1669,7 @@ export function renderProfilPublicView() {
             <h3 class="profil-pseudo">${esc(profil.pseudo)}</h3>
             ${profil.bio ? `<p class="profil-bio">${esc(profil.bio)}</p>` : profil.created_at ? `<p class="profil-bio">Membre depuis ${new Date(profil.created_at).getFullYear()}</p>` : ""}
           </div>
-          ${!isMe ? `${estBloque(profil.id) ? "" : `<button class="profil-follow-btn ${isFollowing(profil.id) ? "is-following" : ""}" data-follow-id="${esc(profil.id)}">${isFollowing(profil.id) ? "Abonné(e)" : "Suivre"}</button>`}${boutonModeration("profil", profil.id, profil.id, profil.bio || "")}` : `<button class="profil-follow-btn" id="logoutBtn">Déconnexion</button>`}
+          ${!isMe ? `${estBloque(profil.id) ? "" : `<button class="profil-follow-btn ${isFollowing(profil.id) ? "is-following" : ""}" data-follow-id="${esc(profil.id)}">${isFollowing(profil.id) ? "Abonné(e)" : "Suivre"}</button>`}${boutonModeration("profil", profil.id, profil.id, profil.bio || "")}` : `<button class="profil-follow-btn profil-reglages-btn" id="ouvrirReglagesBtn" aria-label="Réglages">⚙ Réglages</button>`}
         </div>
         <div class="profil-stats-grid profil-stats-3">
           <div class="profil-stat" style="background:var(--celadon-soft);"><span class="v">${entriesDuProfil.length}</span><span class="l">Vus</span></div>
@@ -1678,8 +1678,25 @@ export function renderProfilPublicView() {
         </div>
         ${coupsDeCoeurHtml(entriesDuProfil, isMe)}
         <button class="text-btn" id="partagerAppliBtn" style="margin-top:10px; font-weight:600; color:var(--blue-deep);">💌 Inviter une amie</button>
-        ${isMe ? `
-        <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--line);">
+      </div>
+    </section>
+    ${!isMe && estBloque(profil.id) ? `<p class="tr-note profil-bloque">🚫 Tu as bloqué ${esc(profil.pseudo)}. Ses publications sont masquées. Touche ⋯ pour débloquer.</p>` : `
+    ${!isMe ? vousDeuxHtml(profil, entriesDuProfil, aVoirDuProfil) : ""}
+    ${dernierVuHtml(entriesDuProfil, isMe, profil.id)}
+    <details class="tr-section profil-tendances">
+      <summary>📈 ${isMe ? "Tes tendances" : "Ses tendances"}</summary>
+      <div class="profil-tendances-corps">${rubrique("tendances")}</div>
+    </details>
+    <section class="tr-section">
+      ${subnavHtml}
+      ${contentHtml}
+    </section>
+    ${ficheProfilHtml(d, rubrique)}`}
+    ${isMe ? `
+    <details class="tr-section profil-reglages" id="profilReglages" ${state.reglagesOuverts ? "open" : ""}>
+      <summary>⚙ Réglages</summary>
+      <div class="profil-reglages-corps">
+        <div>
           ${state.pushPermissionStatus === "granted" ? `
             <button class="text-btn" id="desactiverPushBtn">🔕 Désactiver les notifications sur cet appareil</button>
           ` : state.pushPermissionStatus === "denied" ? `
@@ -1699,21 +1716,10 @@ export function renderProfilPublicView() {
           <button class="text-btn" id="telechargerDonneesBtn">📥 Télécharger mes données</button>
           <button class="text-btn" id="supprimerDonneesBtn" style="color:var(--seal);">🗑️ Supprimer mes données KDRAMAtic</button>
           <p class="tr-note" style="margin:0;"><a href="./conditions.html" target="_blank" rel="noopener">Conditions d’utilisation</a> · <a href="./confidentialite.html" target="_blank" rel="noopener">Confidentialité</a> · <a href="./mentions.html" target="_blank" rel="noopener">Mentions légales</a></p>
-        </div>` : ""}
+        </div>
+        <button class="text-btn" id="logoutBtn" style="margin-top:14px; font-weight:600;">Se déconnecter</button>
       </div>
-    </section>
-    ${!isMe && estBloque(profil.id) ? `<p class="tr-note profil-bloque">🚫 Tu as bloqué ${esc(profil.pseudo)}. Ses publications sont masquées. Touche ⋯ pour débloquer.</p>` : `
-    ${!isMe ? vousDeuxHtml(profil, entriesDuProfil, aVoirDuProfil) : ""}
-    ${dernierVuHtml(entriesDuProfil, isMe, profil.id)}
-    <details class="tr-section profil-tendances">
-      <summary>📈 ${isMe ? "Tes tendances" : "Ses tendances"}</summary>
-      <div class="profil-tendances-corps">${rubrique("tendances")}</div>
-    </details>
-    <section class="tr-section">
-      ${subnavHtml}
-      ${contentHtml}
-    </section>
-    ${ficheProfilHtml(d, rubrique)}`}
+    </details>` : ""}
   </div>`;
 }
 
@@ -2077,6 +2083,14 @@ export function attachCommunauteListeners() {
   if (entryCommentInput) entryCommentInput.addEventListener("input", (e) => { if (state.entryCommentModal) state.entryCommentModal.draft = e.target.value; });
   const entryCommentSubmitBtn = document.getElementById("entryCommentSubmitBtn");
   if (entryCommentSubmitBtn) entryCommentSubmitBtn.addEventListener("click", publierCommentaireEntry);
+  // ⚙ Réglages : ouvre le bloc replié en bas de « Moi » et y descend.
+  const reglages = document.getElementById("profilReglages");
+  if (reglages) reglages.addEventListener("toggle", () => { state.reglagesOuverts = reglages.open; });
+  document.getElementById("ouvrirReglagesBtn")?.addEventListener("click", () => {
+    if (!reglages) return;
+    reglages.open = true; state.reglagesOuverts = true;
+    reglages.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   const logoutBtn = document.getElementById("logoutBtn");
   if (logoutBtn) logoutBtn.addEventListener("click", handleLogout);
   const partagerAppliBtn = document.getElementById("partagerAppliBtn");
