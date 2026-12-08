@@ -2636,53 +2636,120 @@ html.mode-soir .impression-spoiler-coche { background: rgba(227,168,87,.12); col
 .auth-envoye > b { font-size: 15px; color: var(--blue-deep, #3f5f96); }
 #authModalSheet .text-btn { color: var(--blue-deep, #3f5f96); font-weight: 600; }
 
-/* ===== Relief — version finale (pistes A + B validées le 08/12/2026) =====
-   Onglets en creux (A), affiche soulevée (A), cartes / boutons / encart « Pour toi » laqués (B).
-   Mode jour uniquement ; le mode soir garde son propre habillage. Le sceau de note ne change pas. */
+/* ===== Relief — langage commun (version finale validée le 08/12/2026) =====
+   Trois matières, partout, en mode jour (le mode soir garde son habillage) :
+   1. EN CREUX : sélecteurs à onglets et champs de saisie ;
+   2. LAQUÉ : cartes, encarts et boutons (dégradé blanc, liseré bleu, petit socle) ;
+   3. LAQUE ROSE : bouton d'action principal.
+   Le sceau de note ne change pas. */
+html:not(.mode-soir) {
+  --rl-creux: #cfe0f3;
+  --rl-creux-ombre: inset 0 2px 4px rgba(43,58,85,.12), inset 0 -1px 0 rgba(255,255,255,.7);
+  --rl-laque: linear-gradient(#ffffff, #f4f8fd);
+  --rl-bord: #c4d8ef;
+  --rl-relief: inset 0 1px 0 #fff, 0 3px 0 #bcd1ea, 0 10px 16px -10px rgba(43,58,85,.40);
+  --rl-relief-doux: inset 0 1px 0 #fff, 0 2px 0 #d3e2f3;
+}
+
+/* 1. En creux — sélecteurs à onglets */
+html:not(.mode-soir) .tabbar,
+html:not(.mode-soir) .subnav-grid,
+html:not(.mode-soir) .subnav.profil-onglets,
+html:not(.mode-soir) .profil-segment,
+html:not(.mode-soir) .tr-role-toggle {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px !important;
+  background: var(--rl-creux); border: 0; border-radius: 14px; box-shadow: var(--rl-creux-ombre);
+}
 html:not(.mode-soir) .app-header .tabbar,
-html:not(.mode-soir) .app-header .subnav-grid {
-  display: grid; gap: 4px; margin: 12px 16px 0; padding: 4px;
-  background: #cfe0f3; border-radius: 14px;
-  box-shadow: inset 0 2px 4px rgba(43,58,85,.12), inset 0 -1px 0 rgba(255,255,255,.7);
+html:not(.mode-soir) .app-header .subnav-grid { margin: 12px 16px 0; }
+html:not(.mode-soir) .subnav.profil-onglets { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 12px; }
+html:not(.mode-soir) .tabbar .tab-btn,
+html:not(.mode-soir) .subnav-grid button,
+html:not(.mode-soir) .subnav.profil-onglets button,
+html:not(.mode-soir) .profil-segment button,
+html:not(.mode-soir) .tr-role-toggle button {
+  min-height: 40px; padding: 6px 8px; background: transparent !important; border: 0 !important; border-radius: 10px !important;
+  color: #5b6c8a !important; box-shadow: none !important; font-weight: 600; white-space: nowrap;
 }
-html:not(.mode-soir) .app-header .tabbar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-html:not(.mode-soir) .app-header .subnav-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-html:not(.mode-soir) .app-header .subnav-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-html:not(.mode-soir) .app-header .tabbar .tab-btn,
-html:not(.mode-soir) .app-header .subnav-grid button {
-  min-height: 40px; background: transparent !important; border: 0 !important; border-radius: 10px !important;
-  color: #5b6c8a !important; box-shadow: none !important; font-weight: 600;
-}
-html:not(.mode-soir) .app-header .tabbar .tab-btn.active,
-html:not(.mode-soir) .app-header .subnav-grid button.active {
+html:not(.mode-soir) .tabbar .tab-btn.active,
+html:not(.mode-soir) .subnav-grid button.active,
+html:not(.mode-soir) .subnav.profil-onglets button.active,
+html:not(.mode-soir) .profil-segment button.active,
+html:not(.mode-soir) .tr-role-toggle button.active {
   background: #fff !important; color: var(--blue-deep) !important; font-weight: 700;
   box-shadow: inset 0 1px 0 #fff, 0 2px 6px rgba(43,58,85,.16) !important;
 }
-html:not(.mode-soir) .app-header .subnav-grid button.active .ico .ico-acc { stroke: var(--seal); }
-html:not(.mode-soir) .app-header .subnav-grid button.active .ico .ico-acc-plein { fill: var(--seal); }
+html:not(.mode-soir) .subnav-grid button.active .ico .ico-acc { stroke: var(--seal); }
+html:not(.mode-soir) .subnav-grid button.active .ico .ico-acc-plein { fill: var(--seal); }
 
-html:not(.mode-soir) .drama-card {
-  background: linear-gradient(#ffffff, #f4f8fd) !important; border: 1px solid #c4d8ef !important; border-radius: 12px !important;
-  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #bcd1ea, 0 10px 16px -10px rgba(43,58,85,.40) !important;
+/* 1 bis. En creux — champs */
+html:not(.mode-soir) .search-box,
+html:not(.mode-soir) .sort-box {
+  background: #fff !important; border: 1px solid var(--rl-bord) !important; border-radius: 12px !important;
+  box-shadow: inset 0 2px 3px rgba(43,58,85,.08) !important;
 }
+
+/* 2. Laqué — cartes et encarts */
+html:not(.mode-soir) .drama-card,
+html:not(.mode-soir) .tr-section,
+html:not(.mode-soir) .jeux-jour,
+html:not(.mode-soir) .jeu-card,
+html:not(.mode-soir) .recap-ouvrir {
+  background: var(--rl-laque) !important; border: 1px solid var(--rl-bord) !important; border-radius: 14px !important;
+  box-shadow: var(--rl-relief) !important;
+}
+html:not(.mode-soir) .profil-header-card,
+html:not(.mode-soir) .en-cours-carte {
+  background: var(--rl-laque) !important; border: 1px solid var(--rl-bord) !important; border-radius: 14px !important;
+  box-shadow: var(--rl-relief) !important;
+}
+/* la laque remplace le point de broderie intérieur */
+html:not(.mode-soir) .tr-section, html:not(.mode-soir) .profil-header-card,
+html:not(.mode-soir) .jeu-card, html:not(.mode-soir) .en-cours-carte { outline: none !important; }
+html:not(.mode-soir) .tr-section:not(.tr-repli) { padding: 12px 14px 14px; }
+html:not(.mode-soir) .drama-card { border-radius: 12px !important; }
 html:not(.mode-soir) .drama-card .poster-thumb {
   border: 0 !important; border-radius: 8px !important; box-shadow: 0 2px 6px rgba(43,58,85,.18);
 }
+/* éléments posés dans un encart : blancs, arrondis, relief discret (pas de laque sur laque) */
+html:not(.mode-soir) .tr-card,
+html:not(.mode-soir) .tr-record,
+html:not(.mode-soir) .tr-person-row,
+html:not(.mode-soir) .tr-highlight,
+html:not(.mode-soir) .tr-repli-liste {
+  background: #fff !important; border: 1px solid #dbe7f5 !important; border-radius: 10px !important;
+  box-shadow: var(--rl-relief-doux) !important;
+}
+html:not(.mode-soir) .tr-repli-ico { box-shadow: none !important; }
+html:not(.mode-soir) .fiche-statut {
+  background: linear-gradient(#ffffff, #f6f9fd); border: 1px solid var(--rl-bord); border-radius: 14px;
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #f0b3c3, 0 12px 20px -12px rgba(43,58,85,.40);
+}
+html:not(.mode-soir) .bilan-banniere.accueil {
+  border-radius: 16px !important; box-shadow: 0 3px 0 #c9607d, 0 12px 20px -12px rgba(43,58,85,.45) !important;
+}
 
-html:not(.mode-soir) .app-header .icon-btn.btn-lune,
-html:not(.mode-soir) .app-header #notifBellBtn {
+/* 2 bis. Laqué — boutons */
+html:not(.mode-soir) .ghost-btn {
+  min-height: 44px; border: 1px solid #b9cfe9 !important; border-radius: 12px !important;
+  background: linear-gradient(#ffffff, #eaf1fb) !important; color: var(--blue-deep) !important; font-weight: 700;
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #b3c9e4 !important;
+}
+html:not(.mode-soir) .icon-btn:not(.add-btn) {
   border-radius: 50% !important; background: linear-gradient(#ffffff, #e9f1fb) !important; border: 1px solid #b9cfe9 !important;
   box-shadow: inset 0 1px 0 #fff, 0 3px 0 #b3c9e4, 0 6px 10px -4px rgba(43,58,85,.30) !important;
 }
 
-html:not(.mode-soir) .fiche-statut {
-  background: linear-gradient(#ffffff, #f6f9fd); border: 1px solid #c4d8ef; border-radius: 14px;
-  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #f0b3c3, 0 12px 20px -12px rgba(43,58,85,.40);
+/* 3. Laque rose — action principale */
+html:not(.mode-soir) .primary-btn {
+  min-height: 44px; border: 1px solid #c9607d !important; border-radius: 12px !important;
+  background: linear-gradient(#ee93ab, #e07a96) !important; color: #fff !important; font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 3px 0 #b85471, 0 8px 14px -8px rgba(184,84,113,.55) !important;
 }
-html:not(.mode-soir) .fiche-actions .ghost-btn {
-  min-height: 44px; border: 1px solid #b9cfe9 !important; border-radius: 12px !important;
-  background: linear-gradient(#ffffff, #eaf1fb) !important; color: var(--blue-deep) !important; font-weight: 700;
-  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #b3c9e4;
-}
-html:not(.mode-soir) .fiche-actions .ghost-btn:active { transform: translateY(2px); }
-html:not(.mode-soir) .fiche-actions .ghost-btn:active { box-shadow: inset 0 1px 0 #fff, 0 1px 0 #b3c9e4; }
+
+/* appui : le bouton s'enfonce sur son socle */
+html:not(.mode-soir) .ghost-btn:active, html:not(.mode-soir) .primary-btn:active,
+html:not(.mode-soir) .icon-btn:not(.add-btn):active, html:not(.mode-soir) .jeu-card:active { transform: translateY(2px); }
+html:not(.mode-soir) .ghost-btn:active { box-shadow: inset 0 1px 0 #fff, 0 1px 0 #b3c9e4 !important; }
+html:not(.mode-soir) .primary-btn:active { box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 1px 0 #b85471 !important; }
+html:not(.mode-soir) .tr-section.tr-repli { margin-bottom: 8px; }
