@@ -1345,7 +1345,7 @@ function renderInterne() {
         <button class="tab-btn ${state.activeTab === "liste" ? "active" : ""}" data-tab="liste">Ma liste</button>
         <button class="tab-btn ${state.activeTab === "avoir" ? "active" : ""}" data-tab="avoir">À voir</button>
       </div>` : ""}
-      ${["communaute","profil","abonnements"].includes(state.activeTab) ? `
+      ${["communaute","abonnements"].includes(state.activeTab) || (state.activeTab === "profil" && state.profilPublicId !== currentUserId()) ? `
       <div class="subnav subnav-grid subnav-2">
         <button class="${state.activeTab === "communaute" ? "active" : ""}" data-tab="communaute">Fil d'actualité</button>
         <button class="${state.activeTab === "abonnements" ? "active" : ""}" data-tab="abonnements">Amies</button>
