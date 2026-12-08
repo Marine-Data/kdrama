@@ -13,7 +13,7 @@ import { renderImpressionComposer, renderBulleImpression, attachImpressionListen
 import { installerEcransVides } from './ambiances.js';
 import { renderAvis, installerAvis } from './avis.js';
 import { installerNavPlus, renderActionsRapides, nouveautesFil, quizAFaire, marquerFilVu } from './nav-plus.js';
-import { installerCarnetPlus, renderImport } from './carnet-plus.js';
+import { installerCarnetPlus, renderImport, boutonModeSoirHtml, basculerModeSoir } from './carnet-plus.js';
 import { installerBilan, renderBilan, renderInvitationBilan, proposerBilan } from './bilan.js';
 import { renderAllumer, installerAllumer } from './allumer.js';
 import { suivreNavigation, installerNavigation, installerGlisserPourFermer, memoriserPositions, positionOnglet } from './navigation.js';
@@ -1330,11 +1330,7 @@ function renderInterne() {
         <p class="app-eyebrow">내 드라마 일지</p>
         <h1>Mon carnet de k-dramas</h1>
       </div>
-      <button class="icon-btn account-avatar-btn" id="accountBtn" style="position:absolute; top:16px; left:16px;" aria-label="${isLoggedIn() ? "Mon profil" : "Se connecter"}">
-        ${isLoggedIn() && state.profil && state.profil.avatar_url
-          ? `<img src="${esc(state.profil.avatar_url)}" class="tr-person-avatar account-avatar-img">`
-          : `<span class="account-avatar-fallback">${isLoggedIn() ? "👤" : "🔑"}</span>`}
-      </button>
+      ${boutonModeSoirHtml()}
       ${isLoggedIn() ? `<button class="icon-btn btn-lanterne ${getNotificationsNonLues() > 0 ? "allumee" : ""}" id="notifBellBtn" style="position:absolute; top:16px; right:16px;" aria-label="Notifications${getNotificationsNonLues() > 0 ? ` (${getNotificationsNonLues()} nouvelles)` : ""}">
         ${LANTERNE_SVG}${getNotificationsNonLues() > 0 ? `<span class="notif-badge">${getNotificationsNonLues()}</span>` : ""}
       </button>` : ""}
@@ -1547,16 +1543,8 @@ function attachListeners() {
   if (addBtn) addBtn.addEventListener("click", () => { state.activeTab === "avoir" ? openNewAVoir() : ouvrirAjoutRapide(); });
   const voirMonProfilBtn = document.getElementById("voirMonProfilBtn");
   if (voirMonProfilBtn) voirMonProfilBtn.addEventListener("click", () => openProfilPublic(currentUserId()));
-  const accountBtn = document.getElementById("accountBtn");
-  if (accountBtn) {
-    accountBtn.addEventListener("click", () => {
-      if (isLoggedIn()) {
-        openProfilPublic(currentUserId());
-      } else {
-        setState({ showAuthModal: true });
-      }
-    });
-  }
+  // Lune/soleil de l'en-tête (remplace l'ancien avatar, doublon de « Moi »).
+  document.getElementById("btnModeSoir")?.addEventListener("click", () => { basculerModeSoir(); render(); });
   const notifBellBtn = document.getElementById("notifBellBtn");
   if (notifBellBtn) {
     notifBellBtn.addEventListener("click", () => {

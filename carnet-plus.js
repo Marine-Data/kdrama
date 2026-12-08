@@ -235,7 +235,7 @@ const SOUS_TITRES_KO = {
   "aujourd'hui": "오늘", "casting": "출연", "tes amies": "친구", "à regarder": "다음", "tes goûts": "취향", "humeurs": "기분",
 };
 const CLE_SOIR = "kdrama_mode_soir"; // "auto" | "toujours" | "jamais"
-export const reglageSoir = () => { try { return localStorage.getItem(CLE_SOIR) || "auto"; } catch (e) { return "auto"; } };
+export const reglageSoir = () => { try { return localStorage.getItem(CLE_SOIR) || "jamais"; } catch (e) { return "jamais"; } };
 export function appliquerModeSoir() {
   const r = reglageSoir();
   const h = new Date().getHours();
@@ -244,6 +244,19 @@ export function appliquerModeSoir() {
   document.documentElement.classList.toggle("mode-soir", soir);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", soir ? "#121a30" : "#3f5f96");
+}
+// Bouton lune/soleil de l'en-tête : bascule tout de suite jour ↔ soir
+// (le réglage complet Auto / Toujours / Jamais reste dans « Moi »).
+export const estModeSoir = () => document.documentElement.classList.contains("mode-soir");
+export function basculerModeSoir() {
+  try { localStorage.setItem(CLE_SOIR, estModeSoir() ? "jamais" : "toujours"); } catch (e) { /* rien */ }
+  appliquerModeSoir();
+}
+const ICONE_LUNE = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.6A7.6 7.6 0 0 1 9.4 4.5a7.6 7.6 0 1 0 10.1 10.1z"/><path d="M17.2 3.2v2.6M15.9 4.5h2.6"/></svg>`;
+const ICONE_SOLEIL = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M5.4 18.6 7 17M17 7l1.6-1.6"/></svg>`;
+export function boutonModeSoirHtml() {
+  const soir = estModeSoir();
+  return `<button type="button" class="icon-btn btn-lune" id="btnModeSoir" style="position:absolute; top:16px; left:16px;" aria-label="${soir ? "Passer en mode jour" : "Passer en mode soir"}" title="${soir ? "Mode jour" : "Mode soir"}">${soir ? ICONE_SOLEIL : ICONE_LUNE}</button>`;
 }
 export function reglageSoirHtml() {
   const r = reglageSoir();
