@@ -615,6 +615,14 @@
   .profil-tendances { background: var(--paper-raised); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
   .profil-tendances summary { cursor: pointer; font-weight: 700; color: var(--blue-deep); }
   .profil-tendances-corps { margin-top: 12px; }
+  /* Réglages de « Moi » : repliés en bas de la page, hors de la carte de profil
+     (qui se lit ainsi comme celle que voient les amies). */
+  .profil-reglages { background: var(--paper-raised); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-top: 18px; scroll-margin-top: 180px; }
+  .profil-reglages summary { cursor: pointer; font-weight: 700; color: var(--blue-deep); }
+  .profil-reglages-corps { margin-top: 12px; }
+  .subnav-grid.subnav-4 { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .subnav-grid.subnav-4 button { padding-left: 2px; padding-right: 2px; font-size: 12.5px; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .subnav-grid.subnav-4 button .ico { width: 15px; height: 15px; flex: 0 0 15px; margin: 0; }
   .profil-fiche-haut { display: flex; justify-content: flex-end; padding: 10px 14px 0; }
   .profil-fiche-corps { padding: 10px 14px 18px; overflow-y: auto; }
   .modal-section-h { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink-faint); margin: 15px 0 7px; }
