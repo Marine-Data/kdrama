@@ -1436,18 +1436,21 @@ export function renderTrendsSections(trends, entries, profilId) {
 
  // Build a one-line personal taste sentence from available signals.
 const tasteParts = [];
+// Sur son propre carnet : « tu adores… » ; sur le profil d'une amie : « adore… ».
+const autrui = profilId && profilId !== currentUserId();
+const v = (toi, elle) => (autrui ? elle : toi);
 
 if (tasteProfile.topActor && tasteProfile.topActor.count >= 3) {
-  tasteParts.push(`adore ${tasteProfile.topActor.name}`);
+  tasteParts.push(`${v("tu adores", "adore")} ${tasteProfile.topActor.name}`);
 }
 if (tasteProfile.topActress && tasteProfile.topActress.count >= 3) {
-  tasteParts.push(`suis ${tasteProfile.topActress.name} partout`); 
+  tasteParts.push(`${v("tu suis", "suit")} ${tasteProfile.topActress.name} partout`);
 }
 if (tasteProfile.topScenariste) {
-  tasteParts.push(`aime la plume de ${tasteProfile.topScenariste.name} (${fmtNote(tasteProfile.topScenariste.avg_note)}/10 en moyenne)`);
+  tasteParts.push(`${v("tu aimes", "aime")} la plume de ${tasteProfile.topScenariste.name} (${fmtNote(tasteProfile.topScenariste.avg_note)}/10 en moyenne)`);
 }
 if (tasteProfile.formatLean) {
-  tasteParts.push(`préfères les formats ${tasteProfile.formatLean}`);
+  tasteParts.push(`${v("tu préfères", "préfère")} les formats ${tasteProfile.formatLean}`);
 }
 
 const tasteSentence = tasteParts.length ? `En quelques mots : ${tasteParts.join(", ")}.` : null;
