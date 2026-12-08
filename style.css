@@ -2635,3 +2635,54 @@ html.mode-soir .impression-spoiler-coche { background: rgba(227,168,87,.12); col
 .auth-envoye { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 12px; background: #fbf8f1; outline: 1.5px dashed #9fb7d8; outline-offset: -5px; font-size: 13.5px; line-height: 1.5; color: var(--ink, #23324f); }
 .auth-envoye > b { font-size: 15px; color: var(--blue-deep, #3f5f96); }
 #authModalSheet .text-btn { color: var(--blue-deep, #3f5f96); font-weight: 600; }
+
+/* ===== Relief — version finale (pistes A + B validées le 08/12/2026) =====
+   Onglets en creux (A), affiche soulevée (A), cartes / boutons / encart « Pour toi » laqués (B).
+   Mode jour uniquement ; le mode soir garde son propre habillage. Le sceau de note ne change pas. */
+html:not(.mode-soir) .app-header .tabbar,
+html:not(.mode-soir) .app-header .subnav-grid {
+  display: grid; gap: 4px; margin: 12px 16px 0; padding: 4px;
+  background: #cfe0f3; border-radius: 14px;
+  box-shadow: inset 0 2px 4px rgba(43,58,85,.12), inset 0 -1px 0 rgba(255,255,255,.7);
+}
+html:not(.mode-soir) .app-header .tabbar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html:not(.mode-soir) .app-header .subnav-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html:not(.mode-soir) .app-header .subnav-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+html:not(.mode-soir) .app-header .tabbar .tab-btn,
+html:not(.mode-soir) .app-header .subnav-grid button {
+  min-height: 40px; background: transparent !important; border: 0 !important; border-radius: 10px !important;
+  color: #5b6c8a !important; box-shadow: none !important; font-weight: 600;
+}
+html:not(.mode-soir) .app-header .tabbar .tab-btn.active,
+html:not(.mode-soir) .app-header .subnav-grid button.active {
+  background: #fff !important; color: var(--blue-deep) !important; font-weight: 700;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 6px rgba(43,58,85,.16) !important;
+}
+html:not(.mode-soir) .app-header .subnav-grid button.active .ico .ico-acc { stroke: var(--seal); }
+html:not(.mode-soir) .app-header .subnav-grid button.active .ico .ico-acc-plein { fill: var(--seal); }
+
+html:not(.mode-soir) .drama-card {
+  background: linear-gradient(#ffffff, #f4f8fd) !important; border: 1px solid #c4d8ef !important; border-radius: 12px !important;
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #bcd1ea, 0 10px 16px -10px rgba(43,58,85,.40) !important;
+}
+html:not(.mode-soir) .drama-card .poster-thumb {
+  border: 0 !important; border-radius: 8px !important; box-shadow: 0 2px 6px rgba(43,58,85,.18);
+}
+
+html:not(.mode-soir) .app-header .icon-btn.btn-lune,
+html:not(.mode-soir) .app-header #notifBellBtn {
+  border-radius: 50% !important; background: linear-gradient(#ffffff, #e9f1fb) !important; border: 1px solid #b9cfe9 !important;
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #b3c9e4, 0 6px 10px -4px rgba(43,58,85,.30) !important;
+}
+
+html:not(.mode-soir) .fiche-statut {
+  background: linear-gradient(#ffffff, #f6f9fd); border: 1px solid #c4d8ef; border-radius: 14px;
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #f0b3c3, 0 12px 20px -12px rgba(43,58,85,.40);
+}
+html:not(.mode-soir) .fiche-actions .ghost-btn {
+  min-height: 44px; border: 1px solid #b9cfe9 !important; border-radius: 12px !important;
+  background: linear-gradient(#ffffff, #eaf1fb) !important; color: var(--blue-deep) !important; font-weight: 700;
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #b3c9e4;
+}
+html:not(.mode-soir) .fiche-actions .ghost-btn:active { transform: translateY(2px); }
+html:not(.mode-soir) .fiche-actions .ghost-btn:active { box-shadow: inset 0 1px 0 #fff, 0 1px 0 #b3c9e4; }
