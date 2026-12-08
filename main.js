@@ -276,7 +276,20 @@ function remettreDefilement(x, y) {
 }
 
 export function setState(patch) {
+  const avant = state;
   state = { ...state, ...patch };
+  // Fiche ouverte depuis « Chercher » : en la fermant, on retrouve la recherche
+  // telle qu'on l'avait laissée (texte, filtres) plutôt que la page dessous.
+  // Si on part ailleurs (autre onglet, formulaire…), on oublie ce retour.
+  if (state.retourRecherche) {
+    const ficheFermee = (avant.dramaModal || avant.personModal) && !state.dramaModal && !state.personModal;
+    if (state.activeTab !== avant.activeTab || state.rechercheGlobale) state.retourRecherche = null;
+    else if (ficheFermee) {
+      const autreFenetre = state.showForm || state.showAVoirForm || state.ajoutRapide || state.showAuthModal || state.importListe;
+      if (!autreFenetre) state.rechercheGlobale = { ...state.retourRecherche };
+      state.retourRecherche = null;
+    }
+  }
   // render() reconstruit tout le DOM via innerHTML, ce qui fait perdre
   // la position de scroll (la page "saute" en haut à chaque frappe,
   // par ex. dans la recherche du réservoir de tierlist). On mémorise
@@ -1110,6 +1123,9 @@ export function formatDateFr(isoDate) {
 // bouton "+" ancré en haut du header, difficile à atteindre sur
 // mobile une fois qu'on a fait défiler la liste.
 // Barre de navigation en bas de l'écran, à portée du pouce.
+// Sous-onglets mémorisables par groupe de la barre du bas (les pages
+// passagères — profil d'une amie, création de tierlist — n'en font pas partie).
+const SOUS_ONGLETS = [["carnet", ["tendances", "liste", "avoir"]], ["communaute", ["communaute", "abonnements"]], ["jeux", ["jeux", "quiz", "ost", "tierlists"]]];
 function navGroupe() {
   if (state.activeTab === "profil" && state.profilPublicId && state.profilPublicId === currentUserId()) return "moi";
   return ["tendances", "liste", "avoir"].includes(state.activeTab) ? "carnet"
@@ -1302,6 +1318,10 @@ function renderInterne() {
   const stats = getStats();
   const estCarnet = ["tendances", "liste", "avoir"].includes(state.activeTab);
   if (state.activeTab !== "profil") state.dernierOnglet = state.activeTab;
+  // Chaque bouton de la barre du bas retrouve le sous-onglet qu'on y avait
+  // laissé (À voir, Amies, Tierlists…) au lieu de toujours repartir du premier.
+  const groupeCourant = SOUS_ONGLETS.find(([, liste]) => liste.includes(state.activeTab));
+  if (groupeCourant) state.sousOngletParGroupe = { ...(state.sousOngletParGroupe || {}), [groupeCourant[0]]: state.activeTab };
   if (state.activeTab === "communaute") marquerFilVu();
   root.innerHTML = `
     <header class="app-header ${estCarnet ? "" : "compact"}">
@@ -1505,6 +1525,7 @@ function attachListeners() {
       const groupe = btn.dataset.mainNav;
       const cle = groupe === "profil" ? "carnet" : groupe;
       const premier = groupe === "profil" ? "liste" : groupe === "jeux" ? "jeux" : "communaute";
+      const retrouve = (state.sousOngletParGroupe || {})[cle] || premier;
       if (groupe === "moi") {
         if (!isLoggedIn()) { setState({ showAuthModal: true }); return; }
         if (navGroupe() === "moi") { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
@@ -1517,7 +1538,7 @@ function attachListeners() {
         if (state.activeTab !== premier) setState({ activeTab: premier, trendsNavOpen: false });
         return;
       }
-      setState({ activeTab: premier, trendsNavOpen: false });
+      setState({ activeTab: retrouve, trendsNavOpen: false });
     });
   });
 

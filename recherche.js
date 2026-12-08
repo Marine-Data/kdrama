@@ -447,9 +447,9 @@ function installer() {
       return;
     }
     const drama = e.target.closest("[data-rg-drama]");
-    if (drama) { memoriserConsulte({ type: "drama", titre: drama.dataset.rgDrama }); setState({ rechercheGlobale: null, dramaModal: drama.dataset.rgDrama, personModal: null, modalStack: [] }); return; }
+    if (drama) { memoriserConsulte({ type: "drama", titre: drama.dataset.rgDrama }); setState({ rechercheGlobale: null, retourRecherche: { ...state.rechercheGlobale, defilement: defilementResultats() }, dramaModal: drama.dataset.rgDrama, personModal: null, modalStack: [] }); return; }
     const pers = e.target.closest("[data-rg-personne]");
-    if (pers) { memoriserConsulte({ type: "personne", nom: pers.dataset.rgPersonne, role: pers.dataset.rgRole }); setState({ rechercheGlobale: null, personModal: { nom: pers.dataset.rgPersonne, role: pers.dataset.rgRole }, dramaModal: null, modalStack: [] }); return; }
+    if (pers) { memoriserConsulte({ type: "personne", nom: pers.dataset.rgPersonne, role: pers.dataset.rgRole }); setState({ rechercheGlobale: null, retourRecherche: { ...state.rechercheGlobale, defilement: defilementResultats() }, personModal: { nom: pers.dataset.rgPersonne, role: pers.dataset.rgRole }, dramaModal: null, modalStack: [] }); return; }
     const amie = e.target.closest("[data-rg-amie]");
     if (amie) { memoriserConsulte({ type: "amie", id: amie.dataset.rgAmie, pseudo: amie.dataset.rgPseudo || amie.querySelector("b")?.textContent || "", avatar: amie.dataset.rgAvatar || amie.querySelector("img")?.getAttribute("src") || "" }); state.rechercheGlobale = null; openProfilPublic(amie.dataset.rgAmie); return; }
     const filtre = e.target.closest("[data-rg-filtre]");
@@ -496,6 +496,12 @@ export function attachRechercheGlobaleListeners() {
   document.getElementById("rechercheGlobaleBtn")?.addEventListener("click", ouvrirRechercheGlobale);
   const overlay = document.getElementById("rechercheGlobaleOverlay");
   if (!overlay) return;
+  // Retour d'une fiche : on remet la liste de résultats là où on l'avait laissée.
+  if (state.rechercheGlobale && state.rechercheGlobale.defilement) {
+    const corps = overlay.querySelector(".modal-body");
+    if (corps) corps.scrollTop = state.rechercheGlobale.defilement;
+    state.rechercheGlobale.defilement = 0;
+  }
   const fermer = () => setState({ rechercheGlobale: null });
   overlay.addEventListener("click", (e) => { if (e.target === overlay) fermer(); });
   // Clavier : Échap ferme (depuis le champ ou un résultat), ↓ entre dans
@@ -536,6 +542,11 @@ export function attachRechercheGlobaleListeners() {
   });
 }
 
+// Position dans les résultats, pour la retrouver en revenant d'une fiche.
+function defilementResultats() {
+  const corps = document.querySelector("#rechercheGlobaleSheet .modal-body");
+  return corps ? corps.scrollTop : 0;
+}
 // Une nouvelle recherche (frappe, filtre) repart du haut de la liste.
 function remonterEnHaut() {
   const corps = document.querySelector("#rechercheGlobaleSheet .modal-body");
