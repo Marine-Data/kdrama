@@ -1344,8 +1344,7 @@ function renderInterne() {
         <button class="tab-btn ${state.activeTab === "tendances" ? "active" : ""}" data-tab="tendances">Tendances</button>
         <button class="tab-btn ${state.activeTab === "liste" ? "active" : ""}" data-tab="liste">Ma liste</button>
         <button class="tab-btn ${state.activeTab === "avoir" ? "active" : ""}" data-tab="avoir">À voir</button>
-      </div>
-      ${isLoggedIn() ? `<button class="lien-profil-public" id="voirMonProfilBtn">👀 Voir mon profil comme mes amies</button>` : ""}` : ""}
+      </div>` : ""}
       ${["communaute","profil","abonnements"].includes(state.activeTab) ? `
       <div class="subnav subnav-grid subnav-2">
         <button class="${state.activeTab === "communaute" ? "active" : ""}" data-tab="communaute">Fil d'actualité</button>
@@ -1541,8 +1540,6 @@ function attachListeners() {
   document.getElementById("toastActionBtn")?.addEventListener("click", declencherActionToast);
   const addBtn = document.getElementById("openNewBtn");
   if (addBtn) addBtn.addEventListener("click", () => { state.activeTab === "avoir" ? openNewAVoir() : ouvrirAjoutRapide(); });
-  const voirMonProfilBtn = document.getElementById("voirMonProfilBtn");
-  if (voirMonProfilBtn) voirMonProfilBtn.addEventListener("click", () => openProfilPublic(currentUserId()));
   // Lune/soleil de l'en-tête (remplace l'ancien avatar, doublon de « Moi »).
   document.getElementById("btnModeSoir")?.addEventListener("click", () => { basculerModeSoir(); render(); });
   const notifBellBtn = document.getElementById("notifBellBtn");
