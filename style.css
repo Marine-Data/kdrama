@@ -2753,3 +2753,77 @@ html:not(.mode-soir) .icon-btn:not(.add-btn):active, html:not(.mode-soir) .jeu-c
 html:not(.mode-soir) .ghost-btn:active { box-shadow: inset 0 1px 0 #fff, 0 1px 0 #b3c9e4 !important; }
 html:not(.mode-soir) .primary-btn:active { box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 1px 0 #b85471 !important; }
 html:not(.mode-soir) .tr-section.tr-repli { margin-bottom: 8px; }
+
+/* ===== Relief — mêmes trois règles en mode soir (09/12/2026) =====
+   creux = nuit profonde enfoncée ; laque = bleu nuit satiné sur socle sombre ; laque rose = action principale. */
+html.mode-soir {
+  --rl-creux: #0b1428;
+  --rl-creux-ombre: inset 0 2px 5px rgba(0,0,0,.45), inset 0 -1px 0 rgba(169,193,236,.08);
+  --rl-laque: linear-gradient(#23315c, #1a2545);
+  --rl-bord: #34467a;
+  --rl-relief: inset 0 1px 0 rgba(255,255,255,.08), 0 3px 0 #0a1124, 0 10px 18px -10px rgba(0,0,0,.7);
+  --rl-relief-doux: inset 0 1px 0 rgba(255,255,255,.06), 0 2px 0 #0d1630;
+}
+/* 1. En creux */
+html.mode-soir .tabbar, html.mode-soir .subnav-grid, html.mode-soir .subnav.profil-onglets,
+html.mode-soir .profil-segment, html.mode-soir .tr-role-toggle {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px !important;
+  background: var(--rl-creux) !important; border: 0 !important; border-radius: 14px; box-shadow: var(--rl-creux-ombre) !important;
+}
+html.mode-soir .app-header .tabbar, html.mode-soir .app-header .subnav-grid { margin: 12px 16px 0; }
+html.mode-soir .subnav.profil-onglets { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 12px; }
+html.mode-soir .tabbar .tab-btn, html.mode-soir .subnav-grid button, html.mode-soir .subnav.profil-onglets button,
+html.mode-soir .profil-segment button, html.mode-soir .tr-role-toggle button {
+  min-height: 40px; padding: 6px 8px; background: transparent !important; border: 0 !important; border-radius: 10px !important;
+  color: #8f97b0 !important; box-shadow: none !important; font-weight: 600; white-space: nowrap;
+}
+html.mode-soir .tabbar .tab-btn.active, html.mode-soir .subnav-grid button.active, html.mode-soir .subnav.profil-onglets button.active,
+html.mode-soir .profil-segment button.active, html.mode-soir .tr-role-toggle button.active {
+  background: linear-gradient(#34477c, #2a3a68) !important; color: #f3f6fd !important; font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 2px 6px rgba(0,0,0,.45) !important;
+}
+html.mode-soir .subnav-grid button.active .ico .ico-acc { stroke: #f08aa6; }
+html.mode-soir .subnav-grid button.active .ico .ico-acc-plein { fill: #f08aa6; }
+html.mode-soir .search-box, html.mode-soir .sort-box {
+  background: var(--rl-creux) !important; border: 1px solid #24335c !important; border-radius: 12px !important; box-shadow: var(--rl-creux-ombre) !important;
+}
+html.mode-soir .search-box input, html.mode-soir .sort-box select { background: transparent !important; }
+
+/* 2. Laqué */
+html.mode-soir .drama-card, html.mode-soir .tr-section, html.mode-soir .jeux-jour, html.mode-soir .jeu-card,
+html.mode-soir .recap-ouvrir, html.mode-soir .profil-header-card, html.mode-soir .en-cours-carte {
+  background: var(--rl-laque) !important; border: 1px solid var(--rl-bord) !important; border-radius: 14px !important;
+  box-shadow: var(--rl-relief) !important; outline: none !important;
+}
+html.mode-soir .drama-card { border-radius: 12px !important; }
+html.mode-soir .tr-section:not(.tr-repli) { padding: 12px 14px 14px; }
+html.mode-soir .tr-section.tr-repli { margin-bottom: 8px; }
+html.mode-soir .drama-card .poster-thumb { border: 0 !important; border-radius: 8px !important; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+html.mode-soir .tr-card, html.mode-soir .tr-record, html.mode-soir .tr-person-row, html.mode-soir .tr-highlight, html.mode-soir .tr-repli-liste {
+  background: #1d2a4e !important; border: 1px solid #2b3a66 !important; border-radius: 10px !important; box-shadow: var(--rl-relief-doux) !important;
+}
+html.mode-soir .tr-repli-ico { box-shadow: none !important; }
+html.mode-soir .fiche-statut {
+  background: var(--rl-laque) !important; border: 1px solid var(--rl-bord) !important; border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 3px 0 #9e3a45, 0 12px 20px -12px rgba(0,0,0,.7) !important;
+}
+html.mode-soir .bilan-banniere.accueil { border-radius: 16px !important; box-shadow: 0 3px 0 #9e3a45, 0 12px 20px -12px rgba(0,0,0,.7) !important; }
+html.mode-soir .ghost-btn {
+  min-height: 44px; border: 1px solid #3a4d84 !important; border-radius: 12px !important;
+  background: linear-gradient(#2a3a68, #212f56) !important; color: #dbe5f8 !important; font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 3px 0 #0a1124 !important;
+}
+html.mode-soir .icon-btn:not(.add-btn) {
+  border-radius: 50% !important; background: linear-gradient(#2a3a68, #1f2c52) !important; border: 1px solid #3a4d84 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 3px 0 #0a1124, 0 6px 10px -4px rgba(0,0,0,.6) !important;
+}
+/* 3. Laque rose */
+html.mode-soir .primary-btn {
+  min-height: 44px; border: 1px solid #c9607d !important; border-radius: 12px !important;
+  background: linear-gradient(#f39ab3, #e07a96) !important; color: #fff !important; font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 3px 0 #9e3a45, 0 0 22px rgba(240,138,166,.16) !important;
+}
+html.mode-soir .ghost-btn:active, html.mode-soir .primary-btn:active,
+html.mode-soir .icon-btn:not(.add-btn):active, html.mode-soir .jeu-card:active { transform: translateY(2px); }
+html.mode-soir .ghost-btn:active { box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 1px 0 #0a1124 !important; }
+html.mode-soir .primary-btn:active { box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 1px 0 #9e3a45 !important; }
