@@ -1132,12 +1132,17 @@ function navGroupe() {
     : ["communaute", "profil", "abonnements"].includes(state.activeTab) ? "communaute"
     : ["jeux", "quiz", "ost", "tierlists", "tierlist-builder"].includes(state.activeTab) ? "jeux" : "";
 }
+// Éventail plissé qui s'ouvre derrière l'onglet actif, avec son pompon norigae.
+const EVENTAIL_NAV = `<svg class="barre-eventail" viewBox="0 0 100 56" aria-hidden="true"><path class="ev-a" d="M50 48L4.0 48.0A46 46 0 0 1 5.9 35.0Z"/><path class="ev-b" d="M50 48L5.9 35.0A46 46 0 0 1 11.3 23.1Z"/><path class="ev-a" d="M50 48L11.3 23.1A46 46 0 0 1 19.9 13.2Z"/><path class="ev-b" d="M50 48L19.9 13.2A46 46 0 0 1 30.9 6.2Z"/><path class="ev-a" d="M50 48L30.9 6.2A46 46 0 0 1 43.5 2.5Z"/><path class="ev-b" d="M50 48L43.5 2.5A46 46 0 0 1 56.5 2.5Z"/><path class="ev-a" d="M50 48L56.5 2.5A46 46 0 0 1 69.1 6.2Z"/><path class="ev-b" d="M50 48L69.1 6.2A46 46 0 0 1 80.1 13.2Z"/><path class="ev-a" d="M50 48L80.1 13.2A46 46 0 0 1 88.7 23.1Z"/><path class="ev-b" d="M50 48L88.7 23.1A46 46 0 0 1 94.1 35.0Z"/><path class="ev-a" d="M50 48L94.1 35.0A46 46 0 0 1 96.0 48.0Z"/><path d="M50 48L4.0 48.0M50 48L5.9 35.0M50 48L11.3 23.1M50 48L19.9 13.2M50 48L30.9 6.2M50 48L43.5 2.5M50 48L56.5 2.5M50 48L69.1 6.2M50 48L80.1 13.2M50 48L88.7 23.1M50 48L94.1 35.0M50 48L96.0 48.0" stroke="#a3714a" stroke-width=".7" opacity=".55" fill="none"/><path d="M4 48A46 46 0 0 1 96 48" fill="none" stroke="#c9607d" stroke-width="2.4"/><path d="M22 48A28 28 0 0 1 78 48" fill="none" stroke="#e3a857" stroke-width=".8" stroke-dasharray="2 2"/><circle cx="50" cy="48" r="3.4" fill="#e3a857" stroke="#a3714a" stroke-width=".8"/></svg><svg class="barre-pompon" viewBox="0 0 18 22" aria-hidden="true"><path d="M5 1h8l-1.5 4h-5z" fill="#e3a857" stroke="#b07a3a" stroke-width=".6"/><g stroke="#e07a96" stroke-width="1.3" stroke-linecap="round"><path d="M6.5 5l-1 15M8.2 5l-.4 16M9.8 5l.4 16M11.5 5l1 15"/></g></svg>`;
+let dernierGroupeNav = null;
 function renderBarreNav() {
   const groupe = navGroupe();
+  const ouvre = dernierGroupeNav !== null && dernierGroupeNav !== groupe;
+  dernierGroupeNav = groupe;
   const pastille = (n) => (n ? `<span class="barre-nav-pastille" aria-hidden="true">${n > 9 ? "9+" : n}</span>` : "");
   const point = (oui) => (oui ? `<span class="barre-nav-point" aria-hidden="true"></span>` : "");
-  const bouton = (cle, attr, icone, libelle, extra = "", aria = "") => `<button type="button" class="barre-nav-btn ${groupe === cle ? "active" : ""}" ${attr} ${groupe === cle ? 'aria-current="page"' : ""} ${aria}>
-      <span class="barre-nav-ico">${icone}${extra}</span><span>${libelle}</span></button>`;
+  const bouton = (cle, attr, icone, libelle, extra = "", aria = "") => `<button type="button" class="barre-nav-btn ${groupe === cle ? "active" : ""} ${groupe === cle && ouvre ? "ouvre" : ""}" ${attr} ${groupe === cle ? 'aria-current="page"' : ""} ${aria}>
+      <span class="barre-nav-ico">${groupe === cle ? EVENTAIL_NAV : ""}${icone}${extra}</span><span>${libelle}</span></button>`;
   const nFil = groupe === "communaute" ? 0 : nouveautesFil();
   const nNotifs = getNotificationsNonLues();
   const avatar = isLoggedIn() && state.profil && state.profil.avatar_url
