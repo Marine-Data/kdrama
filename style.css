@@ -2827,3 +2827,39 @@ html.mode-soir .ghost-btn:active, html.mode-soir .primary-btn:active,
 html.mode-soir .icon-btn:not(.add-btn):active, html.mode-soir .jeu-card:active { transform: translateY(2px); }
 html.mode-soir .ghost-btn:active { box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 1px 0 #0a1124 !important; }
 html.mode-soir .primary-btn:active { box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 1px 0 #9e3a45 !important; }
+
+/* ===== Barre du bas : laque flottante de bord à bord, éventail sur l'onglet actif (09/12/2026) ===== */
+#app { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+.fab-add-btn, .deezer-mini-tab { bottom: calc(104px + env(safe-area-inset-bottom)) !important; }
+.toast { bottom: calc(104px + env(safe-area-inset-bottom)); }
+.bulle-impression { bottom: calc(170px + env(safe-area-inset-bottom)); }
+.barre-nav, html:not(.mode-soir) .barre-nav, html.mode-soir .barre-nav {
+  left: 0; right: 0; bottom: calc(10px + env(safe-area-inset-bottom)); height: 72px; box-sizing: border-box; align-items: end;
+  padding: 0 4px 6px !important; border-radius: 30px;
+  background: linear-gradient(#ffffff, #eef4fb) !important; border: 1px solid #c4d8ef !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 4px 0 #b3c9e4, 0 18px 28px -12px rgba(20,30,50,.45) !important;
+}
+html.mode-soir .barre-nav {
+  background: linear-gradient(#23315c, #1a2545) !important; border-color: #3a4d84 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 4px 0 #0a1124, 0 18px 28px -12px rgba(0,0,0,.7) !important;
+}
+.barre-nav-btn, html:not(.mode-soir) .barre-nav-btn, html.mode-soir .barre-nav-btn {
+  position: relative; min-height: 60px; justify-content: flex-end; gap: 4px; padding: 0 2px; background: none !important; color: #6a7a96; font-weight: 600;
+}
+html.mode-soir .barre-nav-btn { color: #8f97b0; }
+.barre-nav-btn.active, html:not(.mode-soir) .barre-nav-btn.active { color: #2b3a55; font-weight: 700; }
+html.mode-soir .barre-nav-btn.active { color: #f3f6fd; }
+html:not(.mode-soir) .barre-nav-btn.active::after, html.mode-soir .barre-nav-btn.active::before { content: none; }
+.barre-nav-btn.active .barre-nav-ico { transform: translateY(-20px); color: inherit; }
+.barre-nav-btn.active .barre-nav-ico > .ico, .barre-nav-btn.active .barre-nav-ico > .barre-nav-avatar { position: relative; z-index: 1; }
+.barre-eventail { position: absolute; left: 50%; top: -7px; width: 84px; height: 47px; transform: translateX(-50%); transform-origin: 50% 86%;
+  filter: drop-shadow(0 4px 4px rgba(120,60,80,.30)); pointer-events: none; }
+.barre-eventail .ev-a { fill: #f7cbd8; } .barre-eventail .ev-b { fill: #fde9ef; }
+html.mode-soir .barre-eventail .ev-a { fill: #5a4578; } html.mode-soir .barre-eventail .ev-b { fill: #4a3a68; }
+.barre-pompon { position: absolute; left: 50%; top: 35px; width: 11px; height: 14px; margin-left: -5.5px; pointer-events: none; }
+.barre-nav-btn.ouvre .barre-eventail { animation: eventail-ouvre .32s cubic-bezier(.2,.9,.3,1.2) both; }
+.barre-nav-btn.ouvre .barre-pompon { animation: pompon-balance .6s ease-out both; transform-origin: 50% 0; }
+@keyframes eventail-ouvre { from { transform: translateX(-50%) scale(.2, .6) rotate(-35deg); opacity: 0; } to { transform: translateX(-50%) scale(1) rotate(0); opacity: 1; } }
+@keyframes pompon-balance { 0% { transform: rotate(14deg); } 40% { transform: rotate(-8deg); } 70% { transform: rotate(4deg); } 100% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .barre-nav-btn.ouvre .barre-eventail, .barre-nav-btn.ouvre .barre-pompon { animation: none; } }
+.barre-nav-btn.active .barre-nav-point { z-index: 2; }
