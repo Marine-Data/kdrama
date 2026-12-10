@@ -16,7 +16,7 @@ import { celebrerChefDoeuvre } from './eventail.js';
 import { BUCKET_AVATARS, cheminAvatar, valeurAvatar } from './avatars.js';
 import { idsSuivis, nouveauxMessagesConversation } from './communaute.js';
 import { progressionsAmiesHtml, reactionsHtml, boutonRecapHtml } from './ensemble.js';
-import { tendancesPlusHtml, queRegarderHtml, evolutionHtml, humeursTendancesHtml, faceAmieHtml } from './tendances-plus.js';
+import { tendancesPlusHtml, queRegarderHtml, evolutionHtml, humeursTendancesHtml, faceAmieHtml, ecartAvecAmies } from './tendances-plus.js';
 import { sommaireTendancesHtml, positionFicheHtml } from './nav-plus.js';
 import { fleursHtml, humeursHtml, cetteSemaineHtml } from './carnet-plus.js';
 import { banniereBilanHtml } from './bilan.js';
@@ -1302,6 +1302,9 @@ export function renderTrendsNavDrawer() {
 export function attachCarnetListeners() {
   const sur = (sel, fn) => document.querySelectorAll(sel).forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); fn(b); }));
   sur("[data-commencer-id]", (b) => commencerDrama(b.dataset.commencerId));
+  sur("[data-reguliers-tout]", () => setState({ reguliersTout: !state.reguliersTout }));
+  sur("[data-aller-section]", (b) => allerASection(b.dataset.allerSection));
+  sur("[data-partager-portrait]", () => partagerPortrait());
   sur("[data-episode-suivant]", (b) => episodeSuivant(b.dataset.episodeSuivant));
   sur("[data-pas-ce-drama]", (b) => {
     const a = (state.aVoir || []).find((x) => String(x.id) === String(b.dataset.pasCeDrama));
@@ -1391,6 +1394,35 @@ export function renderTrendsView() {
     if (e?.poster_url) c.insertAdjacentHTML("afterbegin", `<img class="tr-rk-affiche" src="${esc(e.poster_url)}" alt="" loading="lazy">`);
     else c.insertAdjacentHTML("afterbegin", `<span class="tr-rk-affiche vide" aria-hidden="true"></span>`);
   });
+  // Duos : une vignette du drama à côté de chaque duo.
+  boite.querySelectorAll("#tr-sec-duos .tr-person-row").forEach((r) => {
+    const titre = r.querySelector("[data-drama-titre]")?.dataset.dramaTitre;
+    const e = titre && (state.mesEntries || []).find((x) => x.titre === titre);
+    const score = r.querySelector(".tr-person-score");
+    if (titre && score) score.insertAdjacentHTML("beforebegin", e?.poster_url
+      ? `<img class="tr-duo-affiche" src="${esc(e.poster_url)}" alt="${esc(titre)}" data-drama-titre="${esc(titre)}" loading="lazy">`
+      : `<span class="tr-duo-affiche vide" data-drama-titre="${esc(titre)}" aria-hidden="true"></span>`);
+  });
+  // Réguliers vs imprévisibles : trois personnes de chaque côté, le reste sur demande.
+  const reg = boite.querySelector("#tr-sec-reguliers");
+  if (reg && !state.reguliersTout) {
+    let caches = 0, rang = 0;
+    [...reg.children].forEach((el) => {
+      if (el.classList.contains("tr-subhead")) { rang = 0; return; }
+      if (el.classList.contains("tr-person-row")) { rang += 1; if (rang > 3) { el.remove(); caches += 1; } }
+    });
+    if (caches) reg.insertAdjacentHTML("beforeend", `<button type="button" class="tr-voir-plus" data-reguliers-tout>Voir plus (${caches})</button>`);
+  } else if (reg) reg.insertAdjacentHTML("beforeend", `<button type="button" class="tr-voir-plus" data-reguliers-tout>Voir moins</button>`);
+  // Tes notes : la comparaison avec tes amies.
+  const ecart = ecartAvecAmies(state.mesEntries);
+  const insight = boite.querySelector("#tr-sec-notation .tr-insight");
+  if (ecart && insight) {
+    const d = Math.round(Math.abs(ecart.ecart) * 10) / 10;
+    const phraseAmies = d < 0.2 ? "tu notes comme tes amies"
+      : `tu notes en moyenne ${fmtNote(d)} point${d >= 2 ? "s" : ""} plus ${ecart.ecart > 0 ? "haut" : "bas"} que tes amies`;
+    insight.insertAdjacentHTML("afterend", `<button type="button" class="tr-amies-ecart" data-aller-section="tp-face">
+      <span>Sur ${ecart.nb} note${ecart.nb > 1 ? "s" : ""} en commun, <b>${phraseAmies}</b>.</span><span aria-hidden="true">›</span></button>`);
+  }
   // Duos : le tandem qui s'est reformé passe en tête, en doré.
   const collab = boite.querySelector("#tr-sec-collab-repetee .tr-highlight");
   const duos = boite.querySelector("#tr-sec-duos");
@@ -1403,10 +1435,11 @@ export function renderTrendsView() {
     : collab ? `<section class="tr-section" id="tr-sec-duos"><h2 class="tr-title">Tes duos</h2>${collab.outerHTML}</section>` : "";
   // Portrait : tes visages + la phrase qui te résume.
   const visages = visagesPreferesHtml(trends, findPersonPhoto);
-  const portrait = (visages || phrase) ? `<section class="tr-section tr-portrait">
+  const portrait = (visages || phrase) ? `<section class="tr-section tr-portrait" id="tr-portrait">
       <h2 class="tr-title">Ton portrait</h2>
       ${visages ? visages.replace(/^\s*<section class="tr-section tr-visages">\s*<p class="profil-mini-titre">Tes visages<\/p>/, '<div class="tr-visages">').replace(/<\/section>\s*$/, "</div>") : ""}
       ${phrase ? `<p class="tr-portrait-phrase">${phraseAvecLiens(phrase.replace(/^En quelques mots : /, "").replace(/^./, (c) => c.toUpperCase()), trends.tasteProfile)}</p>` : ""}
+      <button type="button" class="ghost-btn tr-partager-portrait" data-partager-portrait>Partager mon portrait en image</button>
     </section>` : "";
   const recaps = `${banniereBilanHtml()}${boutonRecapHtml()}`;
   // Les blocs « en petit titre » prennent le même grand titre que les autres sections.
@@ -1420,7 +1453,7 @@ export function renderTrendsView() {
     ${queRegarder}
     ${prendre("tr-sec-reguliers")}
     ${faceAmie}
-    ${recaps.trim() ? `<div class="tr-recaps">${recaps}</div>` : ""}
+    ${recaps.trim() ? `<div class="tr-recaps" id="tr-recaps">${recaps}</div>` : ""}
     ${prendre("tr-sec-extremes", "Ton palmarès")}
     ${prendre("tr-sec-notation", "Tes notes")}
     ${duosHtml}
@@ -1428,6 +1461,85 @@ export function renderTrendsView() {
     ${plusLoin.trim() ? `<details class="tr-plus-loin" id="tr-plus-loin" ${(state.tendancesOuvertes || []).includes("tr-plus-loin") ? "open" : ""}>
       <summary>Pour aller plus loin</summary><div class="tr-plus-loin-corps">${plusLoin}</div></details>` : ""}
   </div>`;
+}
+
+// Saute à une section des tendances, sous l'en-tête (qui se replie en défilant : on corrige après coup).
+export function allerASection(id) {
+  const cible = document.getElementById(id);
+  if (!cible) return;
+  if (cible.tagName === "DETAILS") cible.open = true;
+  const viser = () => {
+    const h = document.querySelector(".app-header")?.getBoundingClientRect().height || 0;
+    window.scrollTo({ top: Math.max(0, cible.getBoundingClientRect().top + window.scrollY - h - 10), behavior: "instant" });
+  };
+  viser(); requestAnimationFrame(() => requestAnimationFrame(viser));
+}
+
+// Carte « Mon portrait k-drama » à partager : visages, phrase et trois valeurs sûres.
+async function partagerPortrait() {
+  const sec = document.getElementById("tr-portrait");
+  if (!sec) return;
+  const visages = [...sec.querySelectorAll(".cf-principal")].slice(0, 2).map((b) => ({
+    nom: b.querySelector(".cf-principal-nom")?.textContent || b.dataset.personName,
+    sous: b.querySelector(".cf-principal-role")?.textContent || "",
+    photo: b.querySelector("img")?.getAttribute("src") || null,
+  }));
+  const phrase = sec.querySelector(".tr-portrait-phrase")?.textContent.trim() || "";
+  const podium = [...document.querySelectorAll("#tr-sec-valeurs-sures .tr-podium-place:not(.vide)")]
+    .map((p) => ({ nom: p.querySelector("b")?.textContent || "", note: p.querySelector(".tr-podium-socle")?.textContent || "", rang: Number((p.className.match(/rang-(\d)/) || [])[1] || 9) }))
+    .sort((a, b) => a.rang - b.rang);
+  const charger = (src) => new Promise((ok) => {
+    if (!src) return ok(null);
+    const i = new Image(); i.crossOrigin = "anonymous";
+    i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src;
+  });
+  try {
+    await (document.fonts?.ready || Promise.resolve());
+    const images = await Promise.all(visages.map((v) => charger(v.photo)));
+    const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const x = cv.getContext("2d");
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#fbe3ea"); g.addColorStop(0.45, "#fdf3ea"); g.addColorStop(1, "#dceaf8"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.textAlign = "center"; x.fillStyle = "#3f5f96"; x.font = "34px 'Press Start 2P', monospace"; x.fillText("MON PORTRAIT", W / 2, 130);
+    x.fillStyle = "#e07a96"; x.font = "600 30px Inter, sans-serif"; x.fillText("k-drama", W / 2, 180);
+    const pos = visages.length === 1 ? [W / 2] : [W / 2 - 200, W / 2 + 200];
+    visages.forEach((v, i) => {
+      const cx = pos[i], cy = 380, r = 130;
+      x.save(); x.beginPath(); x.arc(cx, cy, r + 14, 0, Math.PI * 2); x.fillStyle = "#e07a96"; x.fill();
+      x.beginPath(); x.arc(cx, cy, r + 6, 0, Math.PI * 2); x.fillStyle = "#fff"; x.fill();
+      x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.clip();
+      if (images[i]) { const im = images[i], s = Math.max((2 * r) / im.width, (2 * r) / im.height); x.drawImage(im, cx - (im.width * s) / 2, cy - (im.height * s) / 2, im.width * s, im.height * s); }
+      else { x.fillStyle = "#f7cbd8"; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); x.fillStyle = "#9e3a45"; x.font = "700 90px Inter, sans-serif"; x.textBaseline = "middle"; x.fillText(v.nom.split(/\s+/).map((m) => m[0]).join("").slice(0, 2), cx, cy + 4); x.textBaseline = "alphabetic"; }
+      x.restore();
+      x.fillStyle = "#2b3a55"; x.font = "700 40px Inter, sans-serif"; x.fillText(v.nom, cx, cy + r + 70);
+      x.fillStyle = "#6a7a96"; x.font = "500 28px Inter, sans-serif"; x.fillText(v.sous, cx, cy + r + 110);
+    });
+    // Phrase, coupée en lignes
+    x.fillStyle = "#2b3a55"; x.font = "500 36px Inter, sans-serif";
+    const mots = phrase.split(" "), lignes = []; let l = "";
+    mots.forEach((m) => { const t = l ? l + " " + m : m; if (x.measureText(t).width > W - 200) { lignes.push(l); l = m; } else l = t; });
+    if (l) lignes.push(l);
+    lignes.slice(0, 5).forEach((t, i) => x.fillText(t, W / 2, 740 + i * 50));
+    if (podium.length) {
+      const y0 = 740 + Math.min(lignes.length, 5) * 50 + 60;
+      x.fillStyle = "#3f5f96"; x.font = "24px 'Press Start 2P', monospace"; x.fillText("MES VALEURS SÛRES", W / 2, y0);
+      podium.slice(0, 3).forEach((p, i) => {
+        const y = y0 + 50 + i * 74;
+        x.fillStyle = "#ffffff"; x.beginPath(); x.roundRect ? x.roundRect(170, y, W - 340, 60, 16) : x.rect(170, y, W - 340, 60); x.fill();
+        x.textAlign = "left"; x.fillStyle = "#e07a96"; x.font = "700 30px Inter, sans-serif"; x.fillText(String(i + 1), 200, y + 41);
+        x.fillStyle = "#2b3a55"; x.fillText(p.nom, 250, y + 41);
+        x.textAlign = "right"; x.fillStyle = "#e07a96"; x.font = "26px 'Press Start 2P', monospace"; x.fillText(p.note, W - 200, y + 43);
+        x.textAlign = "center";
+      });
+    }
+    x.fillStyle = "rgba(43,58,85,.55)"; x.font = "600 28px Inter, sans-serif";
+    x.fillText(`${state.profil?.pseudo ? state.profil.pseudo + " · " : ""}KDRAMAtic`, W / 2, H - 60);
+    let blob = null;
+    try { blob = await new Promise((ok) => cv.toBlob(ok, "image/png")); } catch (e) { blob = null; }
+    if (!blob) { showToast("Impossible de créer l'image."); return; }
+    const f = new File([blob], "mon-portrait-kdrama.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: "Mon portrait k-drama" });
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); showToast("Image enregistrée 📥"); }
+  } catch (e) { if (e && e.name !== "AbortError") showToast("Impossible de créer l'image."); }
 }
 
 // Les noms cités dans la phrase du portrait ouvrent la fiche de la personne.
