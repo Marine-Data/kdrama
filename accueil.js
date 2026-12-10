@@ -67,7 +67,7 @@ function carteDuSoirHtml(liste) {
   }
   const [a, ...autres] = liste;
   const pct = a.episodes_total ? Math.min(100, Math.round((a.episode_en_cours / a.episodes_total) * 100)) : null;
-  const plus = `${progressionsAmiesHtml(a)}${journalHtml(a)}`;
+  const plus = progressionsAmiesHtml(a);
   return `<section class="ac-soir" aria-label="À regarder ce soir">
     <div class="ac-soir-haut">
       <button type="button" class="ac-soir-affiche" data-drama-titre="${esc(a.titre)}" aria-label="Ouvrir la fiche de ${esc(a.titre)}">${affiche(a, "ac-soir-img")}<span class="ac-ce-soir">CE SOIR</span></button>
@@ -83,11 +83,13 @@ function carteDuSoirHtml(liste) {
         </div>
       </div>
     </div>
+    <div class="ac-journal">${journalHtml(a)}</div>
     ${autres.map((x) => `<div class="ac-soir-autre">
       <button type="button" class="ac-autre-ouvrir" data-drama-titre="${esc(x.titre)}">${affiche(x, "ac-autre-img")}<span>Et aussi <b>${esc(x.titre)}</b> · ép. ${esc(x.episode_en_cours)}${x.episodes_total ? ` / ${esc(x.episodes_total)}` : ""}</span></button>
+      <button type="button" class="ghost-btn ac-autre-plus" data-ecrire-impression="${esc(x.id)}" aria-label="Un mot sur ${esc(x.titre)}">✍️</button>
       <button type="button" class="ghost-btn ac-autre-plus" data-episode-suivant="${esc(x.id)}" aria-label="+1 épisode de ${esc(x.titre)}">+1</button>
     </div>`).join("")}
-    <details class="ac-soir-plus"><summary>Plus sur ${esc(a.titre)}</summary>
+    <details class="ac-soir-plus"><summary>Tes amies et réglages</summary>
       ${plus}
       <button type="button" class="text-btn en-cours-erreur" data-pas-ce-drama="${esc(a.id)}">↺ Ce n'est pas ce drama ?</button>
     </details>
