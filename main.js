@@ -1849,6 +1849,10 @@ function attachListeners() {
   if (formSave) formSave.addEventListener("click", () => avecBoutonDesactive("formSave", state.editingId ? "Enregistrement…" : "Ajout…", saveDraft));
 
   const fieldMap = { "f-titre": "titre", "f-titre_kr": "titre_kr", "f-annee": "annee", "f-note": "note", "f-episodes": "episodes", "f-duree": "duree", "f-date_visionnage": "date_visionnage" };
+  document.getElementById("f-avis")?.addEventListener("input", (e) => { state.draft = { ...state.draft, avisTexte: e.target.value }; });
+  document.getElementById("avisVersInfos")?.addEventListener("click", () => setState({ draft: { ...state.draft, modeAvis: false } }));
+  // Le sceau suit la note pendant qu'on la règle.
+  document.getElementById("f-note")?.addEventListener("input", (e) => { const s = document.getElementById("avisSceau"); if (s) s.textContent = e.target.value === "" ? "?" : fmtNote(Number(e.target.value)); });
   const champChef = document.getElementById("f-chef_doeuvre");
   if (champChef) champChef.addEventListener("change", (e) => { state.draft = { ...state.draft, chef_doeuvre: e.target.checked }; });
   document.querySelectorAll("[data-f-mode]").forEach((b) => b.addEventListener("click", () => setState({ draft: { ...state.draft, mode: b.dataset.fMode } })));

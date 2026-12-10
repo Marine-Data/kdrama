@@ -95,9 +95,11 @@ export function castingSelectionDepuisTexteTmdb(details) {
     realisateur: splitPeople(details.realisateur).map((n) => resoudre(n, "realisateur")),
   };
 }
-export function openEdit(d) {
+export function openEdit(d, { avis = false } = {}) {
+  const monAvis = (state.avis || []).find((a) => a.drama_id === d.id && a.user_id === currentUserId());
   setState({
     draft: {
+      modeAvis: avis, avisTexte: monAvis?.commentaire || "", avisExiste: !!monAvis,
       id: d.id, visionnage_id: d.visionnage_id || null, titre: d.titre || "", titre_kr: d.titre_kr || "", annee: d.annee ?? "",
       scenariste: d.scenariste || "", realisateur: d.realisateur || "", acteur: d.acteur || "", actrice: d.actrice || "",
       note: d.note ?? "", episodes: d.episodes ?? "", duree: d.duree ?? "", poster_url: d.poster_url || "",
@@ -371,6 +373,15 @@ export async function saveDraft() {
       humeurs: Array.isArray(d.humeurs) ? d.humeurs : [],
     }, { onConflict: "user_id,drama_id" });
     if (errVisionnage) throw errVisionnage;
+
+    // « Mon avis » : le texte écrit part dans les avis, visibles par les amies dans le fil.
+    if (d.modeAvis && ((d.avisTexte || "").trim() || d.avisExiste)) {
+      const { data: avisData, error: errAvis } = await sb.from("avis")
+        .upsert({ user_id: currentUserId(), drama_id: dramaId, note: noteValue, commentaire: (d.avisTexte || "").trim() || null }, { onConflict: "user_id,drama_id" })
+        .select("*, profils(pseudo, avatar_url), dramas(titre, titre_kr, poster_url, annee)").single();
+      if (errAvis) throw errAvis;
+      state.avis = [avisData, ...(state.avis || []).filter((a) => !(a.user_id === currentUserId() && a.drama_id === dramaId))];
+    }
 
     const etaitChef = [...(state.mesEntries || []), ...(state.entries || [])].some((e) => e.id === dramaId && e.chef_doeuvre);
     showToast(state.editingId ? "Modifications enregistrées." : "Drama ajouté à ta liste.");
@@ -881,7 +892,7 @@ export async function markAsWatched(d, { noter = false } = {}) {
     const entree = noter ? (state.mesEntries || []).find((e) => e.id === dramaId) : null;
     if (entree) {
       showToast(`Bravo, tu as fini ${d.titre} ! Quelle note lui donnes-tu ?`);
-      openEdit(entree);
+      openEdit(entree, { avis: true });
     } else {
       showToast(`${d.titre} rangé dans tes Vus — pense à lui mettre une note !`);
     }
@@ -1323,7 +1334,7 @@ export function attachCarnetListeners() {
     const e = (state.mesEntries || []).find((x) => x.id === b.dataset.ficheNoter);
     if (!e) return;
     state.dramaModal = null; state.modalStack = [];
-    openEdit(e);
+    openEdit(e, { avis: true });
   });
   document.querySelectorAll("details.tr-repli, details.tr-plus-loin, details.tr-classement").forEach((det) => det.addEventListener("toggle", () => {
     const ouvertes = new Set(state.tendancesOuvertes || []);
@@ -1959,6 +1970,7 @@ export function renderAVoirFormSheet() {
 export function renderFormSheet() {
   if (!state.showForm) return "";
   const d = state.draft;
+  if (d.modeAvis) return renderAvisSheet(d);
   return `<div class="sheet-overlay" id="formOverlay">
     <div class="sheet" id="formSheet">
       <div class="sheet-handle"></div>
@@ -2023,6 +2035,42 @@ export function renderFormSheet() {
       <div class="sheet-footer">
         <button class="ghost-btn" id="formCancel">Annuler</button>
         <button class="primary-btn" id="formSave">${state.editingId ? "Enregistrer" : (d.mode || "vu") === "regarde" ? "Ajouter à « En cours »" : (d.mode || "vu") === "avoir" ? "Ajouter à ma liste à voir" : "Ajouter à ma liste"}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// « Mon avis » : seulement ce qui est à moi (note, chef-d'œuvre, humeurs, date, mon texte), sans les infos du catalogue.
+function renderAvisSheet(d) {
+  const aNote = d.note !== "" && d.note !== null && d.note !== undefined;
+  return `<div class="sheet-overlay" id="formOverlay">
+    <div class="sheet avis-sheet" id="formSheet">
+      <div class="sheet-handle"></div>
+      <div class="avis-entete">
+        ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" class="avis-affiche">` : `<span class="avis-affiche vide"></span>`}
+        <div class="avis-entete-txt"><p class="avis-sur">Mon avis sur</p><h3>${esc(d.titre)}</h3>${d.annee ? `<p class="avis-annee">${esc(d.annee)}</p>` : ""}</div>
+        <button class="icon-btn" id="formClose" aria-label="Fermer">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="avis-note">
+          <div class="avis-note-haut">
+            <span class="fiche-sceau avis-sceau" id="avisSceau">${aNote ? esc(fmtNote(Number(d.note))) : "?"}</span>
+            <div class="avis-note-txt"><b>Ta note</b><small>Touche ou glisse sur les fleurs</small></div>
+            <span class="avis-note-saisie"><input id="f-note" type="number" inputmode="decimal" step="0.5" min="0" max="10" value="${esc(d.note)}" placeholder="8,5" aria-label="Note précise sur 10"><span>/10</span></span>
+          </div>
+          ${fleursHtml("f-note", d.note)}
+        </div>
+        <label class="champ-chef"><input id="f-chef_doeuvre" type="checkbox" ${d.chef_doeuvre ? "checked" : ""}><span>${EVENTAIL_MINI} Chef-d'œuvre<small>Ta mention spéciale, visible sur ton profil</small></span></label>
+        ${humeursHtml(d.humeurs, "draft")}
+        <label class="avis-texte-label">Ton avis <small>visible par tes amies dans le fil</small>
+          <textarea id="f-avis" rows="4" maxlength="1000" placeholder="Ce que tu en as pensé, sans divulgâcher la fin…">${esc(d.avisTexte || "")}</textarea></label>
+        <label>Vu le<input id="f-date_visionnage" type="date" value="${esc(d.date_visionnage)}"></label>
+        ${rappelImpressionsHtml(d.titre)}
+        <button type="button" class="text-btn avis-infos" id="avisVersInfos">✎ Modifier les infos du drama (titre, affiche, casting…)</button>
+      </div>
+      <div class="sheet-footer">
+        <button class="ghost-btn" id="formCancel">Annuler</button>
+        <button class="primary-btn" id="formSave">Enregistrer</button>
       </div>
     </div>
   </div>`;
