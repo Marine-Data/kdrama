@@ -1242,11 +1242,29 @@ export function renderYearDramaList(year, entries) {
   </div>`;
 }
 
+// Dramas d'une note donnée (barre du graphique), des coups de cœur (≥ 9) ou des déceptions (≤ 4).
+export function renderNoteDramaList(filtre, entries) {
+  const liste = (entries || state.mesEntries || []).filter((d) => d.note !== null && d.note !== undefined && d.note !== "");
+  const n = (d) => Number(d.note);
+  const choix = filtre === "cdc" ? liste.filter((d) => n(d) >= 9) : filtre === "dec" ? liste.filter((d) => n(d) <= 4) : liste.filter((d) => Math.round(n(d)) === Number(filtre));
+  if (!choix.length) return "";
+  const titre = filtre === "cdc" ? "Tes coups de cœur" : filtre === "dec" ? "Tes déceptions" : `Autour de ${filtre}/10`;
+  return `<div class="tr-year-list" id="tr-note-list">
+    <p class="tr-subhead">${titre}</p>
+    ${[...choix].sort((a, b) => n(b) - n(a)).map((d) => `
+      <div class="tr-person-row" data-drama-titre="${esc(d.titre)}">
+        ${d.poster_url ? `<img src="${esc(d.poster_url)}" class="tr-person-avatar">` : `<span class="tr-rank motif-flower" style="width:24px;height:24px;">${FLOWER_MOTIF_SVG}</span>`}
+        <div class="tr-person-info"><p class="tr-person-name">${esc(d.titre)}</p><p class="tr-person-sub">${esc(d.annee || "")}</p></div>
+        <span class="tr-person-score">${fmtNote(d.note)}</span>
+      </div>`).join("")}
+  </div>`;
+}
+
 // ============== RENDER: TRENDS VIEW ==============
 const TRENDS_SECTIONS = [
   { id: "tr-sec-valeurs-sures", label: "Tes valeurs sûres" },
-  { id: "tr-sec-extremes", label: "Tes superlatifs" },
-  { id: "tr-sec-notation", label: "Tes notes à la loupe" },
+  { id: "tr-sec-extremes", label: "Ton palmarès" },
+  { id: "tr-sec-notation", label: "Tes notes" },
   { id: "tr-sec-duos", label: "Tes duos" },
   { id: "tr-sec-annees", label: "Année par année" },
   { id: "tr-plus-loin", label: "Pour aller plus loin" },
@@ -1358,7 +1376,7 @@ export function renderTrendsView() {
   // puis « Pour aller plus loin » replié. Saisons, résumé, habitudes, formats et rendement ne sont plus affichés ici.
   const boite = document.createElement("div");
   boite.innerHTML = renderTrendsSections(trends, state.mesEntries);
-  const phrase = boite.querySelector(".tr-hc-detail")?.textContent?.trim() || "";
+  const phrase = [...boite.querySelectorAll(".tr-hc-detail")].map((p) => p.textContent.trim()).find((t) => t.startsWith("En quelques mots")) || "";
   const prendre = (id, titre) => {
     const sec = boite.querySelector(`#${id}`);
     if (!sec) return "";
@@ -1387,7 +1405,7 @@ export function renderTrendsView() {
   const portrait = (visages || phrase) ? `<section class="tr-section tr-portrait">
       <h2 class="tr-title">Ton portrait</h2>
       ${visages ? visages.replace(/^\s*<section class="tr-section tr-visages">\s*<p class="profil-mini-titre">Tes visages<\/p>/, '<div class="tr-visages">').replace(/<\/section>\s*$/, "</div>") : ""}
-      ${phrase ? `<p class="tr-portrait-phrase">${esc(phrase.replace(/^En quelques mots : /, "").replace(/^./, (c) => c.toUpperCase()))}</p>` : ""}
+      ${phrase ? `<p class="tr-portrait-phrase">${phraseAvecLiens(phrase.replace(/^En quelques mots : /, "").replace(/^./, (c) => c.toUpperCase()), trends.tasteProfile)}</p>` : ""}
     </section>` : "";
   const recaps = `${banniereBilanHtml()}${boutonRecapHtml()}`;
   const plusLoin = [prendre("tr-sec-reguliers"), tendancesPlusHtml(trends, state.mesEntries, { sansSaisons: true })].join("");
@@ -1395,13 +1413,25 @@ export function renderTrendsView() {
     ${portrait}
     ${valeursSuresHtml(boite)}
     ${recaps.trim() ? `<div class="tr-recaps">${recaps}</div>` : ""}
-    ${prendre("tr-sec-extremes", "Tes superlatifs")}
-    ${prendre("tr-sec-notation", "Tes notes à la loupe")}
+    ${prendre("tr-sec-extremes", "Ton palmarès")}
+    ${prendre("tr-sec-notation", "Tes notes")}
     ${duosHtml}
     ${prendre("tr-sec-annees", "Année par année")}
     ${plusLoin.trim() ? `<details class="tr-plus-loin" id="tr-plus-loin" ${(state.tendancesOuvertes || []).includes("tr-plus-loin") ? "open" : ""}>
       <summary>Pour aller plus loin</summary><div class="tr-plus-loin-corps">${plusLoin}</div></details>` : ""}
   </div>`;
+}
+
+// Les noms cités dans la phrase du portrait ouvrent la fiche de la personne.
+function phraseAvecLiens(texte, gout) {
+  let html = esc(texte);
+  [[gout?.topActor, "acteur"], [gout?.topActress, "actrice"], [gout?.topScenariste, "scenariste"]].forEach(([p, role]) => {
+    if (!p?.name) return;
+    const nom = esc(p.name);
+    const i = html.indexOf(nom);
+    if (i >= 0) html = html.slice(0, i) + `<button type="button" class="tr-lien-personne" data-person-name="${nom}" data-person-role="${role}">${nom}</button>` + html.slice(i + nom.length);
+  });
+  return html;
 }
 
 // Valeurs sûres en vedette : podium des trois premiers, classement complet à la demande.
@@ -1529,10 +1559,12 @@ const tasteSentence = tasteParts.length ? `En quelques mots : ${tasteParts.join(
         ${Object.keys(distribution).map((n) => {
           const count = distribution[n];
           const h = count ? Math.max(8, (count / distMax) * 100) : 4;
-          return `<div class="tr-dist-col"><span class="tr-dist-num">${count || ""}</span><div class="tr-dist-bar ${Number(n) >= 9 ? "warm" : ""} ${count ? "" : "vide"}" style="height:${h}px"></div><span class="tr-dist-lbl">${n}</span></div>`;
+          const choisie = String(state.selectedNoteFiltre) === String(n);
+          return `<div class="tr-dist-col ${count ? "cliquable" : ""} ${choisie ? "selected" : ""}" ${count ? `data-note-filtre="${n}" role="button" tabindex="0" aria-label="Voir les dramas notés ${n}"` : ""}><span class="tr-dist-num">${count || ""}</span><div class="tr-dist-bar ${Number(n) >= 9 ? "warm" : ""} ${count ? "" : "vide"}" style="height:${h}px"></div><span class="tr-dist-lbl">${n}</span></div>`;
         }).join("")}
       </div></div>
-      <div class="tr-insight"><b>${coupsDeCoeur} coups de cœur</b> (note ≥ 9) contre <b>${deceptions} déceptions</b> (note ≤ 4). Note moyenne : <b>${fmtNote(avgNote)}/10</b>.</div>
+      <div class="tr-insight">${coupsDeCoeur ? `<button type="button" class="tr-lien-filtre ${state.selectedNoteFiltre === "cdc" ? "on" : ""}" data-note-filtre="cdc">${coupsDeCoeur} coups de cœur</button>` : "<b>0 coup de cœur</b>"} (note ≥ 9) contre ${deceptions ? `<button type="button" class="tr-lien-filtre ${state.selectedNoteFiltre === "dec" ? "on" : ""}" data-note-filtre="dec">${deceptions} déception${deceptions > 1 ? "s" : ""}</button>` : "<b>0 déception</b>"} (note ≤ 4). Note moyenne : <b>${fmtNote(avgNote)}/10</b>.</div>
+      ${state.selectedNoteFiltre !== null && state.selectedNoteFiltre !== undefined ? renderNoteDramaList(state.selectedNoteFiltre, entries) : ""}
     </section>
 
     <section class="tr-section" id="tr-sec-valeurs-sures">
@@ -1566,7 +1598,7 @@ const tasteSentence = tasteParts.length ? `En quelques mots : ${tasteParts.join(
       <h2 class="tr-title">La seule collaboration qui s'est répétée</h2>
       <div class="tr-highlight">
         <p class="tr-hc-names">${personLinkHtml(topRecurring.p1, topRecurring.role1)} <span>(${roleLabel(topRecurring.role1)})</span> + ${personLinkHtml(topRecurring.p2, topRecurring.role2)} <span>(${roleLabel(topRecurring.role2)})</span></p>
-        <p class="tr-hc-detail">${esc(topRecurring.titles.map((t) => `${t.titre} — ${fmtNote(t.note)}/10`).join(" · "))}<br><br>
+        <p class="tr-hc-detail">${topRecurring.titles.map((t) => `<span class="tr-lien-titre" data-drama-titre="${esc(t.titre)}">${esc(t.titre)}</span> — ${fmtNote(t.note)}/10`).join(" · ")}<br><br>
         Sur ${allCollabs.length} paires recensées, c'est la seule à s'être reformée — la note dépend surtout du titre, pas du tandem.</p>
       </div>
     </section>` : ""}
@@ -1586,7 +1618,7 @@ const tasteSentence = tasteParts.length ? `En quelques mots : ${tasteParts.join(
           </div>
           <div class="tr-person-info">
             <p class="tr-person-name">${personLinkHtml(c.p1, c.role1)} + ${personLinkHtml(c.p2, c.role2)}</p>
-            <p class="tr-person-sub">${esc(c.titles.map((t) => t.titre).join(", "))}</p>
+            <p class="tr-person-sub">${c.titles.map((t) => `<span class="tr-lien-titre" data-drama-titre="${esc(t.titre)}">${esc(t.titre)}</span>`).join(", ")}</p>
           </div>
           <span class="tr-person-score">${fmtNote(c.avg_note)}</span>
         </div>`;

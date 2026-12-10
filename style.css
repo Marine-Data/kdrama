@@ -2904,3 +2904,15 @@ html.mode-soir .tr-fidele-titre { color: #e3a857; }
 .trends-refonte .tr-plus-loin[open] > summary::after { transform: rotate(180deg); }
 html.mode-soir .trends-refonte .tr-plus-loin > summary { color: #dbe5f8; }
 .tr-plus-loin-corps { padding-top: 14px; }
+
+/* Tendances : tout est cliquable (10/12/2026) */
+.tr-dist-col.cliquable { cursor: pointer; border-radius: 6px; }
+.tr-dist-col.cliquable:active { transform: translateY(1px); }
+.tr-dist-col.selected .tr-dist-bar { background: linear-gradient(#f4a5bb, #c9607d) !important; box-shadow: 0 0 0 2px rgba(224,122,150,.25); }
+.tr-dist-col.selected .tr-dist-lbl, .tr-dist-col.selected .tr-dist-num { color: #c9607d; font-weight: 700; }
+.tr-lien-filtre, .tr-lien-personne { display: inline; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: inherit; cursor: pointer;
+  text-decoration: underline dotted #e07a96; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+.tr-lien-filtre.on { color: #c9607d; }
+.tr-lien-personne { color: var(--blue-deep); }
+html.mode-soir .tr-lien-personne { color: #a9c1ec; }
+.tr-lien-titre { cursor: pointer; text-decoration: underline dotted rgba(63,95,150,.45); text-underline-offset: 3px; }
