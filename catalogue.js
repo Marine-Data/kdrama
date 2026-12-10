@@ -1081,13 +1081,12 @@ export function renderListView() {
   let html = `${!connecte ? `<div class="kt-controls" style="padding:14px 16px 0;">
     <div class="tr-insight" style="margin:0; flex:1;">📖 Tu consultes le catalogue commun en lecture seule (notes = moyenne de la communauté). <button class="text-btn" id="goToAuthFromListBtn" style="display:inline; color:var(--seal); font-weight:700; padding:0;">Connecte-toi</button> pour avoir ta propre liste et tes propres notes.</div>
   </div>` : ""}
-  ${connecte ? `<div class="accueil-recap">${banniereBilanHtml({ accueil: true })}</div>` : ""}
   ${connecte ? cetteSemaineHtml() : ""}
   ${connecte ? enCoursHtml() : ""}
   <div class="kt-controls">
     <div class="search-box">
       <span>🔍</span>
-      <input id="searchInput" placeholder="Chercher un titre, un acteur…" value="${esc(state.query)}">
+      <input id="searchInput" placeholder="Filtrer ma liste : titre, acteur…" value="${esc(state.query)}">
       ${state.query ? `<button class="clear-q" id="clearSearch">✕</button>` : ""}
     </div>
     <div class="sort-box">
@@ -1832,9 +1831,14 @@ export function renderAVoirView() {
     }
   }
 
+  // Les dramas en cours vivent en haut de Ma liste (avec « +1 épisode ») : on ne les répète pas ici.
+  const estEnCours = (a) => a.episode_en_cours !== null && a.episode_en_cours !== undefined;
+  const nbEnCours = connecte ? liste.filter(estEnCours).length : 0;
+  if (nbEnCours) html += `<div style="padding:0 16px 10px;"><button type="button" class="tr-amies-ecart" data-tab="liste"><span>${nbEnCours} drama${nbEnCours > 1 ? "s" : ""} en cours : retrouve-${nbEnCours > 1 ? "les" : "le"} en haut de <b>Ma liste</b>.</span><span aria-hidden="true">›</span></button></div>`;
+  const aVoirSeuls = connecte ? liste.filter((a) => !estEnCours(a)) : liste;
   const listeTriee = connecte && state.aVoirTri === "amies"
-    ? liste.slice().sort((a, b) => (scoreAmies(b) ?? -1) - (scoreAmies(a) ?? -1))
-    : liste;
+    ? aVoirSeuls.slice().sort((a, b) => (scoreAmies(b) ?? -1) - (scoreAmies(a) ?? -1))
+    : aVoirSeuls;
   listeTriee.forEach((d) => {
     const isOpen = state.expandedAVoirId === d.id;
     html += `<article class="drama-card ${isOpen ? "is-open" : ""}" data-avoir-card-id="${esc(d.id)}">
