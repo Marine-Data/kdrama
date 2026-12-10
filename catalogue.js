@@ -1435,7 +1435,9 @@ export function renderTrendsView() {
   const grandTitre = (html) => html.replace(/<p class="profil-mini-titre">([^<]*)<\/p>/, '<h2 class="tr-title">$1</h2>');
   const faceAmie = isLoggedIn() ? grandTitre(faceAmieHtml(state.mesEntries)) : "";
   const plusLoin = isLoggedIn() ? grandTitre(evolutionHtml(state.mesEntries)) + grandTitre(humeursTendancesHtml(state.mesEntries)) : "";
+  const recaps = isLoggedIn() ? `${banniereBilanHtml()}${boutonRecapHtml()}` : "";
   return `<div class="trends-wrap trends-refonte">
+    ${recaps.trim() ? `<div class="tr-recaps" id="tr-recaps">${recaps}</div>` : ""}
     ${portrait}
     ${valeursSuresHtml(boite)}
     ${prendre("tr-sec-notation", "Tes notes")}
