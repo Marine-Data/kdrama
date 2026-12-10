@@ -4,7 +4,8 @@ import { state, setState, esc, isLoggedIn, computeTrends, fmtNote } from './main
 import { surpriseMe } from './catalogue.js';
 import { cetteSemaineHtml } from './carnet-plus.js';
 import { progressionsAmiesHtml } from './ensemble.js';
-import { queRegarderHtml } from './tendances-plus.js';
+import { suggestionsAVoir } from './tendances-plus.js';
+const normTitre = (t) => String(t || "").trim().toLowerCase();
 import { idsSuivis } from './communaute.js';
 import { diffusionHtml } from './diffusion.js';
 import { journalHtml } from './impressions.js';
@@ -102,21 +103,61 @@ function quand(iso) {
   return j === 1 ? "hier" : `il y a ${j} jours`;
 }
 
-// Chez tes amies : les 3 dernières activités, une porte vers Communauté.
+// Chez tes amies : les 3 dernières activités (vus, avis, dramas commencés), une porte vers Communauté.
 function chezTesAmiesHtml() {
   const suivis = idsSuivis();
-  const acts = (state.activitesVisionnages || []).filter((v) => suivis.has(v.user_id) && v.dramas).slice(0, 3);
+  const mesEnCours = new Set(enCours().map((a) => normTitre(a.titre)));
+  const avisCle = new Set((state.avis || []).map((a) => `${a.user_id}|${a.drama_id}`));
+  const acts = [
+    ...(state.activitesVisionnages || []).filter((v) => suivis.has(v.user_id) && v.dramas && !avisCle.has(`${v.user_id}|${v.drama_id}`))
+      .map((v) => ({ date: v.created_at, profil: v.profils, titre: v.dramas.titre, texte: `a fini ${esc(v.dramas.titre)}`,
+        marque: v.chef_doeuvre ? `<span class="ac-sceau">★</span>` : v.note !== null && v.note !== undefined && v.note !== "" ? `<span class="ac-sceau">${esc(fmtNote(Number(v.note)))}</span>` : "" })),
+    ...(state.avis || []).filter((a) => suivis.has(a.user_id) && a.dramas)
+      .map((a) => ({ date: a.created_at, profil: a.profils, titre: a.dramas.titre, texte: `a écrit un avis sur ${esc(a.dramas.titre)}`, marque: `<span class="ac-marque" aria-hidden="true">💬</span>` })),
+    ...(state.activitesAVoir || []).filter((m) => suivis.has(m.user_id) && m.a_voir)
+      .map((m) => {
+        const commence = m.episode_en_cours !== null && m.episode_en_cours !== undefined;
+        const commeToi = commence && mesEnCours.has(normTitre(m.a_voir.titre));
+        return { date: m.created_at, profil: m.profils, titre: m.a_voir.titre,
+          texte: commence ? `a commencé ${esc(m.a_voir.titre)}${commeToi ? ", comme toi" : ""}` : `veut voir ${esc(m.a_voir.titre)}`,
+          marque: `<span class="ac-marque" aria-hidden="true">${commence ? "▶" : "＋"}</span>` };
+      }),
+  ].filter((x) => x.date).sort((x, y) => new Date(y.date) - new Date(x.date)).slice(0, 3);
   if (!acts.length) return "";
   return `<section class="tr-section ac-amies">
     <h2 class="tr-title ac-titre-ligne">Chez tes amies <button type="button" class="ac-lien" data-main-nav="communaute">Voir le fil ›</button></h2>
-    ${acts.map((v) => {
-      const pseudo = v.profils?.pseudo || "Une amie";
-      const av = v.profils?.avatar_url ? `<img src="${esc(v.profils.avatar_url)}" alt="" class="ac-av">` : `<span class="ac-av vide">${esc(pseudo.charAt(0).toUpperCase())}</span>`;
-      const note = v.chef_doeuvre ? "★" : v.note !== null && v.note !== undefined && v.note !== "" ? fmtNote(Number(v.note)) : "";
-      return `<button type="button" class="ac-amie" data-drama-titre="${esc(v.dramas.titre)}">${av}
-        <span class="ac-amie-txt"><b>${esc(pseudo)}</b> a fini ${esc(v.dramas.titre)}<small>${esc(quand(v.created_at))}</small></span>
-        ${note ? `<span class="ac-sceau">${esc(note)}</span>` : ""}</button>`;
+    ${acts.map((x) => {
+      const pseudo = x.profil?.pseudo || "Une amie";
+      const av = x.profil?.avatar_url ? `<img src="${esc(x.profil.avatar_url)}" alt="" class="ac-av">` : `<span class="ac-av vide">${esc(pseudo.charAt(0).toUpperCase())}</span>`;
+      return `<button type="button" class="ac-amie" data-drama-titre="${esc(x.titre)}">${av}
+        <span class="ac-amie-txt"><span><b>${esc(pseudo)}</b> ${x.texte}</span><small>${esc(quand(x.date))}</small></span>${x.marque}</button>`;
     }).join("")}
+  </section>`;
+}
+
+// Pour toi : 3 affiches choisies d'après les personnes que tu notes le mieux.
+function pourToiHtml() {
+  const trends = computeTrends(state.mesEntries || []);
+  if (!trends || !trends.records) return "";
+  const s = suggestionsAVoir(trends);
+  if (!s.length) return "";
+  const meilleure = (c) => c.raisons.slice().sort((x, y) => y.avg_note - x.avg_note)[0];
+  const noms = [...new Set(s.map((c) => meilleure(c).name))].slice(0, 2);
+  const carte = (c) => {
+    const d = (state.entries || []).find((e) => e.id === c.dramaId) || c.envie || {};
+    const img = d.poster_url || c.envie?.poster_url;
+    const bouton = c.envie
+      ? `<span class="ac-pt-badge">dans ta liste</span>`
+      : c.dramaId ? `<button type="button" class="ac-pt-plus" data-fiche-avoir="${esc(c.dramaId)}" aria-label="Ajouter ${esc(c.titre)} à À voir">+</button>` : "";
+    return `<div class="ac-pt">
+      <div class="ac-pt-aff"><button type="button" class="ac-pt-ouvrir" data-drama-titre="${esc(c.titre)}" aria-label="${esc(c.titre)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span class="ac-pt-vide"></span>`}</button>${bouton}</div>
+      <b>${esc(c.titre)}</b><small>${esc(meilleure(c).name)}</small>
+    </div>`;
+  };
+  return `<section class="tr-section ac-pourtoi" id="tp-suite">
+    <h2 class="tr-title ac-titre-ligne">Pour toi <button type="button" class="ac-lien" data-tab="avoir">Tout voir ›</button></h2>
+    <p class="ac-pt-raison">Parce que tu aimes ${noms.map(esc).join(" et ")}</p>
+    <div class="ac-pt-ligne">${s.map(carte).join("")}</div>
   </section>`;
 }
 
@@ -153,8 +194,6 @@ export function renderAccueilView() {
   }
   const liste = enCours();
   const pseudo = state.profil?.pseudo ? ` ${esc(state.profil.pseudo)}` : "";
-  const trends = computeTrends(state.mesEntries || []);
-  const pourToi = trends && trends.records ? queRegarderHtml(trends).replace(/<p class="profil-mini-titre">([^<]*)<\/p>/, '<h2 class="tr-title">Pour toi</h2>') : "";
   const d = new Date();
   return `<div class="trends-wrap accueil">
     ${bulleNouveauHtml()}
@@ -162,7 +201,7 @@ export function renderAccueilView() {
     ${carteDuSoirHtml(liste)}
     ${liste.length ? cetteSemaineHtml() : ""}
     ${chezTesAmiesHtml()}
-    ${pourToi}
+    ${pourToiHtml()}
     ${tuilesHtml()}
   </div>`;
 }
