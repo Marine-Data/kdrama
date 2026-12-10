@@ -85,6 +85,7 @@ export let state = {
   confirmDeleteAVoirId: null,
   dramaModal: null,
   selectedYear: null,
+  selectedNoteFiltre: null,
   searchHadFocus: false,
   viewMode: "liste", // "liste" | "grille"
   filterDecade: "",
@@ -1693,6 +1694,23 @@ function attachListeners() {
         });
       }
     });
+  });
+  // Graphique des notes : une barre, « coups de cœur » ou « déceptions » déplie la liste des dramas concernés.
+  document.querySelectorAll("[data-note-filtre]").forEach((el) => {
+    const agir = () => {
+      const f = el.dataset.noteFiltre;
+      const ouverture = String(state.selectedNoteFiltre) !== f;
+      setState({ selectedNoteFiltre: ouverture ? f : null });
+      if (ouverture) requestAnimationFrame(() => {
+        const liste = document.getElementById("tr-note-list");
+        const header = document.querySelector(".app-header");
+        if (!liste) return;
+        const top = liste.getBoundingClientRect().top + window.scrollY - (header ? header.getBoundingClientRect().height : 0) - 12;
+        window.scrollTo({ top, behavior: "smooth" });
+      });
+    };
+    el.addEventListener("click", agir);
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); agir(); } });
   });
   document.querySelectorAll("[data-person-name]").forEach((el) => {
     el.addEventListener("click", () => {
