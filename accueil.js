@@ -1,7 +1,7 @@
 // Accueil : une raison d'ouvrir l'appli chaque jour — le drama du soir, tes amies, des idées, le quiz et un souvenir.
 // Tes dramas eux-mêmes vivent dans ton Carnet ; ici, rien n'est répété.
 import { state, setState, esc, isLoggedIn, computeTrends, fmtNote } from './main.js';
-import { surpriseMe } from './catalogue.js';
+import { surpriseMe, ajouterAVoirDepuisCatalogue } from './catalogue.js';
 import { cetteSemaineHtml } from './carnet-plus.js';
 import { progressionsAmiesHtml } from './ensemble.js';
 import { suggestionsAVoir } from './tendances-plus.js';
@@ -105,34 +105,65 @@ function quand(iso) {
   return j === 1 ? "hier" : `il y a ${j} jours`;
 }
 
-// Chez tes amies : les 3 dernières activités (vus, avis, dramas commencés), une porte vers Communauté.
+// Chez tes amies : les dernières activités, chacune avec l'affiche du drama et ce que tu peux en faire.
+// Les « veut voir » d'une même amie sont regroupés en une ligne, pour laisser la place au reste.
 function chezTesAmiesHtml() {
   const suivis = idsSuivis();
+  const catalogue = (titre) => (state.entries || []).find((e) => normTitre(e.titre) === normTitre(titre));
   const mesEnCours = new Set(enCours().map((a) => normTitre(a.titre)));
   const avisCle = new Set((state.avis || []).map((a) => `${a.user_id}|${a.drama_id}`));
-  const acts = [
+  const brut = [
     ...(state.activitesVisionnages || []).filter((v) => suivis.has(v.user_id) && v.dramas && !avisCle.has(`${v.user_id}|${v.drama_id}`))
-      .map((v) => ({ date: v.created_at, profil: v.profils, titre: v.dramas.titre, texte: `a fini ${esc(v.dramas.titre)}`,
-        marque: v.chef_doeuvre ? `<span class="ac-sceau">★</span>` : v.note !== null && v.note !== undefined && v.note !== "" ? `<span class="ac-sceau">${esc(fmtNote(Number(v.note)))}</span>` : "" })),
+      .map((v) => ({ type: "vu", date: v.created_at, uid: v.user_id, profil: v.profils, titre: v.dramas.titre, poster: v.dramas.poster_url,
+        texte: `a fini <b>${esc(v.dramas.titre)}</b>`, note: v.chef_doeuvre ? "★" : v.note !== null && v.note !== undefined && v.note !== "" ? fmtNote(Number(v.note)) : "" })),
     ...(state.avis || []).filter((a) => suivis.has(a.user_id) && a.dramas)
-      .map((a) => ({ date: a.created_at, profil: a.profils, titre: a.dramas.titre, texte: `a écrit un avis sur ${esc(a.dramas.titre)}`, marque: `<span class="ac-marque" aria-hidden="true">💬</span>` })),
+      .map((a) => ({ type: "avis", date: a.created_at, uid: a.user_id, profil: a.profils, titre: a.dramas.titre, poster: a.dramas.poster_url, texte: `💬 a écrit un avis sur <b>${esc(a.dramas.titre)}</b>` })),
     ...(state.activitesAVoir || []).filter((m) => suivis.has(m.user_id) && m.a_voir)
       .map((m) => {
         const commence = m.episode_en_cours !== null && m.episode_en_cours !== undefined;
         const commeToi = commence && mesEnCours.has(normTitre(m.a_voir.titre));
-        return { date: m.created_at, profil: m.profils, titre: m.a_voir.titre,
-          texte: commence ? `a commencé ${esc(m.a_voir.titre)}${commeToi ? ", comme toi" : ""}` : `veut voir ${esc(m.a_voir.titre)}`,
-          marque: `<span class="ac-marque" aria-hidden="true">${commence ? "▶" : "＋"}</span>` };
+        return { type: commence ? "commence" : "envie", date: m.created_at, uid: m.user_id, profil: m.profils, titre: m.a_voir.titre, poster: m.a_voir.poster_url,
+          texte: commence ? `▶ a commencé <b>${esc(m.a_voir.titre)}</b>${commeToi ? ", comme toi" : ""}` : `veut voir <b>${esc(m.a_voir.titre)}</b>` };
       }),
-  ].filter((x) => x.date).sort((x, y) => new Date(y.date) - new Date(x.date)).slice(0, 3);
+  ].filter((x) => x.date).sort((x, y) => new Date(y.date) - new Date(x.date));
+  // Regroupe les envies d'une même amie.
+  const lignes = [];
+  const envies = new Map();
+  brut.forEach((x) => {
+    if (x.type !== "envie") { lignes.push(x); return; }
+    if (envies.has(x.uid)) { envies.get(x.uid).items.push(x); return; }
+    const g = { ...x, items: [x] };
+    envies.set(x.uid, g); lignes.push(g);
+  });
+  const acts = lignes.slice(0, 3);
   if (!acts.length) return "";
+  const mini = (titre, poster) => { const img = poster || catalogue(titre)?.poster_url; return img ? `<img src="${esc(img)}" alt="" class="ac-mini" loading="lazy">` : `<span class="ac-mini vide"></span>`; };
+  // Ce que je peux faire de ce drama : ma note si je l'ai vu, sinon l'ajouter à ma liste.
+  const action = (titre) => {
+    const d = catalogue(titre);
+    const vu = (state.mesEntries || []).find((e) => normTitre(e.titre) === normTitre(titre));
+    if (vu) return vu.note || vu.chef_doeuvre ? `<span class="ac-moi" title="Ta note">ta note <b>${vu.chef_doeuvre ? "★" : esc(fmtNote(Number(vu.note)))}</b></span>` : `<span class="ac-moi">vu ✓</span>`;
+    if ((state.aVoir || []).some((a) => normTitre(a.titre) === normTitre(titre))) return `<span class="ac-moi">dans ta liste</span>`;
+    return d ? `<button type="button" class="ac-ajout" data-ac-avoir="${esc(d.id)}" aria-label="Ajouter ${esc(titre)} à ta liste à voir">+ À voir</button>` : "";
+  };
   return `<section class="tr-section ac-amies">
     <h2 class="tr-title ac-titre-ligne">Chez tes amies <button type="button" class="ac-lien" data-main-nav="communaute">Voir le fil ›</button></h2>
     ${acts.map((x) => {
       const pseudo = x.profil?.pseudo || "Une amie";
       const av = x.profil?.avatar_url ? `<img src="${esc(x.profil.avatar_url)}" alt="" class="ac-av">` : `<span class="ac-av vide">${esc(pseudo.charAt(0).toUpperCase())}</span>`;
-      return `<button type="button" class="ac-amie" data-drama-titre="${esc(x.titre)}">${av}
-        <span class="ac-amie-txt"><span><b>${esc(pseudo)}</b> ${x.texte}</span><small>${esc(quand(x.date))}</small></span>${x.marque}</button>`;
+      if (x.items && x.items.length > 1) {
+        const titres = x.items.map((i) => i.titre);
+        return `<div class="ac-amie">
+          <button type="button" class="ac-amie-ouvrir" data-open-profil="${esc(x.uid)}">${av}
+            <span class="ac-amie-txt"><span><b>${esc(pseudo)}</b> veut voir ${titres.length} dramas</span><small>${esc(titres.slice(0, 2).join(", "))}${titres.length > 2 ? "…" : ""} · ${esc(quand(x.date))}</small></span></button>
+          <span class="ac-pile">${x.items.slice(0, 3).map((i) => `<button type="button" class="ac-pile-aff" data-drama-titre="${esc(i.titre)}" aria-label="${esc(i.titre)}">${mini(i.titre, i.poster)}</button>`).join("")}</span>
+        </div>`;
+      }
+      return `<div class="ac-amie">
+        <button type="button" class="ac-amie-ouvrir" data-drama-titre="${esc(x.titre)}">${av}
+          <span class="ac-amie-txt"><span><b>${esc(pseudo)}</b> ${x.texte}</span><small>${esc(quand(x.date))}${x.note ? ` · sa note <b class="ac-sa-note">${esc(x.note)}</b>` : ""}</small></span></button>
+        <span class="ac-cote">${mini(x.titre, x.poster)}${action(x.titre)}</span>
+      </div>`;
     }).join("")}
   </section>`;
 }
@@ -212,6 +243,12 @@ export function attachAccueilListeners() {
   document.querySelectorAll("[data-accueil-bulle]").forEach((b) => b.addEventListener("click", () => {
     try { localStorage.setItem(CLE_BULLE, "1"); } catch (e) { /* tant pis */ }
     setState({});
+  }));
+  document.querySelectorAll("[data-ac-avoir]").forEach((b) => b.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    if (b.disabled) return;
+    b.disabled = true; b.textContent = "…";
+    await ajouterAVoirDepuisCatalogue(b.dataset.acAvoir);
   }));
   document.querySelectorAll("[data-accueil-chercher]").forEach((b) => b.addEventListener("click", ouvrirRechercheGlobale));
   document.querySelectorAll("[data-accueil-surprise]").forEach((b) => b.addEventListener("click", () => {
