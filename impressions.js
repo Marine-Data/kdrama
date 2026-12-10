@@ -144,6 +144,86 @@ export function journalHtml(a) {
     </li>`).join("")}</ul>` : ""}`;
 }
 
+// ---------- journal sur la carte du soir (Accueil) ----------
+// Ruban d'épisodes visuel + réaction en un geste + écriture sur place, sans fenêtre par-dessus.
+export const REACTIONS = [
+  ["😭", "ému"], ["🥰", "craquant"], ["😱", "choc"], ["😂", "drôle"], ["😡", "rage"], ["🔥", "intense"], ["😴", "bof"],
+];
+const EMOJI_DEBUT = /^(\p{Extended_Pictographic}(️|‍\p{Extended_Pictographic})*)/u;
+const emojiDe = (texte) => (String(texte || "").trim().match(EMOJI_DEBUT) || [])[1] || "";
+const CLE_AUDIENCE = "kdrama_audience_impression";
+function audienceParDefaut() { try { const v = localStorage.getItem(CLE_AUDIENCE); return AUDIENCES.some((a) => a.v === v) ? v : "tous"; } catch (e) { return "tous"; } }
+function retenirAudience(v) { try { localStorage.setItem(CLE_AUDIENCE, v); } catch (e) { /* stockage indisponible */ } }
+
+function composerSurPlaceHtml(c) {
+  const aud = c.audience || "tous";
+  return `<div class="jc-ecrire" role="group" aria-label="Écrire sur l'épisode">
+    <div class="jc-ecrire-haut">
+      <label class="jc-ep">Ép. <input id="impression-episode" type="number" inputmode="numeric" min="0" value="${esc(c.episode ?? "")}" aria-label="Épisode"></label>
+      <span class="jc-ecrire-titre">${c.editId ? "Ton mot" : "Ton ressenti"}</span>
+      <button type="button" class="jc-fermer" id="impressionFermer" aria-label="Fermer">✕</button>
+    </div>
+    ${c.echec ? `<p class="impression-echec">⚠️ Pas publié : ta connexion a coupé. Ton texte est gardé, tu peux réessayer.</p>` : ""}
+    <textarea id="impression-texte" maxlength="${MAX}" rows="2" placeholder="Un mot, une scène, une réplique… sans trop en dire">${esc(c.texte || "")}</textarea>
+    <div class="jc-outils">
+      <div class="jc-audience" role="radiogroup" aria-label="Qui peut lire ce mot ?">
+        ${AUDIENCES.map((x) => `<button type="button" role="radio" aria-checked="${aud === x.v}" class="${aud === x.v ? "actif" : ""}" data-composer-audience="${x.v}" title="${esc(x.long)}" aria-label="${esc(x.court)}">${x.ico}</button>`).join("")}
+      </div>
+      <button type="button" class="jc-spoiler ${c.spoiler ? "actif" : ""}" id="jcSpoiler" aria-pressed="${c.spoiler ? "true" : "false"}" title="Flouter ce mot pour les autres">⚠️ Spoiler</button>
+      <span id="impression-compteur" class="jc-compteur">${(c.texte || "").length}/${MAX}</span>
+      <button type="button" class="jc-envoyer" id="impressionPublier" aria-label="${c.editId ? "Enregistrer" : "Publier"}">${c.editId ? "✓" : "➤"}</button>
+    </div>
+    <p class="jc-aide">${esc(infoAudience(aud).long)}${c.spoiler ? " · flouté pour les autres" : ""}</p>
+    ${c.editId ? `<button class="text-btn danger jc-suppr" id="impressionSupprimer">🗑 Supprimer ce mot</button>` : ""}
+  </div>`;
+}
+
+export function journalCarteHtml(a) {
+  const liste = mesImpressions(a.id);
+  const actuel = Number(a.episode_en_cours) || 0;
+  const total = Number(a.episodes_total) || 0;
+  const parEp = new Map();
+  liste.forEach((i) => { if (i.episode) parEp.set(Number(i.episode), [...(parEp.get(Number(i.episode)) || []), i]); });
+  const n = Math.max(total, actuel, ...[...parEp.keys(), 0]);
+  const c = state.impressionComposer;
+  const ouvert = c && c.inline && String(c.aVoirId) === String(a.id);
+  const epCible = ouvert ? Number(c.episode) || actuel : actuel;
+  const motActuel = parEp.get(actuel);
+  const perles = Array.from({ length: n }, (_, k) => {
+    const ep = k + 1;
+    const mots = parEp.get(ep);
+    const futur = ep > actuel && !mots;
+    const emo = mots ? emojiDe(mots[mots.length - 1].contenu) : "";
+    const apercu = mots ? mots.map((i) => i.contenu).join(" · ") : "";
+    return `<button type="button" class="jc-perle ${mots ? "pleine" : ""} ${ep === actuel ? "actuelle" : ""} ${futur ? "future" : ""} ${ouvert && ep === epCible ? "choisie" : ""}"
+      ${futur ? "disabled" : `data-frise="${esc(a.id)}:${ep}" data-inline="1"`} aria-label="Épisode ${ep}${mots ? ` : ${esc(apercu)}` : futur ? ", pas encore vu" : ", écrire un mot"}">
+      <span class="jc-perle-rond">${emo ? esc(emo) : mots ? "✓" : ep}</span>${emo || mots ? `<small>${ep}</small>` : ""}</button>`;
+  }).join("");
+  const reactions = `<div class="jc-reactions" role="group" aria-label="Ton ressenti sur l'épisode ${esc(epCible)}">
+      ${REACTIONS.map(([e, l]) => `<button type="button" class="jc-reaction" data-reaction="${esc(a.id)}" data-emoji="${e}" aria-label="${l}"><span>${e}</span><small>${l}</small></button>`).join("")}
+    </div>`;
+  const invite = motActuel && !ouvert
+    ? `<p class="jc-invite">Ép. ${esc(actuel)} : <span class="jc-dernier">${esc(motActuel[motActuel.length - 1].contenu)}</span></p>`
+    : `<p class="jc-invite">${ouvert ? "" : `Ép. ${esc(actuel)} : ton ressenti ?`}</p>`;
+  const nb = liste.length;
+  const journalOuvert = (state.journauxOuverts || []).includes(a.id);
+  return `<div class="jc" data-jc="${esc(a.id)}">
+    ${n ? `<div class="jc-ruban" role="group" aria-label="Ton journal, épisode par épisode">${perles}</div>` : ""}
+    ${invite}
+    ${(!motActuel || ouvert) ? reactions : ""}
+    ${ouvert ? composerSurPlaceHtml(c) : `<div class="jc-liens">
+      <button type="button" class="text-btn" data-frise="${esc(a.id)}:${actuel}" data-inline="1">✍️ ${motActuel ? "Ajouter un mot" : "Écrire plus"}</button>
+      ${nb ? `<button type="button" class="text-btn" data-journal="${esc(a.id)}">📓 Mon journal (${nb}) ${journalOuvert ? "▴" : "▾"}</button>` : ""}
+    </div>`}
+    ${journalOuvert && !ouvert ? `<div class="journal-audience">Tout ce journal : ${selectAudienceHtml("data-audience-journal", a.id, audienceCommune(liste), "Qui peut lire tout ce journal ?")}</div>
+    <ul class="journal">${liste.map((i) => `<li>
+      <span class="journal-ep">${i.episode ? `Ép. ${esc(i.episode)}` : "—"}</span>
+      <span class="journal-texte">${esc(i.contenu)} <span class="journal-audience-ico" title="${esc(infoAudience(audienceDe(i)).long)}">${infoAudience(audienceDe(i)).ico}</span>${i.spoiler ? ` <span class="journal-audience-ico" title="Marqué spoiler">⚠️</span>` : ""}</span>
+      <button class="text-btn" data-modifier-impression="${esc(i.id)}" data-inline="1" aria-label="Modifier">✏️</button>
+    </li>`).join("")}</ul>` : ""}
+  </div>`;
+}
+
 // Rappel dans le formulaire de note, une fois le drama terminé.
 export function rappelImpressionsHtml(titre) {
   const liste = mesImpressionsParTitre(titre);
@@ -156,7 +236,7 @@ export function rappelImpressionsHtml(titre) {
 
 export function renderImpressionComposer() {
   const c = state.impressionComposer;
-  if (!c) return "";
+  if (!c || c.inline) return "";
   return `<div class="modal-overlay" id="impressionOverlay">
     <div class="modal-sheet impression-sheet">
       <div class="impression-entete"><h3>${c.editId ? "Modifier ton mot sur" : "Un mot sur"} ${esc(c.titre)}</h3><button class="icon-btn" id="impressionFermer">✕</button></div>
@@ -180,7 +260,7 @@ export function renderImpressionComposer() {
 
 export function renderBulleImpression() {
   const b = state.bulleImpression;
-  if (!b) return "";
+  if (!b || state.activeTab === "accueil") return "";
   return `<div class="bulle-impression">
     <button class="bulle-impression-ouvrir" data-ecrire-impression="${esc(b.aVoirId)}">✍️ Un mot sur l'épisode ${esc(b.episode)} ?</button>
     <button class="bulle-impression-fermer" id="bulleImpressionFermer" aria-label="Fermer">✕</button>
@@ -197,7 +277,7 @@ export function proposerImpression(a) {
 
 // ---------- actions ----------
 // Ouvre la fenêtre d'écriture. Avec `episode`, pour cet épisode précis ; avec `editId`, pour corriger un mot déjà publié.
-export function ouvrirComposer(aVoirId, { episode, editId } = {}) {
+export function ouvrirComposer(aVoirId, { episode, editId, inline = false, prefixe = "" } = {}) {
   const a = (state.aVoir || []).find((x) => String(x.id) === String(aVoirId));
   if (!a) return;
   clearTimeout(minuteurBulle);
@@ -208,17 +288,27 @@ export function ouvrirComposer(aVoirId, { episode, editId } = {}) {
   } else {
     const b = brouillon(a.id);
     const ep = episode ?? (b ? b.episode : a.episode_en_cours ?? null);
-    c = { aVoirId: a.id, titre: a.titre, episode: ep, texte: b ? b.texte : "", audience: b ? (b.audience || (b.prive ? "moi" : "tous")) : "tous", spoiler: b ? !!b.spoiler : false };
+    c = { aVoirId: a.id, titre: a.titre, episode: ep, texte: b ? b.texte : "", audience: b ? (b.audience || (b.prive ? "moi" : "tous")) : audienceParDefaut(), spoiler: b ? !!b.spoiler : false };
   }
+  if (prefixe) c.texte = `${prefixe} ${String(c.texte || "").replace(EMOJI_DEBUT, "").trim()}`.trimEnd() + " ";
+  c.inline = inline;
   setState({ bulleImpression: null, impressionComposer: c });
-  setTimeout(() => document.getElementById("impression-texte")?.focus(), 50);
+  setTimeout(() => {
+    const t = document.getElementById("impression-texte");
+    if (!t) return;
+    t.focus({ preventScroll: inline });
+    t.setSelectionRange(t.value.length, t.value.length);
+    if (inline) t.closest(".jc")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, 50);
 }
 
 // Case de la frise : dernier mot de l'épisode s'il y en a un, sinon un nouveau mot pour cet épisode.
-function ouvrirEpisode(aVoirId, ep) {
+function ouvrirEpisode(aVoirId, ep, inline = false) {
   const mots = mesImpressions(aVoirId).filter((i) => Number(i.episode) === ep);
-  if (mots.length) ouvrirComposer(aVoirId, { editId: mots[mots.length - 1].id });
-  else ouvrirComposer(aVoirId, { episode: ep });
+  const a = (state.aVoir || []).find((x) => String(x.id) === String(aVoirId));
+  // Sur la carte, l'épisode en cours déjà commenté : on ajoute un nouveau mot plutôt que d'écraser.
+  if (mots.length && !(inline && a && Number(a.episode_en_cours) === ep && state.impressionComposer?.ajout)) ouvrirComposer(aVoirId, { editId: mots[mots.length - 1].id, inline });
+  else ouvrirComposer(aVoirId, { episode: ep, inline });
 }
 
 const SELECT_IMPRESSION = "*, profils!impressions_user_id_fkey(pseudo, avatar_url), a_voir!impressions_a_voir_id_fkey(id, titre, poster_url)";
@@ -246,6 +336,7 @@ async function publier() {
       ? (state.impressions || []).map((i) => (i.id === c.editId ? data : i))
       : [data, ...(state.impressions || [])];
     if (!c.editId) effacerBrouillon(c.aVoirId);
+    retenirAudience(audience);
     setState({ impressionComposer: null });
     showToast(c.editId ? "Mot corrigé ✓" : audience === "moi" ? "Impression gardée dans ton journal 🔒" : audience === "abonnes" ? "Impression partagée avec tes abonnées 👭" : "Impression partagée avec tout le monde ✍️");
   } catch (e) {
@@ -335,11 +426,31 @@ export function attachImpressionListeners(ouvrirCommentaires) {
   sur("[data-supprimer-impression]", (b) => supprimer(b.dataset.supprimerImpression));
   sur("[data-modifier-impression]", (b) => {
     const i = (state.impressions || []).find((x) => x.id === b.dataset.modifierImpression);
-    if (i) ouvrirComposer(i.a_voir_id, { editId: i.id });
+    if (i) ouvrirComposer(i.a_voir_id, { editId: i.id, inline: !!b.dataset.inline });
   });
   sur("[data-frise]", (b) => {
     const [id, ep] = b.dataset.frise.split(":");
-    ouvrirEpisode(id, Number(ep));
+    if (b.closest(".jc-liens")) state.impressionComposer = { ajout: true };
+    ouvrirEpisode(id, Number(ep), !!b.dataset.inline);
+  });
+  // Réaction : un geste ouvre l'écriture sur place, l'émoji déjà posé ; un autre l'échange.
+  sur("[data-reaction]", (b) => {
+    const c = state.impressionComposer;
+    const id = b.dataset.reaction, emo = b.dataset.emoji;
+    if (c && c.inline && String(c.aVoirId) === String(id)) {
+      c.texte = `${emo} ${String(c.texte || "").replace(EMOJI_DEBUT, "").trim()}`.trimEnd() + " ";
+      garderBrouillon(c);
+      setState({ impressionComposer: { ...c } });
+      setTimeout(() => { const t = document.getElementById("impression-texte"); if (t) { t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); } }, 30);
+    } else {
+      const a = (state.aVoir || []).find((x) => String(x.id) === String(id));
+      ouvrirComposer(id, { episode: a?.episode_en_cours ?? null, inline: true, prefixe: emo });
+    }
+  });
+  // Le ruban se place sur l'épisode en cours.
+  document.querySelectorAll(".jc-ruban").forEach((r) => {
+    const cible = r.querySelector(".choisie") || r.querySelector(".actuelle");
+    if (cible) r.scrollLeft = Math.max(0, cible.offsetLeft - r.offsetLeft - r.clientWidth * 0.6);
   });
   document.querySelectorAll("[data-audience-impression]").forEach((s) => {
     s.addEventListener("click", (e) => e.stopPropagation());
@@ -355,17 +466,26 @@ export function attachImpressionListeners(ouvrirCommentaires) {
   document.getElementById("bulleImpressionFermer")?.addEventListener("click", () => setState({ bulleImpression: null }));
 
   const overlay = document.getElementById("impressionOverlay");
-  if (!overlay) return;
+  if (!overlay && !document.querySelector(".jc-ecrire")) return;
   const fermer = () => {
     const c = state.impressionComposer;
     garderBrouillon(c);
     setState({ impressionComposer: null });
     if (c && !c.editId && (c.texte || "").trim()) showToast("Brouillon gardé : tu le retrouveras dans « Un mot ? ».");
   };
-  overlay.addEventListener("click", (e) => { if (e.target === overlay) fermer(); });
+  overlay?.addEventListener("click", (e) => { if (e.target === overlay) fermer(); });
   document.getElementById("impressionFermer")?.addEventListener("click", fermer);
   const texte = document.getElementById("impression-texte");
+  const ajuster = () => { if (texte && texte.closest(".jc-ecrire")) { texte.style.height = "auto"; texte.style.height = `${Math.min(texte.scrollHeight, 160)}px`; } };
+  ajuster();
+  texte?.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); publier(); } });
+  document.getElementById("jcSpoiler")?.addEventListener("click", () => {
+    state.impressionComposer.spoiler = !state.impressionComposer.spoiler;
+    garderBrouillon(state.impressionComposer);
+    setState({ impressionComposer: { ...state.impressionComposer } });
+  });
   texte?.addEventListener("input", () => {
+    ajuster();
     state.impressionComposer.texte = texte.value;
     garderBrouillon(state.impressionComposer);
     const compteur = document.getElementById("impression-compteur");
