@@ -1184,14 +1184,32 @@ export async function toggleFollow(profilId) {
 
 // ---- profil public ----
 export async function openProfilPublic(profilId) {
-  // Mémorise d'où on vient pour pouvoir y revenir avec le bouton
-  // retour (voir renderProfilPublicView()). Si on est déjà sur une
-  // fiche profil (cas d'un clic en chaîne profil -> profil -> profil),
-  // on garde le point d'entrée d'origine plutôt que d'empiler des
-  // fiches : "retour" doit ramener au contenu, pas à la fiche précédente.
+  // Ton propre profil, c'est ton Carnet : on y va directement (il marche aussi hors connexion).
+  if (profilId && profilId === currentUserId()) { setState({ activeTab: "liste", profilPublicId: null }); return; }
+  // Mémorise d'où on vient pour pouvoir y revenir avec le bouton retour.
   const retourTab = state.activeTab === "profil" ? state.profilRetourTab : state.activeTab;
   setState({ profilPublicId: profilId, profilPublicData: null, activeTab: "profil", profilRetourTab: retourTab });
   try {
+    const donnees = await chargerDonneesProfil(profilId);
+    if (state.profilPublicId === profilId) setState({ profilPublicData: donnees });
+  } catch (e) {
+    console.error(e);
+    showToast("Profil introuvable.");
+  }
+}
+
+// Tes avis, tierlists, cadeaux et parties pour l'onglet « Avis » de ton Carnet (chargés à la demande).
+export async function chargerMonProfil(force = false) {
+  const moi = currentUserId();
+  if (!moi || state.monProfilChargement || (!force && state.monProfilData)) return;
+  state.monProfilChargement = true;
+  try { const d = await chargerDonneesProfil(moi); setState({ monProfilData: d }); }
+  catch (e) { console.error(e); }
+  finally { state.monProfilChargement = false; }
+}
+
+// Charge tout ce qu'affiche un profil (sans toucher à l'écran courant).
+async function chargerDonneesProfil(profilId) {
     const { data: profil, error: e1 } = await sb.from("profils").select("*").eq("id", profilId).single();
     if (e1) throw e1;
     const avisDuProfil = state.avis.filter((a) => a.user_id === profilId);
@@ -1314,23 +1332,16 @@ export async function openProfilPublic(profilId) {
 
     const trendsDuProfil = computeTrends(entriesDuProfil);
 
-    setState({
-      profilPublicData: {
+    return {
         profil, avisDuProfil, tierlistsDuProfil: tierlistsDuProfil || [],
         entriesDuProfil, aVoirDuProfil, trendsDuProfil, collectionDuProfil, quizDuProfil, ostDuProfil,
         likesVisionnageDuProfil, commentsVisionnageDuProfil, likesAVoirDuProfil, commentsAVoirDuProfil,
         likesTendancesDuProfil, commentsTendancesDuProfil,
         likesValeursSuresDuProfil, commentsValeursSuresDuProfil,
         likesJeuxDuProfil, commentsJeuxDuProfil,
-        profilSubTab: "carnet", // "carnet" | "avis" | "fun"
-        profilCarnetVue: "vus", // "vus" | "a-voir"
+        profilSubTab: "vus", // "vus" | "a-voir" | "tendances" | "avis"
         profilFiche: null, // { kind: "vu" | "a-voir", id } : fiche ouverte depuis la grille
-      },
-    });
-  } catch (e) {
-    console.error(e);
-    showToast("Profil introuvable.");
-  }
+    };
 }
 
 export function activiteCardHtml(entry) {
@@ -1506,19 +1517,21 @@ export function renderJeuxView() {
   return renderJeuxAccueil();
 }
 
-export function renderProfilPublicView() {
-  const d = state.profilPublicData;
+export function renderProfilPublicView(opts = {}) {
+  const d = opts.data || state.profilPublicData;
   if (!d) return `<div class="trends-wrap"><div class="empty-state"><p>Chargement du profil…</p></div></div>`;
   const { profil, avisDuProfil, tierlistsDuProfil, entriesDuProfil, aVoirDuProfil, trendsDuProfil, collectionDuProfil, quizDuProfil, ostDuProfil, profilSubTab } = d;
   const isMe = profil.id === currentUserId();
   const ratedEntries = entriesDuProfil.filter((e) => e.note !== null && e.note !== undefined);
   const note_avg = ratedEntries.length ? ratedEntries.reduce((s, e) => s + Number(e.note), 0) / ratedEntries.length : null;
-  const subTab = ["carnet", "avis", "fun"].includes(profilSubTab) ? profilSubTab : "carnet";
+  const subTab = ["vus", "a-voir", "tendances", "avis"].includes(profilSubTab) ? profilSubTab : "vus";
 
-  const subnavHtml = `<div class="subnav profil-onglets">
-    <button class="${subTab === "carnet" ? "active" : ""}" data-profil-subtab="carnet">Carnet</button>
-    <button class="${subTab === "avis" ? "active" : ""}" data-profil-subtab="avis">${isMe ? "Tes" : "Ses"} avis (${avisDuProfil.length + tierlistsDuProfil.length})</button>
-    <button class="${subTab === "fun" ? "active" : ""}" data-profil-subtab="fun">Fun</button>
+  // Mêmes onglets que ton Carnet : Vus · À voir · Tendances · Avis.
+  const subnavHtml = `<div class="creux carnet-onglets">
+    <button class="${subTab === "vus" ? "active" : ""}" data-profil-subtab="vus">Vus</button>
+    <button class="${subTab === "a-voir" ? "active" : ""}" data-profil-subtab="a-voir">À voir</button>
+    <button class="${subTab === "tendances" ? "active" : ""}" data-profil-subtab="tendances">Tendances</button>
+    <button class="${subTab === "avis" ? "active" : ""}" data-profil-subtab="avis">Avis</button>
   </div>`;
 
   // Contenu des anciennes rubriques, réutilisé dans les onglets regroupés.
@@ -1637,18 +1650,13 @@ export function renderProfilPublicView() {
   return contentHtml;
   };
 
-  const carnetVue = d.profilCarnetVue === "a-voir" ? "a-voir" : "vus";
+  const avisFun = `<h3 class="profil-titre-section">Avis</h3>${rubrique("avis")}<h3 class="profil-titre-section">Tierlists</h3>${rubrique("tierlists")}<h3 class="profil-titre-section">🎁 Cadeaux</h3>${rubrique("cadeaux")}<h3 class="profil-titre-section">Jeux</h3>${rubrique("jeux")}`;
+  if (opts.seulementAvis) return avisFun;
   let contentHtml = "";
-  if (subTab === "carnet") {
-    contentHtml = `<div class="profil-segment">
-        <button class="${carnetVue === "vus" ? "active" : ""}" data-profil-carnet="vus">Vus (${entriesDuProfil.length})</button>
-        <button class="${carnetVue === "a-voir" ? "active" : ""}" data-profil-carnet="a-voir">À voir (${aVoirDuProfil.length})</button>
-      </div>` + (carnetVue === "vus" ? grilleVusHtml(entriesDuProfil) : grilleAVoirHtml(aVoirDuProfil));
-  } else if (subTab === "avis") {
-    contentHtml = `<h3 class="profil-titre-section">Avis</h3>${rubrique("avis")}<h3 class="profil-titre-section">Tierlists</h3>${rubrique("tierlists")}`;
-  } else {
-    contentHtml = `<h3 class="profil-titre-section">🎁 Cadeaux</h3>${rubrique("cadeaux")}<h3 class="profil-titre-section">Jeux</h3>${rubrique("jeux")}`;
-  }
+  if (subTab === "vus") contentHtml = grilleVusHtml(entriesDuProfil);
+  else if (subTab === "a-voir") contentHtml = grilleAVoirHtml(aVoirDuProfil);
+  else if (subTab === "tendances") contentHtml = rubrique("tendances");
+  else contentHtml = avisFun;
 
   return `<div class="trends-wrap">
     ${!isMe && state.profilRetourTab ? `<button class="text-btn" id="profilRetourBtn" style="margin-bottom:10px; font-weight:600;">← Retour</button>` : ""}
@@ -1681,16 +1689,69 @@ export function renderProfilPublicView() {
     ${!isMe && estBloque(profil.id) ? `<p class="tr-note profil-bloque">🚫 Tu as bloqué ${esc(profil.pseudo)}. Ses publications sont masquées. Touche ⋯ pour débloquer.</p>` : `
     ${!isMe ? vousDeuxHtml(profil, entriesDuProfil, aVoirDuProfil) : ""}
     ${dernierVuHtml(entriesDuProfil, isMe, profil.id)}
-    <details class="tr-section profil-tendances">
-      <summary>📈 ${isMe ? "Tes tendances" : "Ses tendances"}</summary>
-      <div class="profil-tendances-corps">${rubrique("tendances")}</div>
-    </details>
     <section class="tr-section">
       ${subnavHtml}
       ${contentHtml}
     </section>
     ${ficheProfilHtml(d, rubrique)}`}
-    ${isMe ? `
+    ${isMe ? reglagesHtml() : ""}
+  </div>`;
+}
+
+// ===== Ton Carnet : la carte de profil en tête, puis Vus · À voir · Tendances · Avis =====
+export function carnetEnteteHtml() {
+  const p = state.profil || {};
+  const moi = currentUserId();
+  const vus = state.mesEntries || [];
+  const notes = vus.map((e) => noteNum(e.note)).filter((n) => n !== null);
+  const moy = notes.length ? notes.reduce((s, n) => s + n, 0) / notes.length : null;
+  const minutes = vus.reduce((s, d) => s + (Number(d.episodes) || 0) * (Number(d.duree) || 0), 0);
+  return `<section class="tr-section carnet-entete">
+    <div class="profil-header-card avec-lumiere">
+      <div class="profil-lumiere">${LUMIERE_SOIR_SVG}</div>
+      <div class="profil-header-top">
+        <label class="avatar-upload-zone">
+          <span class="profil-avatar profil-medaillon">${p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="">` : PRUNIER_SVG}</span>
+          <span class="avatar-upload-badge">${state.imageProcessing ? "…" : "📷"}</span>
+          <input type="file" accept="image/*" style="display:none" id="avatarUploadInput">
+        </label>
+        <div class="profil-header-info">
+          <h3 class="profil-pseudo">${esc(p.pseudo || "Mon carnet")}</h3>
+          ${p.bio ? `<p class="profil-bio">${esc(p.bio)}</p>` : ""}
+        </div>
+        <button type="button" class="ghost-btn carnet-reglages-btn" id="ouvrirReglagesBtn">⚙ Réglages</button>
+      </div>
+      <div class="profil-stats-grid carnet-chiffres">
+        <div class="profil-stat" style="background:var(--celadon-soft);"><span class="v">${vus.length}</span><span class="l">Vus</span></div>
+        <div class="profil-stat" style="background:var(--seal-soft);"><span class="v">${moy === null ? "–" : esc(fmtNote(Math.round(moy * 10) / 10))}</span><span class="l">Moyenne</span></div>
+        <div class="profil-stat" style="background:var(--celadon-soft);"><span class="v">${Math.round(minutes / 60)}</span><span class="l">Heures</span></div>
+        <div class="profil-stat" style="background:var(--seal-soft); cursor:pointer;" data-voir-liste-abonnes="${esc(moi)}:abonnements"><span class="v">${getFollowingCount(moi)}</span><span class="l">Amies</span></div>
+      </div>
+      <button class="text-btn" id="partagerAppliBtn" style="margin-top:10px; font-weight:600; color:var(--blue-deep);">💌 Inviter une amie</button>
+    </div>
+  </section>`;
+}
+
+export function carnetOngletsHtml() {
+  const t = state.activeTab;
+  const nVus = (state.mesEntries || []).length;
+  const nAVoir = (state.aVoir || []).filter((a) => a.episode_en_cours === null || a.episode_en_cours === undefined).length;
+  const b = (tab, nom) => `<button class="${t === tab ? "active" : ""}" data-tab="${tab}">${nom}</button>`;
+  return `<div class="creux carnet-onglets" role="tablist">${b("liste", `Vus <small>${nVus}</small>`)}${b("avoir", `À voir <small>${nAVoir}</small>`)}${b("tendances", "Tendances")}${b("carnet-avis", "Avis")}</div>`;
+}
+
+// Onglet « Avis » de ton Carnet : tes avis, tierlists, cadeaux et parties.
+export function renderCarnetAvisView() {
+  if (!state.monProfilData) {
+    chargerMonProfil();
+    return `<div class="trends-wrap"><p class="tr-note">Chargement de tes avis…</p></div>`;
+  }
+  return `<div class="trends-wrap"><section class="tr-section">${renderProfilPublicView({ data: state.monProfilData, seulementAvis: true })}</section></div>`;
+}
+
+// ⚙ Réglages (en bas de ton Carnet).
+export function reglagesHtml() {
+  return `
     <details class="tr-section profil-reglages" id="profilReglages" ${state.reglagesOuverts ? "open" : ""}>
       <summary>⚙ Réglages</summary>
       <div class="profil-reglages-corps">
@@ -1717,14 +1778,13 @@ export function renderProfilPublicView() {
         </div>
         <button class="text-btn" id="logoutBtn" style="margin-top:14px; font-weight:600;">Se déconnecter</button>
       </div>
-    </details>` : ""}
-  </div>`;
+    </details>`;
 }
 
 // ---- profil : blocs ajoutés ----
 const noteNum = (n) => (n === null || n === undefined || n === "" ? null : Number(n));
 const normTitre = (t) => String(t || "").trim().toLowerCase();
-function afficheMini(dr, attrs = "") {
+export function afficheMini(dr, attrs = "") {
   const note = noteNum(dr.note);
   return `<button class="profil-affiche ${dr.chef_doeuvre ? "est-chef" : ""}" ${attrs}>
     ${dr.chef_doeuvre ? `<span class="couronne" title="Chef-d'œuvre">${EVENTAIL_MINI}</span>` : ""}

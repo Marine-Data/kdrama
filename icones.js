@@ -13,6 +13,13 @@ export const ICONE_CARNET = ico(`
   <rect class="ico-acc" x="11.5" y="6" width="4.6" height="8.4" rx=".6"/>
   <path class="ico-acc" d="M13.8 8v4.4" stroke-width="1"/>`);
 
+// Accueil : une maison de hanok, toit relevé, porte au centre.
+export const ICONE_ACCUEIL = ico(`
+  <path d="M3 11.5 12 5l9 6.5"/>
+  <path d="M2 12.2c3-.3 5-1.6 6.2-3.2M22 12.2c-3-.3-5-1.6-6.2-3.2"/>
+  <path d="M5.5 11v8.5h13V11"/>
+  <path class="ico-acc" d="M10 19.5v-5h4v5"/>`);
+
 // Deux maisons de hanok côte à côte, toits relevés aux extrémités.
 export const ICONE_COMMUNAUTE = ico(`
   <path d="M11.6 9.6c1.6.1 3.1-.9 4.4-3.1 1.3 2.2 2.8 3.2 4.6 3.1"/>

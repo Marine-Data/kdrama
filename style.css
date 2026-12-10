@@ -2938,3 +2938,40 @@ html.mode-soir .tr-voir-plus { color: #a9c1ec; }
 .tr-amies-ecart > span:last-child { font-size: 18px; color: #e07a96; }
 html.mode-soir .tr-amies-ecart { background: #1d2a4e; border-color: #2b3a66; box-shadow: 0 2px 0 #0d1630; color: #e9eefb; }
 .tr-partager-portrait { display: block; width: 100%; margin-top: 12px; }
+
+/* ===== Accueil + Carnet (fusion Carnet / Moi, 10/12/2026) ===== */
+.accueil { padding-top: 6px; }
+.accueil-salut { margin: 4px 2px 14px; }
+.accueil-salut h2 { margin: 0; font: 700 22px Inter, sans-serif; color: var(--ink); }
+.accueil-salut p { margin: 3px 0 0; font-size: 13.5px; color: var(--ink-soft, #6a7a96); }
+html.mode-soir .accueil-salut h2 { color: #f3f6fd; }
+.accueil-bulle { margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: linear-gradient(#fff8ea, #fdf0d6); border: 1px solid #efd39a; box-shadow: 0 3px 0 #e6c47a; }
+.accueil-bulle p { margin: 0 0 10px; font-size: 13px; line-height: 1.45; color: #5a4320; }
+.accueil-bulle .ghost-btn { min-height: 36px; padding: 6px 14px; }
+html.mode-soir .accueil-bulle { background: linear-gradient(#3a3220, #2b2618); border-color: #7a6232; box-shadow: 0 3px 0 #1a1408; }
+html.mode-soir .accueil-bulle p { color: #f3e3c0; }
+.accueil-amies { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer; font: inherit; color: var(--ink); }
+.accueil-amies-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; }
+.accueil-amies-txt span { font-size: 12.5px; color: var(--ink-soft, #6a7a96); }
+.accueil-amies > span:last-child { color: #e07a96; font-size: 20px; }
+.accueil .en-cours, .accueil .cette-semaine { margin-left: 0; margin-right: 0; }
+.carnet-page { padding-bottom: 8px; }
+.carnet-page > .carnet-entete { margin: 10px 16px 0; }
+.carnet-entete .profil-header-top { align-items: center; }
+.carnet-reglages-btn { min-height: 36px !important; padding: 6px 12px !important; font-size: 12.5px; margin-left: auto; flex: 0 0 auto; }
+.carnet-chiffres { grid-template-columns: repeat(4, 1fr) !important; }
+.carnet-chiffres .profil-stat .l { font-size: 9.5px; }
+.carnet-onglets-zone { position: sticky; top: var(--carnet-onglets-top, 0); z-index: 6; padding: 12px 16px 6px; background: linear-gradient(var(--paper, #dceaf8) 70%, transparent); }
+.creux.carnet-onglets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 4px; border-radius: 14px; background: var(--rl-creux, #cfe0f3); box-shadow: var(--rl-creux-ombre, inset 0 2px 4px rgba(43,58,85,.12)); }
+.creux.carnet-onglets button { min-height: 40px; border: 0; border-radius: 10px; background: transparent; font: 600 13px Inter, sans-serif; color: #5b6c8a; cursor: pointer; white-space: nowrap; }
+.creux.carnet-onglets button small { font-size: 11px; opacity: .7; margin-left: 2px; }
+.creux.carnet-onglets button.active { background: #fff; color: var(--blue-deep, #2b3a55); font-weight: 700; box-shadow: inset 0 1px 0 #fff, 0 2px 6px rgba(43,58,85,.16); }
+html.mode-soir .creux.carnet-onglets button { color: #8f97b0; }
+html.mode-soir .creux.carnet-onglets button.active { background: linear-gradient(#34477c, #2a3a68); color: #f3f6fd; }
+html.mode-soir .carnet-onglets-zone { background: linear-gradient(#121d39 70%, transparent); }
+.carnet-grille { margin: 6px 16px 0; gap: 14px 12px; }
+.carnet-reglages-zone { margin: 18px 16px 0; }
+/* Sceau de note : le rose à double anneau, partout (rouleaux compris) */
+.pf-sceau, .pf-sceau.sceau-vu { border-radius: 50% !important; background: #fff !important; color: #e07a96 !important; border: 2px solid #e07a96; font: 9px 'Press Start 2P', monospace !important;
+  box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px #e07a96, 0 2px 4px rgba(43,58,85,.2) !important; }
+html.mode-soir .pf-sceau, html.mode-soir .pf-sceau.sceau-vu { background: #1a2545 !important; box-shadow: inset 0 0 0 2px #1a2545, inset 0 0 0 3px #e07a96, 0 2px 4px rgba(0,0,0,.4) !important; }

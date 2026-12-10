@@ -10,7 +10,7 @@ import { estErreurReseau, mettreEnAttente } from './hors-ligne.js';
 // ============================================================
 
 import { state, setState, esc, showToast, showToastAction, sb, isLoggedIn, currentUserId, render, BADGE_CHEF, findPersonPhoto, splitPeople, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesVisionnages, chargerMesAVoir, chargerDramaPersonnes, emptyAVoirDraft, emptyDraft, entriesPourFichesPersonnes, findCollabsFor, findPersonneId, findProfile, getNombreVus, getNoteReference, loadData, personLinkHtml, uploadImage, resizeImageFile, roleLabel, reliabilityBadge, FLOWER_MOTIF_SVG } from './main.js';
-import { getValeurSureCommentCount, getValeurSureLikeCount, hasLikedValeurSure, openProfilPublic, ouvrirCommentairesEntry } from './social.js';
+import { getValeurSureCommentCount, getValeurSureLikeCount, hasLikedValeurSure, openProfilPublic, ouvrirCommentairesEntry, afficheMini } from './social.js';
 import { loadProfilCourant } from './auth.js';
 import { celebrerChefDoeuvre } from './eventail.js';
 import { BUCKET_AVATARS, cheminAvatar, valeurAvatar } from './avatars.js';
@@ -883,7 +883,7 @@ export async function markAsWatched(d, { noter = false } = {}) {
       showToast(`Bravo, tu as fini ${d.titre} ! Quelle note lui donnes-tu ?`);
       openEdit(entree);
     } else {
-      showToast(`${d.titre} déplacé vers Ma liste — pense à lui mettre une note !`);
+      showToast(`${d.titre} rangé dans tes Vus — pense à lui mettre une note !`);
     }
   } catch (e) {
     console.error(e);
@@ -1081,12 +1081,10 @@ export function renderListView() {
   let html = `${!connecte ? `<div class="kt-controls" style="padding:14px 16px 0;">
     <div class="tr-insight" style="margin:0; flex:1;">📖 Tu consultes le catalogue commun en lecture seule (notes = moyenne de la communauté). <button class="text-btn" id="goToAuthFromListBtn" style="display:inline; color:var(--seal); font-weight:700; padding:0;">Connecte-toi</button> pour avoir ta propre liste et tes propres notes.</div>
   </div>` : ""}
-  ${connecte ? cetteSemaineHtml() : ""}
-  ${connecte ? enCoursHtml() : ""}
   <div class="kt-controls">
     <div class="search-box">
       <span>🔍</span>
-      <input id="searchInput" placeholder="Filtrer ma liste : titre, acteur…" value="${esc(state.query)}">
+      <input id="searchInput" placeholder="Filtrer : titre, acteur…" value="${esc(state.query)}">
       ${state.query ? `<button class="clear-q" id="clearSearch">✕</button>` : ""}
     </div>
     <div class="sort-box">
@@ -1211,16 +1209,9 @@ function infosCarteHtml(d) {
 }
 
 export function renderGridContent(filtered) {
+  // Les rouleaux du Carnet (même présentation que le carnet d'une amie).
   const connecte = isLoggedIn();
-  return `<div class="kt-grid">
-    ${filtered.map((d) => `
-      <div class="grid-cell ${connecte && d.chef_doeuvre ? "est-chef" : ""}" data-grid-id="${esc(d.id)}">
-        ${connecte && d.chef_doeuvre ? `<span class="couronne">${EVENTAIL_MINI}</span>` : ""}
-        ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" class="grid-poster">` : `<div class="grid-poster grid-poster-empty motif-flower">${FLOWER_MOTIF_SVG}</div>`}
-        <div class="grid-stamp">${stampHtml(connecte ? d.note : getNoteReference(d.id), true)}</div>
-        <p class="grid-title">${esc(d.titre)}</p>
-      </div>`).join("")}
-  </div>`;
+  return `<div class="profil-grille carnet-grille">${filtered.map((d) => afficheMini({ ...d, note: connecte ? d.note : getNoteReference(d.id), chef_doeuvre: connecte && d.chef_doeuvre }, `data-grid-id="${esc(d.id)}"`)).join("")}</div>`;
 }
 
 export function renderYearDramaList(year, entries) {
@@ -1440,17 +1431,13 @@ export function renderTrendsView() {
       ${phrase ? `<p class="tr-portrait-phrase">${phraseAvecLiens(phrase.replace(/^En quelques mots : /, "").replace(/^./, (c) => c.toUpperCase()), trends.tasteProfile)}</p>` : ""}
       <button type="button" class="ghost-btn tr-partager-portrait" data-partager-portrait>Partager mon portrait en image</button>
     </section>` : "";
-  const recaps = `${banniereBilanHtml()}${boutonRecapHtml()}`;
   // Les blocs « en petit titre » prennent le même grand titre que les autres sections.
   const grandTitre = (html) => html.replace(/<p class="profil-mini-titre">([^<]*)<\/p>/, '<h2 class="tr-title">$1</h2>');
-  const queRegarder = isLoggedIn() ? grandTitre(queRegarderHtml(trends)) : "";
   const faceAmie = isLoggedIn() ? grandTitre(faceAmieHtml(state.mesEntries)) : "";
   const plusLoin = isLoggedIn() ? grandTitre(evolutionHtml(state.mesEntries)) + grandTitre(humeursTendancesHtml(state.mesEntries)) : "";
   return `<div class="trends-wrap trends-refonte">
-    ${recaps.trim() ? `<div class="tr-recaps" id="tr-recaps">${recaps}</div>` : ""}
     ${portrait}
     ${valeursSuresHtml(boite)}
-    ${queRegarder}
     ${prendre("tr-sec-notation", "Tes notes")}
     ${prendre("tr-sec-extremes", "Ton palmarès")}
     ${duosHtml}
@@ -1806,7 +1793,7 @@ export function renderAVoirView() {
 
   let html = `<main class="kt-list">`;
   html += connecte
-    ? `<p class="tr-note" style="padding:0 16px 4px;">Les dramas que tu veux regarder. Marque-les comme vus une fois terminés pour leur donner une note dans Ma liste.</p>`
+    ? `<p class="tr-note" style="padding:0 16px 4px;">Les dramas que tu veux regarder. Marque-les comme vus une fois terminés pour leur donner une note dans tes Vus.</p>`
     : `<div style="padding:0 16px 4px;"><div class="tr-insight" style="margin:0;">📖 Catalogue commun de suggestions. <button class="text-btn" id="goToAuthFromAVoirBtn" style="display:inline; color:var(--seal); font-weight:700; padding:0;">Connecte-toi</button> pour construire ta propre liste à voir.</div></div>`;
 
   if (connecte && liste.length > 0) {
@@ -1831,10 +1818,10 @@ export function renderAVoirView() {
     }
   }
 
-  // Les dramas en cours vivent en haut de Ma liste (avec « +1 épisode ») : on ne les répète pas ici.
+  // Les dramas en cours vivent dans Accueil (avec « +1 épisode ») : on ne les répète pas ici.
   const estEnCours = (a) => a.episode_en_cours !== null && a.episode_en_cours !== undefined;
   const nbEnCours = connecte ? liste.filter(estEnCours).length : 0;
-  if (nbEnCours) html += `<div style="padding:0 16px 10px;"><button type="button" class="tr-amies-ecart" data-tab="liste"><span>${nbEnCours} drama${nbEnCours > 1 ? "s" : ""} en cours : retrouve-${nbEnCours > 1 ? "les" : "le"} en haut de <b>Ma liste</b>.</span><span aria-hidden="true">›</span></button></div>`;
+  if (nbEnCours) html += `<div style="padding:0 16px 10px;"><button type="button" class="tr-amies-ecart" data-main-nav="accueil"><span>${nbEnCours} drama${nbEnCours > 1 ? "s" : ""} en cours : retrouve-${nbEnCours > 1 ? "les" : "le"} dans <b>Accueil</b>.</span><span aria-hidden="true">›</span></button></div>`;
   const aVoirSeuls = connecte ? liste.filter((a) => !estEnCours(a)) : liste;
   const listeTriee = connecte && state.aVoirTri === "amies"
     ? aVoirSeuls.slice().sort((a, b) => (scoreAmies(b) ?? -1) - (scoreAmies(a) ?? -1))
@@ -2371,7 +2358,7 @@ export async function commencerDrama(aVoirId) {
     const catalogue = (state.entries || []).find((e) => e.titre.trim().toLowerCase() === a.titre.trim().toLowerCase());
     await majProgression(aVoirId, { episode_en_cours: 1, episodes_total: a.episodes_total || catalogue?.episodes || null });
     noterActivite(aVoirId);
-    showToast(`▶ ${a.titre} ajouté à « En cours » dans Ma liste.`);
+    showToast(`▶ ${a.titre} ajouté à « En cours » dans Accueil.`);
     render();
   } catch (e) {
     console.error(e);
