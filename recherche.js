@@ -5,7 +5,7 @@
 //  - résultats parlants (ton statut, la moyenne de tes amies, deux dramas connus pour une personne) ;
 //  - filtres en un toucher ; deux noms ensemble ; jamais de cul-de-sac.
 import { state, setState, esc, sb, currentUserId, isLoggedIn, FLOWER_MOTIF_SVG, fmtNote, showToast } from './main.js';
-import { ajouterAVoirDepuisCatalogue, nomPlateforme } from './catalogue.js';
+import { ajouterAVoirDepuisCatalogue, nomPlateforme, regarderAEpisode } from './catalogue.js';
 import { nomAffiche, PRUNIER_SVG } from './casting.js';
 import { openProfilPublic } from './social.js';
 import { idsSuivis } from './communaute.js';
@@ -67,10 +67,11 @@ export function score(requete, texte) {
 
 // ---------- ce que je sais d'un drama ----------
 function statutDrama(d) {
+  const envie = (state.aVoir || []).find((a) => memeTitre(a.titre, d.titre));
+  // En cours d'abord : vaut aussi quand on revoit un drama déjà vu.
+  if (envie && envie.episode_en_cours !== null && envie.episode_en_cours !== undefined) return { cle: "encours", html: `<span class="rg-statut encours">ép. ${esc(envie.episode_en_cours)}${envie.episodes_total ? `/${esc(envie.episodes_total)}` : ""}</span>` };
   const vu = (state.mesEntries || []).find((e) => e.id === d.id);
   if (vu) return { cle: "vu", html: `<span class="rg-statut vu">vu${vu.note ? ` · ${esc(fmtNote(Number(vu.note)))}` : ""}</span>` };
-  const envie = (state.aVoir || []).find((a) => memeTitre(a.titre, d.titre));
-  if (envie && envie.episode_en_cours !== null && envie.episode_en_cours !== undefined) return { cle: "avoir", html: `<span class="rg-statut encours">ép. ${esc(envie.episode_en_cours)}${envie.episodes_total ? `/${esc(envie.episodes_total)}` : ""}</span>` };
   if (envie) return { cle: "avoir", html: `<span class="rg-statut avoir">à voir</span>` };
   return { cle: "pasvu", html: "" };
 }
@@ -144,9 +145,11 @@ function ligneDrama(d) {
       <span class="rg-texte"><b>${surligner(d.titre)}</b><small>${[d.annee, d.episodes ? `${d.episodes} ép.` : null, amiesTxt || null].filter(Boolean).map((x) => (x === amiesTxt ? x : esc(x))).join(" · ")}</small></span>
       ${st.html}
     </button>`;
-  // Pas encore vu ni à voir : ajout direct à la liste, sans ouvrir la fiche.
-  if (!isLoggedIn() || st.cle !== "pasvu") return ligne;
-  return `<div class="rg-ligne-groupe">${ligne}<button type="button" class="rg-ajout-avoir" data-rg-avoir="${esc(d.id)}" aria-label="Ajouter ${esc(d.titre)} à ma liste à voir">+ À voir</button></div>`;
+  // Actions directes, sans ouvrir la fiche : je le regarde (ou le revois), et l'ajout à À voir.
+  if (!isLoggedIn() || st.cle === "encours") return ligne;
+  const regarder = `<button type="button" class="rg-ajout-avoir rg-regarder" data-rg-regarder="${esc(d.id)}" aria-label="${st.cle === "vu" ? "Je revois" : "Je regarde"} ${esc(d.titre)}">▶ ${st.cle === "vu" ? "Je revois" : "Je regarde"}</button>`;
+  const avoir = st.cle === "pasvu" ? `<button type="button" class="rg-ajout-avoir" data-rg-avoir="${esc(d.id)}" aria-label="Ajouter ${esc(d.titre)} à ma liste à voir">+ À voir</button>` : "";
+  return `<div class="rg-ligne-groupe">${ligne}<span class="rg-actions">${regarder}${avoir}</span></div>`;
 }
 function lignePersonne(p) {
   const connus = dramasDe(p.nom).slice(0, 2).map((d) => d.titre);
@@ -444,6 +447,13 @@ function installer() {
         if (ok && d) showToast(`${d.titre} ajouté à ta liste à voir.`);
         majResultats();
       });
+      return;
+    }
+    const regarder = e.target.closest("[data-rg-regarder]");
+    if (regarder) {
+      if (regarder.disabled) return;
+      regarder.disabled = true; regarder.textContent = "…";
+      regarderAEpisode(regarder.dataset.rgRegarder, 1).then(() => majResultats());
       return;
     }
     const drama = e.target.closest("[data-rg-drama]");

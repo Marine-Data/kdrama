@@ -3050,3 +3050,7 @@ html.mode-soir .ac-sceau { box-shadow: 0 0 0 2.5px #1d2747, 0 0 0 3.5px #e07a96;
 .ac-pt-badge { position: absolute; left: 6px; bottom: 6px; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.92); color: #4d8c74; font-size: 10px; font-weight: 700; }
 html.mode-soir .ac-pt { color: #f3f6fd; }
 html.mode-soir .ac-pt-plus { background: #1d2747; }
+.rg-actions { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.rg-regarder { border-style: solid; border-color: #f0b3c3; color: #c4506d; }
+html.mode-soir .rg-ajout-avoir { background: #1d2747; border-color: #3a4f7d; color: #cfe0f7; }
+html.mode-soir .rg-regarder { border-color: #9e3a45; color: #f3a6b8; }

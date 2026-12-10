@@ -1306,6 +1306,7 @@ export function attachCarnetListeners() {
   // Fiche drama : agir sans quitter la fiche
   sur("[data-fiche-avoir]", (b) => ajouterAVoirDepuisCatalogue(b.dataset.ficheAvoir));
   sur("[data-fiche-commencer]", (b) => commencerDepuisCatalogue(b.dataset.ficheCommencer));
+  sur("[data-fiche-revoir]", (b) => { b.disabled = true; regarderAEpisode(b.dataset.ficheRevoir, 1); });
   // État vide de la liste à voir : ajout d'un drama suggéré d'un geste
   sur("[data-avoir-start]", (b) => ajouterAVoirDepuisCatalogue(b.dataset.avoirStart));
   // Commentaire sur une série terminée (dans mon carnet)
@@ -2110,10 +2111,11 @@ function ficheStatutHtml(d) {
   const vu = (state.mesEntries || []).find((e) => e.id === d.id || memeTitre(e.titre, d.titre));
   const envie = (state.aVoir || []).find((a) => memeTitre(a.titre, d.titre));
   let corps;
-  if (vu) {
+  const enCoursFiche = envie && envie.episode_en_cours !== null && envie.episode_en_cours !== undefined;
+  if (vu && !enCoursFiche) {
     corps = `<p class="fiche-statut-titre">✓ Vu${vu.note !== null && vu.note !== undefined && vu.note !== "" ? ` · ${esc(fmtNote(vu.note))}/10` : ""}${vu.chef_doeuvre ? " " + EVENTAIL_MINI : ""}</p>
       ${(vu.humeurs || []).length ? `<p class="fiche-humeurs">${vu.humeurs.map((h) => `<span class="humeur actif">${esc(h)}</span>`).join("")}</p>` : ""}
-      <div class="fiche-actions"><button class="ghost-btn" data-fiche-noter="${esc(vu.id)}">✎ Ma note et mon avis</button>${boutonConversation(d)}</div>
+      <div class="fiche-actions"><button class="ghost-btn" data-fiche-noter="${esc(vu.id)}">✎ Ma note et mon avis</button>${boutonConversation(d)}<button class="ghost-btn" data-fiche-revoir="${esc(d.id)}">▶ Je le revois</button></div>
       <div class="fiche-actions fiche-actions-discretes">
         <button class="text-btn" data-share-id="${esc(vu.id)}">🔗 Partager</button>
         <button class="text-btn" data-carte-image="${esc(vu.id)}">🖼 Partager en image</button>
