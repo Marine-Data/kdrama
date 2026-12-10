@@ -16,7 +16,7 @@ import { celebrerChefDoeuvre } from './eventail.js';
 import { BUCKET_AVATARS, cheminAvatar, valeurAvatar } from './avatars.js';
 import { idsSuivis, nouveauxMessagesConversation } from './communaute.js';
 import { progressionsAmiesHtml, reactionsHtml, boutonRecapHtml } from './ensemble.js';
-import { tendancesPlusHtml } from './tendances-plus.js';
+import { tendancesPlusHtml, queRegarderHtml, evolutionHtml, humeursTendancesHtml, faceAmieHtml } from './tendances-plus.js';
 import { sommaireTendancesHtml, positionFicheHtml } from './nav-plus.js';
 import { fleursHtml, humeursHtml, cetteSemaineHtml } from './carnet-plus.js';
 import { banniereBilanHtml } from './bilan.js';
@@ -1263,6 +1263,7 @@ export function renderNoteDramaList(filtre, entries) {
 // ============== RENDER: TRENDS VIEW ==============
 const TRENDS_SECTIONS = [
   { id: "tr-sec-valeurs-sures", label: "Tes valeurs sûres" },
+  { id: "tr-sec-reguliers", label: "Réguliers vs imprévisibles" },
   { id: "tr-sec-extremes", label: "Ton palmarès" },
   { id: "tr-sec-notation", label: "Tes notes" },
   { id: "tr-sec-duos", label: "Tes duos" },
@@ -1408,10 +1409,17 @@ export function renderTrendsView() {
       ${phrase ? `<p class="tr-portrait-phrase">${phraseAvecLiens(phrase.replace(/^En quelques mots : /, "").replace(/^./, (c) => c.toUpperCase()), trends.tasteProfile)}</p>` : ""}
     </section>` : "";
   const recaps = `${banniereBilanHtml()}${boutonRecapHtml()}`;
-  const plusLoin = [prendre("tr-sec-reguliers"), tendancesPlusHtml(trends, state.mesEntries, { sansSaisons: true })].join("");
+  // Les blocs « en petit titre » prennent le même grand titre que les autres sections.
+  const grandTitre = (html) => html.replace(/<p class="profil-mini-titre">([^<]*)<\/p>/, '<h2 class="tr-title">$1</h2>');
+  const queRegarder = isLoggedIn() ? grandTitre(queRegarderHtml(trends)) : "";
+  const faceAmie = isLoggedIn() ? grandTitre(faceAmieHtml(state.mesEntries)) : "";
+  const plusLoin = isLoggedIn() ? grandTitre(evolutionHtml(state.mesEntries)) + grandTitre(humeursTendancesHtml(state.mesEntries)) : "";
   return `<div class="trends-wrap trends-refonte">
     ${portrait}
     ${valeursSuresHtml(boite)}
+    ${queRegarder}
+    ${prendre("tr-sec-reguliers")}
+    ${faceAmie}
     ${recaps.trim() ? `<div class="tr-recaps">${recaps}</div>` : ""}
     ${prendre("tr-sec-extremes", "Ton palmarès")}
     ${prendre("tr-sec-notation", "Tes notes")}

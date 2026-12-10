@@ -37,7 +37,7 @@ export function suggestionsAVoir(trends) {
   });
   return [...candidats.values()].sort((a, b) => b.score - a.score).slice(0, 3);
 }
-function queRegarderHtml(trends) {
+export function queRegarderHtml(trends) {
   const s = suggestionsAVoir(trends);
   if (!s.length) return "";
   const raison = (c) => {
@@ -109,7 +109,7 @@ export function evolutionGouts(entries, maintenant = new Date()) {
   if (fidele) phrases.push(`${fidele[0]} revient souvent ces derniers mois : ${fidele[1]} dramas.`);
   return phrases.slice(0, 3);
 }
-function evolutionHtml(entries) {
+export function evolutionHtml(entries) {
   const p = evolutionGouts(entries);
   if (!p.length) return "";
   return `<section id="tp-evolution" class="tr-section tp-evolution">
@@ -192,7 +192,7 @@ function eventailsHtml(c, choisie) {
     <p class="tp-jauge-txt">${accord === null ? "Notez un même drama pour que vos éventails se rejoignent" : `Vos éventails se recouvrent à ${accord} % · d'accord sur ${c.nbAccord} drama${c.nbAccord > 1 ? "s" : ""}`}</p>
 `;
 }
-function faceAmieHtml(entries) {
+export function faceAmieHtml(entries) {
   if (!isLoggedIn()) return "";
   const suivis = idsSuivis();
   const amies = (state.membres || []).filter((m) => suivis.has(m.id) && (state.notesMembres || []).some((n) => n.user_id === m.id));
@@ -221,7 +221,7 @@ function faceAmieHtml(entries) {
 }
 
 // ================= Tes humeurs =================
-function humeursTendancesHtml(entries) {
+export function humeursTendancesHtml(entries) {
   const par = new Map();
   entries.forEach((e) => (e.humeurs || []).forEach((h) => { if (!par.has(h)) par.set(h, []); par.get(h).push(e); }));
   if (!par.size) return "";
