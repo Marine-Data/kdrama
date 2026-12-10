@@ -3035,3 +3035,18 @@ html.mode-soir .ac-tuile-or { background: linear-gradient(#3a3220, #2b2618); bor
 html.mode-soir .ac-tuile-or b { color: #f3e3c0; }
 html.mode-soir .ac-tuile-or .ac-tuile-et, html.mode-soir .ac-tuile-or span { color: #d6b77a; }
 html.mode-soir .ac-sceau { box-shadow: 0 0 0 2.5px #1d2747, 0 0 0 3.5px #e07a96; }
+.ac-amie-txt > span { line-height: 1.35; }
+.ac-marque { flex: 0 0 auto; width: 30px; text-align: center; font-size: 18px; color: #e07a96; }
+.ac-pt-raison { margin: -4px 0 10px; font-size: 12.5px; color: var(--ink-soft, #6a7a96); }
+.ac-pt-ligne { display: flex; gap: 10px; }
+.ac-pt { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 12.5px; color: var(--ink); }
+.ac-pt b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ac-pt small { font-size: 11px; color: var(--ink-soft, #6a7a96); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ac-pt-aff { position: relative; margin-bottom: 6px; }
+.ac-pt-ouvrir { display: block; width: 100%; aspect-ratio: 2 / 3; padding: 0; border: 0; border-radius: 10px; overflow: hidden; cursor: pointer; background: #dceaf8; box-shadow: 0 6px 12px -6px rgba(30,50,90,.45); }
+.ac-pt-ouvrir img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ac-pt-vide { display: block; width: 100%; height: 100%; background: linear-gradient(160deg, #e7f4f1, #b9cff0); }
+.ac-pt-plus { position: absolute; right: 6px; bottom: 6px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: #fff; color: #e07a96; font: 700 17px Inter, sans-serif; line-height: 1; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,.25); }
+.ac-pt-badge { position: absolute; left: 6px; bottom: 6px; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.92); color: #4d8c74; font-size: 10px; font-weight: 700; }
+html.mode-soir .ac-pt { color: #f3f6fd; }
+html.mode-soir .ac-pt-plus { background: #1d2747; }
