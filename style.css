@@ -3105,3 +3105,7 @@ html.mode-soir .jc-invite { color: #f3f6fd; }
 html.mode-soir .jc-reaction { border-color: #3a4f7d; box-shadow: 0 2px 0 #121a33; }
 html.mode-soir .jc-ecrire textarea, html.mode-soir .jc-audience, html.mode-soir .jc-ep { background: #141d3a; color: #f3f6fd; border-color: #3a4f7d; }
 html.mode-soir .jc-liens .text-btn { color: #9fc0ec; }
+/* Pendant qu'on écrit dans la carte : la barre du bas et le bouton + laissent la place au clavier. */
+html.clavier-ouvert .barre-nav, html.clavier-ouvert .fab-add-btn { display: none !important; }
+html.clavier-ouvert .jc-ecrire { scroll-margin-bottom: 12px; }
+html.clavier-ouvert #app { padding-bottom: 55vh; }

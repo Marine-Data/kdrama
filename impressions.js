@@ -144,6 +144,32 @@ export function journalHtml(a) {
     </li>`).join("")}</ul>` : ""}`;
 }
 
+// ---------- clavier du téléphone ----------
+// Le clavier réduit la zone visible : on cache la barre du bas et on remonte la zone d'écriture
+// (texte + bouton ➤) juste au-dessus du clavier, aussi longtemps qu'on écrit.
+function zoneEcriture() { return document.querySelector(".jc-ecrire"); }
+function recaler() {
+  const z = zoneEcriture();
+  const vv = window.visualViewport;
+  if (!z || !vv) return;
+  const clavier = window.innerHeight - vv.height > 120;
+  document.documentElement.classList.toggle("clavier-ouvert", clavier && document.activeElement?.closest?.(".jc-ecrire") != null);
+  const r = z.getBoundingClientRect();
+  const basVisible = vv.offsetTop + vv.height - 12;
+  const hautVisible = vv.offsetTop + 70;
+  if (r.bottom > basVisible) window.scrollBy({ top: Math.min(r.bottom - basVisible, r.top - hautVisible), behavior: "smooth" });
+  else if (r.top < hautVisible) window.scrollBy({ top: r.top - hautVisible, behavior: "smooth" });
+}
+let suiviClavier = false;
+function garderAuDessusDuClavier(t) {
+  // Le clavier s'ouvre en plusieurs temps : on recale à chaque étape.
+  [60, 250, 500].forEach((d) => setTimeout(recaler, d));
+  if (suiviClavier || !window.visualViewport) return;
+  suiviClavier = true;
+  window.visualViewport.addEventListener("resize", () => { if (zoneEcriture() && document.activeElement?.closest?.(".jc-ecrire")) recaler(); else document.documentElement.classList.remove("clavier-ouvert"); });
+  document.addEventListener("focusout", () => setTimeout(() => { if (!document.activeElement?.closest?.(".jc-ecrire")) document.documentElement.classList.remove("clavier-ouvert"); }, 100));
+}
+
 // ---------- journal sur la carte du soir (Accueil) ----------
 // Ruban d'épisodes visuel + réaction en un geste + écriture sur place, sans fenêtre par-dessus.
 export const REACTIONS = [
@@ -296,9 +322,9 @@ export function ouvrirComposer(aVoirId, { episode, editId, inline = false, prefi
   setTimeout(() => {
     const t = document.getElementById("impression-texte");
     if (!t) return;
-    t.focus({ preventScroll: inline });
+    t.focus();
     t.setSelectionRange(t.value.length, t.value.length);
-    if (inline) t.closest(".jc")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (inline) garderAuDessusDuClavier(t);
   }, 50);
 }
 
@@ -441,7 +467,7 @@ export function attachImpressionListeners(ouvrirCommentaires) {
       c.texte = `${emo} ${String(c.texte || "").replace(EMOJI_DEBUT, "").trim()}`.trimEnd() + " ";
       garderBrouillon(c);
       setState({ impressionComposer: { ...c } });
-      setTimeout(() => { const t = document.getElementById("impression-texte"); if (t) { t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); } }, 30);
+      setTimeout(() => { const t = document.getElementById("impression-texte"); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); garderAuDessusDuClavier(t); } }, 30);
     } else {
       const a = (state.aVoir || []).find((x) => String(x.id) === String(id));
       ouvrirComposer(id, { episode: a?.episode_en_cours ?? null, inline: true, prefixe: emo });
@@ -478,6 +504,7 @@ export function attachImpressionListeners(ouvrirCommentaires) {
   const texte = document.getElementById("impression-texte");
   const ajuster = () => { if (texte && texte.closest(".jc-ecrire")) { texte.style.height = "auto"; texte.style.height = `${Math.min(texte.scrollHeight, 160)}px`; } };
   ajuster();
+  if (texte && texte.closest(".jc-ecrire")) texte.addEventListener("focus", () => garderAuDessusDuClavier(texte));
   texte?.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); publier(); } });
   document.getElementById("jcSpoiler")?.addEventListener("click", () => {
     state.impressionComposer.spoiler = !state.impressionComposer.spoiler;
