@@ -2916,3 +2916,6 @@ html.mode-soir .trends-refonte .tr-plus-loin > summary { color: #dbe5f8; }
 .tr-lien-personne { color: var(--blue-deep); }
 html.mode-soir .tr-lien-personne { color: #a9c1ec; }
 .tr-lien-titre { cursor: pointer; text-decoration: underline dotted rgba(63,95,150,.45); text-underline-offset: 3px; }
+/* « Que regarder ensuite ? » : la suggestion principale suit la laque */
+html:not(.mode-soir) .tp-premier { border: 1px solid #b9cfe9 !important; border-radius: 12px !important; background: #fff !important; box-shadow: inset 0 1px 0 #fff, 0 3px 0 #b3c9e4 !important; }
+html.mode-soir .tp-premier { border: 1px solid #3a4d84 !important; border-radius: 12px !important; background: #1d2a4e !important; box-shadow: 0 3px 0 #0a1124 !important; }
