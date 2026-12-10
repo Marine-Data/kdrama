@@ -3054,3 +3054,6 @@ html.mode-soir .ac-pt-plus { background: #1d2747; }
 .rg-regarder { border-style: solid; border-color: #f0b3c3; color: #c4506d; }
 html.mode-soir .rg-ajout-avoir { background: #1d2747; border-color: #3a4f7d; color: #cfe0f7; }
 html.mode-soir .rg-regarder { border-color: #9e3a45; color: #f3a6b8; }
+.ac-journal { padding: 0 14px 12px; }
+.ac-journal .frise { margin-top: 0; }
+.ac-journal .impression-outils { display: flex; flex-wrap: wrap; gap: 4px 14px; }
