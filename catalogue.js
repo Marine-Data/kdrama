@@ -1448,15 +1448,15 @@ export function renderTrendsView() {
   const faceAmie = isLoggedIn() ? grandTitre(faceAmieHtml(state.mesEntries)) : "";
   const plusLoin = isLoggedIn() ? grandTitre(evolutionHtml(state.mesEntries)) + grandTitre(humeursTendancesHtml(state.mesEntries)) : "";
   return `<div class="trends-wrap trends-refonte">
+    ${recaps.trim() ? `<div class="tr-recaps" id="tr-recaps">${recaps}</div>` : ""}
     ${portrait}
     ${valeursSuresHtml(boite)}
     ${queRegarder}
+    ${prendre("tr-sec-notation", "Tes notes")}
+    ${prendre("tr-sec-extremes", "Ton palmarès")}
+    ${duosHtml}
     ${prendre("tr-sec-reguliers")}
     ${faceAmie}
-    ${recaps.trim() ? `<div class="tr-recaps" id="tr-recaps">${recaps}</div>` : ""}
-    ${prendre("tr-sec-extremes", "Ton palmarès")}
-    ${prendre("tr-sec-notation", "Tes notes")}
-    ${duosHtml}
     ${prendre("tr-sec-annees", "Année par année")}
     ${plusLoin.trim() ? `<details class="tr-plus-loin" id="tr-plus-loin" ${(state.tendancesOuvertes || []).includes("tr-plus-loin") ? "open" : ""}>
       <summary>Pour aller plus loin</summary><div class="tr-plus-loin-corps">${plusLoin}</div></details>` : ""}
