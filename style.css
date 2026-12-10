@@ -3128,3 +3128,34 @@ html.clavier-ouvert #app { padding-bottom: 55vh; }
 .ac-pile-aff:nth-child(1) { transform: rotate(-6deg); } .ac-pile-aff:nth-child(3) { transform: rotate(6deg); }
 html.mode-soir .ac-amie-ouvrir { color: #f3f6fd; }
 html.mode-soir .ac-ajout { background: #1d2747; border-color: #9e3a45; color: #f3a6b8; }
+
+/* ---------- Fiche drama : en-tête avec affiche, sceau et tuiles d'action ---------- */
+.fiche-hero { margin: 0 0 14px; }
+.fiche-hero-haut { display: flex; gap: 16px; align-items: flex-start; }
+.fiche-hero-affiche { flex: 0 0 112px; width: 112px; aspect-ratio: 2 / 3; padding: 0; border: 3px solid #fff; border-radius: 12px; overflow: hidden; background: #dceaf8; cursor: zoom-in; box-shadow: 0 3px 0 var(--rl-bord, #c4d8ef), 0 14px 24px -12px rgba(30,50,90,.55); transform: rotate(-2deg); }
+.fiche-hero-affiche img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fiche-hero-affiche.vide { display: flex; align-items: center; justify-content: center; cursor: default; }
+.fiche-hero-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
+.fiche-hero-meta { margin: 0; font: 600 13px Inter, sans-serif; color: var(--ink-soft, #6a7a96); }
+.fiche-hero-statut { margin: 0; font: 700 15px Inter, sans-serif; color: var(--ink); }
+.fiche-hero-statut.encours { color: #4d8c74; }
+.fiche-hero-statut.doux { font-weight: 600; color: var(--ink-soft, #6a7a96); }
+.fiche-hero-deja { margin: 0; font: 12px Inter, sans-serif; color: var(--ink-soft, #6a7a96); }
+.fiche-hero .ac-barre { margin: 0; }
+.fiche-hero-sceau { display: flex; align-items: center; gap: 12px; }
+.fiche-sceau { display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; border-radius: 50%; font: 15px 'Press Start 2P', monospace; color: #e07a96; background: #fff; border: 2px solid #e07a96; box-shadow: 0 0 0 4px #fff, 0 0 0 6px #e07a96, 0 8px 16px -8px rgba(158,58,69,.6); }
+.fiche-sceau-txt { display: flex; align-items: center; gap: 6px; font: 700 13px Inter, sans-serif; color: var(--ink); }
+.fiche-hero-sceau.chef .fiche-sceau-txt { color: #a3714a; }
+.fiche-hero .fiche-humeurs { margin: 0; }
+.fiche-tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); gap: 8px; margin-top: 14px; }
+.fiche-tuile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 64px; padding: 8px 4px 6px; border-radius: 14px; border: 1.5px solid var(--rl-bord, #c4d8ef); background: var(--rl-laque, linear-gradient(#fff, #f4f8fd)); box-shadow: inset 0 1px 0 #fff, 0 3px 0 var(--rl-bord, #c4d8ef); font: 600 11.5px Inter, sans-serif; color: var(--ink); cursor: pointer; transition: transform .1s; }
+.fiche-tuile-ico { font-size: 19px; line-height: 1; font-weight: 800; }
+.fiche-tuile:active { transform: translateY(2px); box-shadow: none; }
+.fiche-tuile.principale { background: linear-gradient(#f29bb2, #e07a96); border-color: #e07a96; color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 3px 0 #c4506d; }
+.fiche-affiche-pleine { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-out; }
+.fiche-retirer { margin-top: 14px; text-align: center; }
+html.mode-soir .fiche-hero-affiche { border-color: #1d2747; }
+html.mode-soir .fiche-hero-statut, html.mode-soir .fiche-sceau-txt, html.mode-soir .fiche-tuile:not(.principale) { color: #f3f6fd; }
+html.mode-soir .fiche-sceau { background: #1d2747; box-shadow: 0 0 0 4px #1d2747, 0 0 0 6px #e07a96; }
+html.mode-soir .fiche-tuile:not(.principale) { border-color: #3a4f7d; box-shadow: 0 3px 0 #121a33; }
+html.mode-soir .fiche-hero-sceau.chef .fiche-sceau-txt { color: #d6b77a; }
