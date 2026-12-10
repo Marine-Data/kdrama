@@ -2047,8 +2047,8 @@ function attachListeners() {
 // peut se déclencher plus souvent qu'une frame d'affichage pendant un
 // scroll rapide — et entre en concurrence avec le rendu en cours.
 // Sommaire collant des tendances : une puce par section, la puce de la section lue s'allume.
-const SOMMAIRE_TENDANCES = [["tr-portrait", "Portrait"], ["tr-sec-valeurs-sures", "Valeurs sûres"], ["tp-suite", "À voir ensuite"], ["tr-sec-reguliers", "Réguliers"],
-  ["tp-face", "Face à une amie"], ["tr-recaps", "Récaps"], ["tr-sec-extremes", "Palmarès"], ["tr-sec-notation", "Notes"], ["tr-sec-duos", "Duos"], ["tr-sec-annees", "Années"], ["tr-plus-loin", "Plus loin"]];
+const SOMMAIRE_TENDANCES = [["tr-recaps", "Récaps"], ["tr-portrait", "Portrait"], ["tr-sec-valeurs-sures", "Valeurs sûres"], ["tp-suite", "À voir ensuite"], ["tr-sec-notation", "Notes"],
+  ["tr-sec-extremes", "Palmarès"], ["tr-sec-duos", "Duos"], ["tr-sec-reguliers", "Réguliers"], ["tp-face", "Face à une amie"], ["tr-sec-annees", "Années"], ["tr-plus-loin", "Plus loin"]];
 function majSommaireTendances() {
   const nav = document.querySelector(".tr-sommaire-collant");
   if (!nav) return;
