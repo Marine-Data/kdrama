@@ -3109,3 +3109,22 @@ html.mode-soir .jc-liens .text-btn { color: #9fc0ec; }
 html.clavier-ouvert .barre-nav, html.clavier-ouvert .fab-add-btn { display: none !important; }
 html.clavier-ouvert .jc-ecrire { scroll-margin-bottom: 12px; }
 html.clavier-ouvert #app { padding-bottom: 55vh; }
+/* Chez tes amies : ligne = amie + texte, à droite l'affiche et ce que tu peux faire */
+.ac-amie { display: flex; align-items: center; gap: 10px; padding: 8px 0; cursor: default; }
+.ac-amie + .ac-amie { border-top: 1px solid var(--rl-bord, #c4d8ef); }
+.ac-amie-ouvrir { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; text-align: left; font: 13px Inter, sans-serif; color: var(--ink); cursor: pointer; }
+.ac-amie-txt b { font-weight: 700; }
+.ac-sa-note { color: #e07a96; }
+.ac-cote { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 72px; }
+.ac-mini { display: block; width: 40px; height: 56px; border-radius: 6px; object-fit: cover; box-shadow: 0 3px 8px -4px rgba(30,50,90,.5); }
+.ac-mini.vide { background: linear-gradient(160deg, #dceaf8, #b9cff0); }
+.ac-ajout { min-height: 26px; padding: 0 8px; border-radius: 999px; border: 1.5px solid #f0b3c3; background: #fff; color: #c4506d; font: 700 11px Inter, sans-serif; white-space: nowrap; cursor: pointer; }
+.ac-ajout:disabled { opacity: .6; }
+.ac-moi { font: 600 10.5px Inter, sans-serif; color: var(--ink-soft, #6a7a96); white-space: nowrap; }
+.ac-moi b { font: 9px 'Press Start 2P', monospace; color: #e07a96; }
+.ac-pile { flex: 0 0 auto; display: flex; }
+.ac-pile-aff { padding: 0; border: 0; background: none; cursor: pointer; margin-left: -14px; }
+.ac-pile-aff:first-child { margin-left: 0; }
+.ac-pile-aff:nth-child(1) { transform: rotate(-6deg); } .ac-pile-aff:nth-child(3) { transform: rotate(6deg); }
+html.mode-soir .ac-amie-ouvrir { color: #f3f6fd; }
+html.mode-soir .ac-ajout { background: #1d2747; border-color: #9e3a45; color: #f3a6b8; }
