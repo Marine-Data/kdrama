@@ -1244,16 +1244,12 @@ export function renderYearDramaList(year, entries) {
 
 // ============== RENDER: TRENDS VIEW ==============
 const TRENDS_SECTIONS = [
-  { id: "tr-sec-extremes", label: "Les extrêmes" },
-  { id: "tr-sec-notation", label: "La notation" },
-  { id: "tr-sec-valeurs-sures", label: "Les valeurs sûres" },
-  { id: "tr-sec-collab-repetee", label: "Collaboration répétée" },
-  { id: "tr-sec-duos", label: "Duos à l'écran" },
-  { id: "tr-sec-reguliers", label: "Réguliers vs imprévisibles" },
+  { id: "tr-sec-valeurs-sures", label: "Tes valeurs sûres" },
+  { id: "tr-sec-extremes", label: "Tes superlatifs" },
+  { id: "tr-sec-notation", label: "Tes notes à la loupe" },
+  { id: "tr-sec-duos", label: "Tes duos" },
   { id: "tr-sec-annees", label: "Année par année" },
-  { id: "tr-sec-formats", label: "Formats" },
-  { id: "tr-sec-rendement", label: "Rendement note / temps" },
-  { id: "tr-sec-habitudes", label: "Tes habitudes" },
+  { id: "tr-plus-loin", label: "Pour aller plus loin" },
 ];
 
 export function renderTrendsNavDrawer() {
@@ -1265,10 +1261,7 @@ export function renderTrendsNavDrawer() {
   if (!trends || !trends.records) return "";
   const topRecurring = trends.recurringCollabs[0] || null;
   const sectionsPresentes = TRENDS_SECTIONS.filter((s) => {
-    if (s.id === "tr-sec-collab-repetee") return !!topRecurring;
-    if (s.id === "tr-sec-duos") return trends.actingDuos.length > 0;
-    if (s.id === "tr-sec-habitudes") return !!(trends.viewingStats && trends.viewingStats.busiestMonthName);
-    if (s.id === "tr-sec-rendement") return trends.efficiency.length > 0;
+    if (s.id === "tr-sec-duos") return trends.actingDuos.length > 0 || !!topRecurring;
     return true;
   });
   return `
@@ -1317,7 +1310,7 @@ export function attachCarnetListeners() {
     state.dramaModal = null; state.modalStack = [];
     openEdit(e);
   });
-  document.querySelectorAll("details.tr-repli").forEach((det) => det.addEventListener("toggle", () => {
+  document.querySelectorAll("details.tr-repli, details.tr-plus-loin, details.tr-classement").forEach((det) => det.addEventListener("toggle", () => {
     const ouvertes = new Set(state.tendancesOuvertes || []);
     det.open ? ouvertes.add(det.id) : ouvertes.delete(det.id);
     state.tendancesOuvertes = [...ouvertes];
@@ -1360,28 +1353,84 @@ export function renderTrendsView() {
   if (!trends || !trends.records) {
     return `<div class="trends-wrap"><div class="empty-state scene-lanterne"><p>Note au moins un drama pour voir apparaître tes tendances.</p><button class="primary-btn" data-tab="liste">Noter un drama</button></div></div>`;
   }
-  // Résumé en tête, puis chaque section repliée (on garde les id pour le menu des tendances).
-  const recap = boutonRecapHtml();
+  // Page « Mon carnet › Tendances » (refonte du 10/12/2026) : l'essentiel est visible d'emblée,
+  // dans cet ordre — portrait, valeurs sûres, récaps, superlatifs, notes, duos, années —
+  // puis « Pour aller plus loin » replié. Saisons, résumé, habitudes, formats et rendement ne sont plus affichés ici.
   const boite = document.createElement("div");
   boite.innerHTML = renderTrendsSections(trends, state.mesEntries);
   const phrase = boite.querySelector(".tr-hc-detail")?.textContent?.trim() || "";
-  let numero = 0;
-  boite.querySelectorAll("section.tr-section").forEach((sec) => {
-    const titre = sec.querySelector(":scope > h2.tr-title");
-    if (!titre) { sec.remove(); return; }
-    const det = document.createElement("details");
-    det.className = sec.className + " tr-repli";
-    if (sec.id) det.id = sec.id;
-    if ((state.tendancesOuvertes || []).includes(sec.id)) det.open = true;
-    const resume = document.createElement("summary");
-    numero += 1;
-    resume.innerHTML = `<span class="tr-repli-ico">${String(numero).padStart(2, "0")}</span><span>${esc(titre.textContent)}</span>`;
-    titre.remove();
-    det.append(resume, ...sec.childNodes);
-    sec.replaceWith(det);
+  const prendre = (id, titre) => {
+    const sec = boite.querySelector(`#${id}`);
+    if (!sec) return "";
+    const h = sec.querySelector(":scope > h2.tr-title");
+    if (h && titre) h.textContent = titre;
+    return sec.outerHTML;
+  };
+  // Superlatifs : chaque carte reçoit l'affiche du drama.
+  boite.querySelectorAll("#tr-sec-extremes .tr-record").forEach((c) => {
+    const e = (state.mesEntries || []).find((x) => x.titre === c.dataset.dramaTitre);
+    if (e?.poster_url) c.insertAdjacentHTML("afterbegin", `<img class="tr-rk-affiche" src="${esc(e.poster_url)}" alt="" loading="lazy">`);
+    else c.insertAdjacentHTML("afterbegin", `<span class="tr-rk-affiche vide" aria-hidden="true"></span>`);
   });
-  const plus = tendancesPlusHtml(trends, state.mesEntries);
-  return `<div class="trends-wrap">${sommaireTendancesHtml(plus)}${banniereBilanHtml()}${recap}${visagesPreferesHtml(trends, findPersonPhoto)}${resumeTendancesHtml(phrase)}${plus}<p class="profil-mini-titre tr-repli-titre" id="tr-explorer">Tout explorer</p><div class="tr-repli-liste">${boite.innerHTML}</div></div>`;
+  // Duos : le tandem qui s'est reformé passe en tête, en doré.
+  const collab = boite.querySelector("#tr-sec-collab-repetee .tr-highlight");
+  const duos = boite.querySelector("#tr-sec-duos");
+  if (collab) {
+    collab.classList.add("tr-fidele");
+    collab.insertAdjacentHTML("afterbegin", `<p class="tr-fidele-titre">Le tandem fidèle</p>`);
+    if (duos) duos.querySelector(":scope > h2.tr-title")?.insertAdjacentElement("afterend", collab);
+  }
+  const duosHtml = duos ? prendre("tr-sec-duos", "Tes duos")
+    : collab ? `<section class="tr-section" id="tr-sec-duos"><h2 class="tr-title">Tes duos</h2>${collab.outerHTML}</section>` : "";
+  // Portrait : tes visages + la phrase qui te résume.
+  const visages = visagesPreferesHtml(trends, findPersonPhoto);
+  const portrait = (visages || phrase) ? `<section class="tr-section tr-portrait">
+      <h2 class="tr-title">Ton portrait</h2>
+      ${visages ? visages.replace(/^\s*<section class="tr-section tr-visages">\s*<p class="profil-mini-titre">Tes visages<\/p>/, '<div class="tr-visages">').replace(/<\/section>\s*$/, "</div>") : ""}
+      ${phrase ? `<p class="tr-portrait-phrase">${esc(phrase.replace(/^En quelques mots : /, "").replace(/^./, (c) => c.toUpperCase()))}</p>` : ""}
+    </section>` : "";
+  const recaps = `${banniereBilanHtml()}${boutonRecapHtml()}`;
+  const plusLoin = [prendre("tr-sec-reguliers"), tendancesPlusHtml(trends, state.mesEntries, { sansSaisons: true })].join("");
+  return `<div class="trends-wrap trends-refonte">
+    ${portrait}
+    ${valeursSuresHtml(boite)}
+    ${recaps.trim() ? `<div class="tr-recaps">${recaps}</div>` : ""}
+    ${prendre("tr-sec-extremes", "Tes superlatifs")}
+    ${prendre("tr-sec-notation", "Tes notes à la loupe")}
+    ${duosHtml}
+    ${prendre("tr-sec-annees", "Année par année")}
+    ${plusLoin.trim() ? `<details class="tr-plus-loin" id="tr-plus-loin" ${(state.tendancesOuvertes || []).includes("tr-plus-loin") ? "open" : ""}>
+      <summary>Pour aller plus loin</summary><div class="tr-plus-loin-corps">${plusLoin}</div></details>` : ""}
+  </div>`;
+}
+
+// Valeurs sûres en vedette : podium des trois premiers, classement complet à la demande.
+function valeursSuresHtml(boite) {
+  const sec = boite.querySelector("#tr-sec-valeurs-sures");
+  if (!sec) return "";
+  const lignes = [...sec.querySelectorAll(".tr-person-row")];
+  const toggle = sec.querySelector(".tr-role-toggle")?.outerHTML || "";
+  if (!lignes.length) return `<section class="tr-section tr-vedette" id="tr-sec-valeurs-sures"><h2 class="tr-title">Tes valeurs sûres</h2>${toggle}<p class="tr-note">Pas encore 2 titres en commun pour cette catégorie.</p></section>`;
+  const marche = (row, rang) => {
+    if (!row) return `<div class="tr-podium-place vide"></div>`;
+    const img = row.querySelector("img.tr-person-avatar");
+    const nom = row.querySelector(".tr-person-name")?.textContent || "";
+    const titres = row.querySelector(".tr-person-sub")?.textContent || "";
+    const note = row.querySelector(".tr-person-score")?.textContent || "";
+    const initiales = nom.split(/\s+/).map((m) => m[0] || "").join("").slice(0, 2);
+    return `<button type="button" class="tr-podium-place rang-${rang}" data-person-name="${esc(row.dataset.personName)}" data-person-role="${esc(row.dataset.personRole)}">
+      ${img ? `<img class="tr-podium-photo" src="${esc(img.getAttribute("src"))}" alt="">` : `<span class="tr-podium-photo">${esc(initiales)}</span>`}
+      <b>${esc(nom)}</b><small>${esc(titres)}</small><span class="tr-podium-socle">${esc(note)}</span></button>`;
+  };
+  const reste = lignes.length > 3;
+  return `<section class="tr-section tr-vedette" id="tr-sec-valeurs-sures">
+    <h2 class="tr-title">Tes valeurs sûres</h2>
+    ${toggle}
+    <div class="tr-podium">${marche(lignes[1], 2)}${marche(lignes[0], 1)}${marche(lignes[2], 3)}</div>
+    <p class="tr-note">Les personnes dont tu suis les dramas les yeux fermés : leur note moyenne, sur au moins 2 titres.</p>
+    ${reste ? `<details class="tr-classement" id="tr-classement" ${(state.tendancesOuvertes || []).includes("tr-classement") ? "open" : ""}><summary>Voir le classement complet (${lignes.length})</summary>
+      ${lignes.map((r, i) => { const c = r.cloneNode(true); const rk = c.querySelector(".tr-rank"); if (!rk && !c.querySelector("img")) c.insertAdjacentHTML("afterbegin", `<span class="tr-rank">${i + 1}</span>`); return c.outerHTML; }).join("")}</details>` : ""}
+  </section>`;
 }
 
 function resumeTendancesHtml(phrase) {

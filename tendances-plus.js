@@ -236,9 +236,9 @@ function humeursTendancesHtml(entries) {
 }
 
 // ================= Assemblage =================
-export function tendancesPlusHtml(trends, entries) {
+export function tendancesPlusHtml(trends, entries, { sansSaisons = false } = {}) {
   if (!isLoggedIn()) return "";
-  return queRegarderHtml(trends) + evolutionHtml(entries) + humeursTendancesHtml(entries) + anneeSaisonsHtml(entries) + faceAmieHtml(entries);
+  return queRegarderHtml(trends) + evolutionHtml(entries) + humeursTendancesHtml(entries) + (sansSaisons ? "" : anneeSaisonsHtml(entries)) + faceAmieHtml(entries);
 }
 
 let installe = false;
