@@ -1306,6 +1306,7 @@ export function attachCarnetListeners() {
   // Fiche drama : agir sans quitter la fiche
   sur("[data-fiche-avoir]", (b) => ajouterAVoirDepuisCatalogue(b.dataset.ficheAvoir));
   sur("[data-fiche-commencer]", (b) => commencerDepuisCatalogue(b.dataset.ficheCommencer));
+  sur("[data-affiche-pleine]", () => setState({ affichePleine: !state.affichePleine }));
   sur("[data-fiche-revoir]", (b) => { b.disabled = true; regarderAEpisode(b.dataset.ficheRevoir, 1); });
   // État vide de la liste à voir : ajout d'un drama suggéré d'un geste
   sur("[data-avoir-start]", (b) => ajouterAVoirDepuisCatalogue(b.dataset.avoirStart));
@@ -2118,14 +2119,9 @@ export function renderDramaModal() {
         <button class="icon-btn" id="dramaModalClose">✕</button>
       </div>
       <div class="modal-body">
-        ${isLoggedIn() ? ficheStatutHtml(d) : ""}
+        ${ficheHeroHtml(d)}
         ${isLoggedIn() ? ficheAmiesHtml(d) : ""}
-        ${d.poster_url ? `<img src="${esc(d.poster_url)}" alt="" class="poster-full">` : ""}
-        <div class="modal-stat-row">
-          <div class="modal-stat"><span class="v">${fmtNote(d.note)}</span><span class="l">Note</span></div>
-          <div class="modal-stat"><span class="v">${esc(d.annee || "—")}</span><span class="l">Année</span></div>
-          <div class="modal-stat"><span class="v">${d.episodes ? esc(d.episodes) : "—"}</span><span class="l">Épisodes</span></div>
-        </div>
+        ${state.affichePleine && d.poster_url ? `<button type="button" class="fiche-affiche-pleine" data-affiche-pleine aria-label="Réduire l'affiche"><img src="${esc(d.poster_url)}" alt="" class="poster-full"></button>` : ""}
         ${(d.liens_plateformes || []).length ? `<div class="fiche-ou-regarder">${d.liens_plateformes.map((l) => `<a class="ghost-btn lien-plateforme-btn" href="${esc(l)}" target="_blank" rel="noopener noreferrer">▶ Regarder sur ${esc(nomPlateforme(l))}</a>`).join("")}</div>` : ""}
         <p class="modal-section-h">Casting & équipe</p>
         ${castingFicheHtml(d) || `
@@ -2138,6 +2134,7 @@ export function renderDramaModal() {
         ${isLoggedIn() ? `<button class="ghost-btn" id="dramaModalEnsembleBtn" style="width:100%; margin-top:14px; font-weight:700;" data-suggerer-titre="${esc(d.titre)}">👭 Le regarder ensemble</button>` : ""}
         ${isLoggedIn() ? `<button class="ghost-btn" id="dramaModalSuggererBtn" style="width:100%; margin-top:14px;" data-suggerer-titre="${esc(d.titre)}">🎁 Suggérer à...</button>` : ""}
         ${peutModifier ? `<button class="ghost-btn" id="dramaModalEditBtn" style="width:100%; margin-top:8px;">✎ Modifier ce drama</button>` : ""}
+        ${ficheRetirerHtml(d)}
       </div>
     </div>
   </div>`;
@@ -2146,6 +2143,54 @@ export function renderDramaModal() {
 
 // ============== FICHE DRAMA : mon statut et l'avis de mes amies ==============
 const memeTitre = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+
+// En-tête de fiche : l'affiche, les infos clés, mon statut en sceau, et mes actions en tuiles.
+function tuile(attrs, ico, libelle, cls = "") {
+  return `<button type="button" class="fiche-tuile ${cls}" ${attrs}><span class="fiche-tuile-ico" aria-hidden="true">${ico}</span><span>${libelle}</span></button>`;
+}
+function ficheHeroHtml(d) {
+  const vu = isLoggedIn() ? (state.mesEntries || []).find((e) => e.id === d.id || memeTitre(e.titre, d.titre)) : null;
+  const envie = isLoggedIn() ? (state.aVoir || []).find((a) => memeTitre(a.titre, d.titre)) : null;
+  const enCours = envie && envie.episode_en_cours !== null && envie.episode_en_cours !== undefined;
+  const meta = [d.annee, d.episodes ? `${d.episodes} épisodes` : null, d.duree ? `${d.duree} min` : null].filter(Boolean).map(esc).join(" · ");
+  const aNote = vu && vu.note !== null && vu.note !== undefined && vu.note !== "";
+  let statut = "", tuiles = "";
+  const nConv = nbMessagesConversation(d.id);
+  const conv = tuile(`data-conversation-drama="${esc(d.id)}" data-titre="${esc(d.titre)}"`, "💬", `En parler${nConv ? ` · ${nConv}` : ""}`, "bouton-conversation");
+  if (enCours) {
+    const pct = envie.episodes_total ? Math.min(100, Math.round((envie.episode_en_cours / envie.episodes_total) * 100)) : null;
+    statut = `<p class="fiche-hero-statut encours">▶ En cours · ép. ${esc(envie.episode_en_cours)}${envie.episodes_total ? ` / ${esc(envie.episodes_total)}` : ""}</p>${pct !== null ? `<div class="ac-barre"><span style="width:${pct}%"></span></div>` : ""}${vu ? `<p class="fiche-hero-deja">Déjà vu${aNote ? ` · ta note ${esc(fmtNote(vu.note))}` : ""}</p>` : ""}`;
+    tuiles = tuile(`data-episode-suivant="${esc(envie.id)}"`, "+1", "Épisode", "principale") + tuile(`data-ecrire-impression="${esc(envie.id)}"`, "✍️", "Un mot") + tuile(`data-terminer-id="${esc(envie.id)}"`, "✓", "Terminé") + conv;
+  } else if (vu) {
+    statut = `<div class="fiche-hero-sceau ${vu.chef_doeuvre ? "chef" : ""}"><span class="fiche-sceau">${aNote ? esc(fmtNote(vu.note)) : "✓"}</span><span class="fiche-sceau-txt">${vu.chef_doeuvre ? `Chef-d'œuvre ${EVENTAIL_MINI}` : aNote ? "Ta note" : "Vu"}</span></div>
+      ${(vu.humeurs || []).length ? `<p class="fiche-humeurs">${vu.humeurs.map((h) => `<span class="humeur actif">${esc(h)}</span>`).join("")}</p>` : ""}`;
+    tuiles = tuile(`data-fiche-noter="${esc(vu.id)}"`, "✎", "Mon avis") + conv + tuile(`data-fiche-revoir="${esc(d.id)}"`, "▶", "Revoir") + tuile(`data-share-id="${esc(vu.id)}"`, "🔗", "Lien") + tuile(`data-carte-image="${esc(vu.id)}"`, "🖼", "Image");
+  } else if (envie) {
+    statut = `<p class="fiche-hero-statut">📌 Dans ta liste à voir</p>`;
+    tuiles = tuile(`data-commencer-id="${esc(envie.id)}"`, "▶", "Je commence", "principale") + tuile(`data-fiche-vu="${esc(d.id)}"`, "✓", "Je l'ai vu") + conv;
+  } else if (isLoggedIn()) {
+    statut = `<p class="fiche-hero-statut doux">Pas encore dans ton carnet</p>`;
+    tuiles = tuile(`data-fiche-commencer="${esc(d.id)}"`, "▶", "Je regarde", "principale") + tuile(`data-fiche-avoir="${esc(d.id)}"`, "📌", "À voir") + tuile(`data-fiche-vu="${esc(d.id)}"`, "✓", "Je l'ai vu");
+  }
+  return `<section class="fiche-hero">
+    <div class="fiche-hero-haut">
+      ${d.poster_url ? `<button type="button" class="fiche-hero-affiche" data-affiche-pleine aria-label="${state.affichePleine ? "Réduire" : "Agrandir"} l'affiche"><img src="${esc(d.poster_url)}" alt=""></button>` : `<span class="fiche-hero-affiche vide motif-flower">${FLOWER_MOTIF_SVG}</span>`}
+      <div class="fiche-hero-info">
+        ${meta ? `<p class="fiche-hero-meta">${meta}</p>` : ""}
+        ${statut}
+      </div>
+    </div>
+    ${tuiles ? `<div class="fiche-tuiles">${tuiles}</div>` : ""}
+  </section>`;
+}
+// « Retirer de mes vus » : action rare, rangée en bas de la fiche.
+function ficheRetirerHtml(d) {
+  const vu = isLoggedIn() ? (state.mesEntries || []).find((e) => e.id === d.id || memeTitre(e.titre, d.titre)) : null;
+  if (!vu) return "";
+  return `<div class="fiche-retirer">${state.confirmDeleteId === vu.id
+    ? `<button class="text-btn danger confirm" data-confirm-delete-id="${esc(vu.id)}">✓ Confirmer : retirer de mes vus</button>`
+    : `<button class="text-btn danger" data-ask-delete-id="${esc(vu.id)}">🗑 Retirer de mes vus</button>`}</div>`;
+}
 
 function ficheStatutHtml(d) {
   const vu = (state.mesEntries || []).find((e) => e.id === d.id || memeTitre(e.titre, d.titre));
