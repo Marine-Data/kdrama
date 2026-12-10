@@ -3159,3 +3159,25 @@ html.mode-soir .fiche-hero-statut, html.mode-soir .fiche-sceau-txt, html.mode-so
 html.mode-soir .fiche-sceau { background: #1d2747; box-shadow: 0 0 0 4px #1d2747, 0 0 0 6px #e07a96; }
 html.mode-soir .fiche-tuile:not(.principale) { border-color: #3a4f7d; box-shadow: 0 3px 0 #121a33; }
 html.mode-soir .fiche-hero-sceau.chef .fiche-sceau-txt { color: #d6b77a; }
+
+/* Fiche v2 : icônes au trait, pastille amies, plateformes, pied discret */
+.fiche-tuile-ico svg { width: 22px; height: 22px; display: block; }
+.fiche-tuile { color: var(--blue-deep, #3d6aa8); }
+.fiche-tuile > span:last-child { color: var(--ink); }
+.fiche-tuile.principale > span:last-child, .fiche-tuile.principale { color: #fff; }
+.fiche-hero-affiche { flex-basis: 120px; width: 120px; }
+.fiche-pastille-amies { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px 0 8px; border-radius: 999px; border: 1.5px solid var(--rl-bord, #c4d8ef); background: rgba(255,255,255,.75); font: 600 12px Inter, sans-serif; color: var(--ink); cursor: pointer; }
+.fiche-pastille-amies svg { width: 18px; height: 18px; color: #e07a96; }
+.fiche-pastille-amies b { color: #e07a96; }
+.fiche-hero-plateformes { display: flex; flex-wrap: wrap; gap: 6px; }
+.fiche-plateforme { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 0 12px 0 9px; border-radius: 999px; background: #1f2d4a; color: #fff; font: 700 12px Inter, sans-serif; text-decoration: none; }
+.fiche-plateforme svg { width: 13px; height: 13px; }
+.fiche-tuiles-larges { grid-template-columns: 1fr 1fr; margin-top: 6px; }
+.fiche-tuile-ligne { flex-direction: row; gap: 10px; min-height: 52px; justify-content: flex-start; padding: 0 14px; font-size: 13px; }
+.fiche-pied { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 20px; margin: 18px 0 4px; }
+.fiche-pied .text-btn { font-size: 13px; }
+.fiche-hero .fiche-sceau { width: 62px; height: 62px; font-size: 16px; }
+html.mode-soir .fiche-tuile:not(.principale) { color: #9fc0ec; }
+html.mode-soir .fiche-tuile:not(.principale) > span:last-child { color: #f3f6fd; }
+html.mode-soir .fiche-pastille-amies { background: rgba(20,29,58,.7); border-color: #3a4f7d; color: #f3f6fd; }
+html.mode-soir .fiche-plateforme { background: #f3f6fd; color: #1f2d4a; }
