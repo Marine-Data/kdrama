@@ -1,38 +1,21 @@
-// Accueil : ce qui bouge aujourd'hui — dramas en cours, diffusions de la semaine, récaps, que regarder ensuite.
+// Accueil : une raison d'ouvrir l'appli chaque jour — le drama du soir, tes amies, des idées, le quiz et un souvenir.
 // Tes dramas eux-mêmes vivent dans ton Carnet ; ici, rien n'est répété.
-import { state, setState, esc, isLoggedIn, computeTrends } from './main.js';
-import { enCoursHtml } from './catalogue.js';
+import { state, setState, esc, isLoggedIn, computeTrends, fmtNote } from './main.js';
+import { surpriseMe } from './catalogue.js';
 import { cetteSemaineHtml } from './carnet-plus.js';
-import { banniereBilanHtml } from './bilan.js';
-import { boutonRecapHtml } from './ensemble.js';
+import { progressionsAmiesHtml } from './ensemble.js';
 import { queRegarderHtml } from './tendances-plus.js';
 import { idsSuivis } from './communaute.js';
+import { diffusionHtml } from './diffusion.js';
+import { journalHtml } from './impressions.js';
+import { ouvrirRechercheGlobale } from './recherche.js';
+import { serieDeJours } from './jeux.js';
 
 const CLE_BULLE = "kdrama_nav_accueil_vu";
 
 function salutation() {
   const h = new Date().getHours();
   return h < 5 || h >= 18 ? "Bonsoir" : "Bonjour";
-}
-
-function enCours() {
-  return (state.aVoir || []).filter((a) => a.episode_en_cours !== null && a.episode_en_cours !== undefined);
-}
-
-// Une ligne sur ce qui t'attend aujourd'hui.
-function resumeDuJour(liste) {
-  if (!liste.length) return "Rien en cours en ce moment. Et si tu commençais quelque chose ?";
-  return `${liste.length} drama${liste.length > 1 ? "s" : ""} en cours`;
-}
-
-// Aperçu de tes amies quand tu n'as rien en cours : une seule carte, qui mène à Communauté.
-function chezTesAmiesHtml() {
-  const suivis = idsSuivis();
-  const derniere = (state.activitesVisionnages || []).find((v) => suivis.has(v.user_id) && v.dramas);
-  if (!derniere) return "";
-  return `<button type="button" class="tr-section accueil-amies" data-main-nav="communaute">
-    <span class="accueil-amies-txt"><b>Chez tes amies</b><span>${esc(derniere.profils?.pseudo || "Une amie")} a noté ${esc(derniere.dramas.titre)}${derniere.note ? ` (${esc(derniere.note)})` : ""}</span></span>
-    <span aria-hidden="true">›</span></button>`;
 }
 
 function bulleNouveauHtml() {
@@ -42,6 +25,122 @@ function bulleNouveauHtml() {
     <p><b>Nouveau :</b> ce qui bouge aujourd'hui est ici, dans <b>Accueil</b>. Tes dramas vus, à voir, tes tendances et tes avis sont rangés dans <b>Carnet</b>, en bas à droite.</p>
     <button type="button" class="ghost-btn" data-accueil-bulle>J'ai compris</button>
   </div>`;
+}
+
+const CLE_ACTIVITE_EC = "kdrama_en_cours_activite";
+function enCours() {
+  let act = {}; try { act = JSON.parse(localStorage.getItem(CLE_ACTIVITE_EC) || "{}") || {}; } catch (e) { act = {}; }
+  return (state.aVoir || []).filter((a) => a.episode_en_cours !== null && a.episode_en_cours !== undefined)
+    .sort((x, y) => (act[y.id] || 0) - (act[x.id] || 0));
+}
+
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+
+// Ce mois-ci : combien de dramas vus et leur moyenne.
+function ceMoisCi() {
+  const d = new Date(); const cle = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  const vus = (state.mesEntries || []).filter((e) => (e.date_visionnage || "").startsWith(cle));
+  if (!vus.length) return "";
+  const notes = vus.map((e) => Number(e.note)).filter((n) => !Number.isNaN(n) && n > 0);
+  const moy = notes.length ? fmtNote(Math.round((notes.reduce((x, y) => x + y, 0) / notes.length) * 10) / 10) : "";
+  return `<p class="ac-mois">Ce mois-ci<br><b class="ac-mois-n">${vus.length}</b> vu${vus.length > 1 ? "s" : ""}${moy ? ` · <b>${esc(moy)}</b>` : ""}</p>`;
+}
+
+function affiche(a, cls) {
+  return a.poster_url ? `<img src="${esc(a.poster_url)}" alt="" class="${cls}" loading="lazy">` : `<span class="${cls} vide" aria-hidden="true"></span>`;
+}
+
+// La carte du soir : ton drama du moment en grand, l'action du jour en un geste.
+function carteDuSoirHtml(liste) {
+  if (!liste.length) {
+    return `<section class="ac-soir ac-soir-vide" aria-label="Rien en cours">
+      <p class="ac-etiquette">CE SOIR</p>
+      <p class="ac-soir-vide-titre">Rien en cours. Qu'est-ce qui te tente ?</p>
+      <button type="button" class="ac-chercher" data-accueil-chercher><span aria-hidden="true">🔍</span> Chercher un drama, une actrice…</button>
+      <div class="ac-soir-boutons">
+        <button type="button" class="ghost-btn" data-tab="avoir">Piocher dans À voir</button>
+        ${(state.aVoir || []).length ? `<button type="button" class="ghost-btn" data-accueil-surprise>🎲 Surprends-moi</button>` : ""}
+      </div>
+    </section>`;
+  }
+  const [a, ...autres] = liste;
+  const pct = a.episodes_total ? Math.min(100, Math.round((a.episode_en_cours / a.episodes_total) * 100)) : null;
+  const plus = `${progressionsAmiesHtml(a)}${journalHtml(a)}`;
+  return `<section class="ac-soir" aria-label="À regarder ce soir">
+    <div class="ac-soir-haut">
+      <button type="button" class="ac-soir-affiche" data-drama-titre="${esc(a.titre)}" aria-label="Ouvrir la fiche de ${esc(a.titre)}">${affiche(a, "ac-soir-img")}<span class="ac-ce-soir">CE SOIR</span></button>
+      <div class="ac-soir-info">
+        <p class="ac-etiquette">À REGARDER</p>
+        <button type="button" class="ac-soir-titre" data-drama-titre="${esc(a.titre)}">${esc(a.titre)}</button>
+        <button type="button" class="ac-soir-ep" data-en-cours-total="${esc(a.id)}">Épisode ${esc(a.episode_en_cours)}${a.episodes_total ? ` sur ${esc(a.episodes_total)}` : " · combien d'épisodes ?"}</button>
+        ${pct !== null ? `<div class="ac-barre"><span style="width:${pct}%"></span></div>` : ""}
+        ${diffusionHtml(a)}
+        <div class="ac-soir-actions">
+          <button type="button" class="primary-btn" data-episode-suivant="${esc(a.id)}">+1 épisode</button>
+          <button type="button" class="ghost-btn" data-terminer-id="${esc(a.id)}">Fini ✓</button>
+        </div>
+      </div>
+    </div>
+    ${autres.map((x) => `<div class="ac-soir-autre">
+      <button type="button" class="ac-autre-ouvrir" data-drama-titre="${esc(x.titre)}">${affiche(x, "ac-autre-img")}<span>Et aussi <b>${esc(x.titre)}</b> · ép. ${esc(x.episode_en_cours)}${x.episodes_total ? ` / ${esc(x.episodes_total)}` : ""}</span></button>
+      <button type="button" class="ghost-btn ac-autre-plus" data-episode-suivant="${esc(x.id)}" aria-label="+1 épisode de ${esc(x.titre)}">+1</button>
+    </div>`).join("")}
+    <details class="ac-soir-plus"><summary>Plus sur ${esc(a.titre)}</summary>
+      ${plus}
+      <button type="button" class="text-btn en-cours-erreur" data-pas-ce-drama="${esc(a.id)}">↺ Ce n'est pas ce drama ?</button>
+    </details>
+  </section>`;
+}
+
+function quand(iso) {
+  const ms = Date.now() - new Date(iso).getTime();
+  const h = Math.round(ms / 3600000);
+  if (h < 1) return "à l'instant";
+  if (h < 24) return `il y a ${h} h`;
+  const j = Math.round(h / 24);
+  return j === 1 ? "hier" : `il y a ${j} jours`;
+}
+
+// Chez tes amies : les 3 dernières activités, une porte vers Communauté.
+function chezTesAmiesHtml() {
+  const suivis = idsSuivis();
+  const acts = (state.activitesVisionnages || []).filter((v) => suivis.has(v.user_id) && v.dramas).slice(0, 3);
+  if (!acts.length) return "";
+  return `<section class="tr-section ac-amies">
+    <h2 class="tr-title ac-titre-ligne">Chez tes amies <button type="button" class="ac-lien" data-main-nav="communaute">Voir le fil ›</button></h2>
+    ${acts.map((v) => {
+      const pseudo = v.profils?.pseudo || "Une amie";
+      const av = v.profils?.avatar_url ? `<img src="${esc(v.profils.avatar_url)}" alt="" class="ac-av">` : `<span class="ac-av vide">${esc(pseudo.charAt(0).toUpperCase())}</span>`;
+      const note = v.chef_doeuvre ? "★" : v.note !== null && v.note !== undefined && v.note !== "" ? fmtNote(Number(v.note)) : "";
+      return `<button type="button" class="ac-amie" data-drama-titre="${esc(v.dramas.titre)}">${av}
+        <span class="ac-amie-txt"><b>${esc(pseudo)}</b> a fini ${esc(v.dramas.titre)}<small>${esc(quand(v.created_at))}</small></span>
+        ${note ? `<span class="ac-sceau">${esc(note)}</span>` : ""}</button>`;
+    }).join("")}
+  </section>`;
+}
+
+// Deux tuiles qui changent chaque jour : le quiz, et un souvenir de ton carnet.
+function tuilesHtml() {
+  const fait = !!state.quizScoreDuJour;
+  const serie = serieDeJours();
+  const quiz = `<div class="ac-tuile">
+    <p class="ac-tuile-et">QUIZ DU JOUR</p>
+    <b>${fait ? `Fait : ${esc(state.quizScoreDuJour.bonnes_reponses)}/${esc(state.quizScoreDuJour.total_questions)}` : "5 questions"}${serie ? ` · série ${serie} 🔥` : ""}</b>
+    <button type="button" class="${fait ? "ghost-btn" : "primary-btn"}" data-tab="quiz">${fait ? "Voir" : "Jouer"}</button>
+  </div>`;
+  // Il y a un an (à deux semaines près) : un drama que tu finissais.
+  const auj = new Date(); const cible = new Date(auj); cible.setFullYear(auj.getFullYear() - 1);
+  const proches = (state.mesEntries || []).filter((e) => e.date_visionnage && /^\d{4}-\d{2}-\d{2}/.test(e.date_visionnage))
+    .map((e) => ({ e, ecart: Math.abs(new Date(`${e.date_visionnage.slice(0, 10)}T12:00:00`) - cible) }))
+    .filter((x) => x.ecart <= 14 * 86400000).sort((x, y) => x.ecart - y.ecart);
+  const souvenir = proches[0]?.e;
+  const tuile2 = souvenir ? `<button type="button" class="ac-tuile ac-tuile-or" data-drama-titre="${esc(souvenir.titre)}">
+      <p class="ac-tuile-et">IL Y A UN AN</p><b>Tu finissais ${esc(souvenir.titre)}</b>
+      <span>${souvenir.note ? `Ta note : ${esc(fmtNote(Number(souvenir.note)))} · ` : ""}le revoir ?</span></button>`
+    : `<button type="button" class="ac-tuile ac-tuile-or" data-tab="tendances">
+      <p class="ac-tuile-et">TON CARNET</p><b>${(state.mesEntries || []).length} dramas vus</b><span>Voir tes tendances ›</span></button>`;
+  return `<div class="ac-tuiles">${quiz}${tuile2}</div>`;
 }
 
 export function renderAccueilView() {
@@ -55,18 +154,16 @@ export function renderAccueilView() {
   const liste = enCours();
   const pseudo = state.profil?.pseudo ? ` ${esc(state.profil.pseudo)}` : "";
   const trends = computeTrends(state.mesEntries || []);
-  const queRegarder = trends && trends.records ? queRegarderHtml(trends).replace(/<p class="profil-mini-titre">([^<]*)<\/p>/, '<h2 class="tr-title">$1</h2>') : "";
-  const recaps = `${banniereBilanHtml()}${boutonRecapHtml()}`;
+  const pourToi = trends && trends.records ? queRegarderHtml(trends).replace(/<p class="profil-mini-titre">([^<]*)<\/p>/, '<h2 class="tr-title">Pour toi</h2>') : "";
+  const d = new Date();
   return `<div class="trends-wrap accueil">
     ${bulleNouveauHtml()}
-    <header class="accueil-salut"><h2>${salutation()}${pseudo}</h2><p>${resumeDuJour(liste)}</p></header>
-    ${liste.length ? enCoursHtml() : ""}
+    <header class="accueil-salut"><div><p class="ac-date">${JOURS[d.getDay()]} ${d.getDate()} ${MOIS[d.getMonth()]}</p><h2>${salutation()}${pseudo}</h2></div>${ceMoisCi()}</header>
+    ${carteDuSoirHtml(liste)}
     ${liste.length ? cetteSemaineHtml() : ""}
-    ${!liste.length ? queRegarder : ""}
-    ${recaps.trim() ? `<div class="tr-recaps" id="tr-recaps">${recaps}</div>` : ""}
-    ${liste.length ? queRegarder : chezTesAmiesHtml()}
-    ${!liste.length && !queRegarder ? `<button type="button" class="tr-section accueil-amies" data-tab="avoir">
-      <span class="accueil-amies-txt"><b>Choisir un drama à commencer</b><span>Dans tes dramas à voir, ou avec « Surprends-moi »</span></span><span aria-hidden="true">›</span></button>` : ""}
+    ${chezTesAmiesHtml()}
+    ${pourToi}
+    ${tuilesHtml()}
   </div>`;
 }
 
@@ -74,5 +171,10 @@ export function attachAccueilListeners() {
   document.querySelectorAll("[data-accueil-bulle]").forEach((b) => b.addEventListener("click", () => {
     try { localStorage.setItem(CLE_BULLE, "1"); } catch (e) { /* tant pis */ }
     setState({});
+  }));
+  document.querySelectorAll("[data-accueil-chercher]").forEach((b) => b.addEventListener("click", ouvrirRechercheGlobale));
+  document.querySelectorAll("[data-accueil-surprise]").forEach((b) => b.addEventListener("click", () => {
+    setState({ activeTab: "avoir" });
+    setTimeout(surpriseMe, 0);
   }));
 }
