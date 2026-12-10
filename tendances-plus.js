@@ -177,6 +177,20 @@ export function comparerAvecAmie(mesEntrees, amieId) {
   const accord = ecarts.length ? Math.max(0, Math.round(100 - (ecarts.reduce((s, x) => s + x, 0) / ecarts.length) * 10)) : null;
   return { accord, nbAccord: ecarts.length, moi: moy(mesEntrees), elle: moy(siennes), mesEp: ep(mesEntrees), sesEp: ep(siennes), communes, nbElle: siennes.length, communs: siennes.filter((e) => mesTitres.has(e.id)).length };
 }
+// Écart moyen entre tes notes et celles de tes amies, sur les dramas notés par les deux.
+export function ecartAvecAmies(mesEntrees) {
+  const suivis = idsSuivis();
+  const mesNotes = new Map((mesEntrees || []).map((e) => [e.id, num(e.note)]));
+  const ecarts = []; const amies = new Set();
+  (state.notesMembres || []).forEach((n) => {
+    if (!suivis.has(n.user_id)) return;
+    const a = mesNotes.get(n.drama_id), b = num(n.note);
+    if (a === null || a === undefined || b === null) return;
+    ecarts.push(a - b); amies.add(n.user_id);
+  });
+  if (ecarts.length < 3) return null;
+  return { ecart: ecarts.reduce((s, x) => s + x, 0) / ecarts.length, nb: ecarts.length, nbAmies: amies.size };
+}
 // Deux éventails coréens, le tien (prunier) et le sien (bambou) : plus vous êtes d'accord, plus ils se recouvrent.
 function eventailsHtml(c, choisie) {
   const accord = c.accord;

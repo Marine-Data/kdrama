@@ -1351,6 +1351,7 @@ function renderInterne() {
         <button class="tab-btn ${state.activeTab === "liste" ? "active" : ""}" data-tab="liste">Ma liste</button>
         <button class="tab-btn ${state.activeTab === "avoir" ? "active" : ""}" data-tab="avoir">À voir</button>
       </div>` : ""}
+      ${state.activeTab === "tendances" && isLoggedIn() ? `<nav class="tr-sommaire-collant" aria-label="Aller à une section">${SOMMAIRE_TENDANCES.map(([id, nom]) => `<button type="button" data-aller-section="${id}">${nom}</button>`).join("")}</nav>` : ""}
       ${["communaute","abonnements"].includes(state.activeTab) || (state.activeTab === "profil" && state.profilPublicId !== currentUserId()) ? `
       <div class="subnav subnav-grid subnav-2">
         <button class="${state.activeTab === "communaute" ? "active" : ""}" data-tab="communaute">Fil d'actualité</button>
@@ -1437,6 +1438,7 @@ function renderInterne() {
   attachListeners();
   attachCommunauteListeners();
   attachCarnetListeners();
+  majSommaireTendances();
   attachImpressionListeners(ouvrirCommentairesEntry);
   attachChoixCastingListeners();
   document.getElementById("ccOuvrirFiche")?.addEventListener("click", (e) => {
@@ -2044,12 +2046,35 @@ function attachListeners() {
 // (classList.toggle) se répète à chaque event "scroll" natif — qui
 // peut se déclencher plus souvent qu'une frame d'affichage pendant un
 // scroll rapide — et entre en concurrence avec le rendu en cours.
+// Sommaire collant des tendances : une puce par section, la puce de la section lue s'allume.
+const SOMMAIRE_TENDANCES = [["tr-portrait", "Portrait"], ["tr-sec-valeurs-sures", "Valeurs sûres"], ["tp-suite", "À voir ensuite"], ["tr-sec-reguliers", "Réguliers"],
+  ["tp-face", "Face à une amie"], ["tr-recaps", "Récaps"], ["tr-sec-extremes", "Palmarès"], ["tr-sec-notation", "Notes"], ["tr-sec-duos", "Duos"], ["tr-sec-annees", "Années"], ["tr-plus-loin", "Plus loin"]];
+function majSommaireTendances() {
+  const nav = document.querySelector(".tr-sommaire-collant");
+  if (!nav) return;
+  const boutons = [...nav.querySelectorAll("[data-aller-section]")];
+  boutons.forEach((b) => { if (!document.getElementById(b.dataset.allerSection)) b.remove(); });
+  const bas = (document.querySelector(".app-header")?.getBoundingClientRect().bottom || 0) + 24;
+  let actif = null;
+  nav.querySelectorAll("[data-aller-section]").forEach((b) => {
+    const el = document.getElementById(b.dataset.allerSection);
+    if (el && el.getBoundingClientRect().top <= bas) actif = b;
+  });
+  actif = actif || nav.querySelector("[data-aller-section]");
+  nav.querySelectorAll(".active").forEach((b) => { if (b !== actif) b.classList.remove("active"); });
+  if (actif && !actif.classList.contains("active")) {
+    actif.classList.add("active");
+    const g = actif.offsetLeft - (nav.clientWidth - actif.offsetWidth) / 2;
+    nav.scrollTo({ left: Math.max(0, g), behavior: "smooth" });
+  }
+}
 let scrollHeaderRaf = null;
 window.addEventListener("scroll", () => {
   if (scrollHeaderRaf) return;
   scrollHeaderRaf = requestAnimationFrame(() => {
     scrollHeaderRaf = null;
     suivreDefilement();
+    majSommaireTendances();
     const header = document.querySelector(".app-header");
     if (!header) return;
     header.classList.toggle("scrolled", computeHeaderScrolled());
