@@ -1430,7 +1430,7 @@ export function renderTrendsView() {
       <h2 class="tr-title">Ton portrait</h2>
       ${visages ? visages.replace(/^\s*<section class="tr-section tr-visages">\s*<p class="profil-mini-titre">Tes visages<\/p>/, '<div class="tr-visages">').replace(/<\/section>\s*$/, "</div>") : ""}
       ${phrase ? `<p class="tr-portrait-phrase">${phraseAvecLiens(phrase.replace(/^En quelques mots : /, "").replace(/^./, (c) => c.toUpperCase()), trends.tasteProfile)}</p>` : ""}
-      <button type="button" class="ghost-btn tr-partager-portrait" data-partager-portrait>Partager mon portrait en image</button>
+      <button type="button" class="ghost-btn tr-partager-portrait" data-partager-portrait>Partager mon carnet en image</button>
     </section>` : "";
   // Les blocs « en petit titre » prennent le même grand titre que les autres sections.
   const grandTitre = (html) => html.replace(/<p class="profil-mini-titre">([^<]*)<\/p>/, '<h2 class="tr-title">$1</h2>');
@@ -1466,67 +1466,107 @@ export function allerASection(id) {
 
 // Carte « Mon portrait k-drama » à partager : visages, phrase et trois valeurs sûres.
 async function partagerPortrait() {
-  const sec = document.getElementById("tr-portrait");
-  if (!sec) return;
-  const visages = [...sec.querySelectorAll(".cf-principal")].slice(0, 2).map((b) => ({
-    nom: b.querySelector(".cf-principal-nom")?.textContent || b.dataset.personName,
-    sous: b.querySelector(".cf-principal-role")?.textContent || "",
-    photo: b.querySelector("img")?.getAttribute("src") || null,
-  }));
-  const phrase = sec.querySelector(".tr-portrait-phrase")?.textContent.trim() || "";
+  const vus = state.mesEntries || [];
+  if (!vus.length) return;
+  // Valeurs sûres : reprises du podium affiché (nom, nombre de titres, note).
   const podium = [...document.querySelectorAll("#tr-sec-valeurs-sures .tr-podium-place:not(.vide)")]
-    .map((p) => ({ nom: p.querySelector("b")?.textContent || "", note: p.querySelector(".tr-podium-socle")?.textContent || "", rang: Number((p.className.match(/rang-(\d)/) || [])[1] || 9) }))
-    .sort((a, b) => a.rang - b.rang);
+    .map((p) => ({ nom: p.querySelector("b")?.textContent || "", sous: p.querySelector("small")?.textContent || "", note: p.querySelector(".tr-podium-socle")?.textContent || "", rang: Number((p.className.match(/rang-(\d)/) || [])[1] || 9) }))
+    .sort((a, b) => a.rang - b.rang).slice(0, 3);
+  const notees = vus.filter((e) => e.note !== null && e.note !== undefined && e.note !== "" && Number(e.note) > 0);
+  const moyenne = notees.length ? notees.reduce((t, e) => t + Number(e.note), 0) / notees.length : null;
+  const heures = Math.round(vus.reduce((t, d) => t + (Number(d.episodes) || 0) * (Number(d.duree) || 0), 0) / 60);
+  const affiche = (e) => e.poster_url || (state.entries || []).find((d) => d.id === e.id)?.poster_url || null;
+  const top = notees.slice().sort((a, b) => (b.chef_doeuvre ? 1 : 0) - (a.chef_doeuvre ? 1 : 0) || Number(b.note) - Number(a.note) || String(b.date_visionnage || "").localeCompare(String(a.date_visionnage || ""))).slice(0, 3);
   const charger = (src) => new Promise((ok) => {
     if (!src) return ok(null);
     const i = new Image(); i.crossOrigin = "anonymous";
     i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src;
   });
+  const MOIS = ["JANV.", "FÉVR.", "MARS", "AVRIL", "MAI", "JUIN", "JUIL.", "AOÛT", "SEPT.", "OCT.", "NOV.", "DÉC."];
   try {
     await (document.fonts?.ready || Promise.resolve());
-    const images = await Promise.all(visages.map((v) => charger(v.photo)));
+    const images = await Promise.all(top.map((e) => charger(affiche(e))));
     const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const x = cv.getContext("2d");
-    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#fbe3ea"); g.addColorStop(0.45, "#fdf3ea"); g.addColorStop(1, "#dceaf8"); x.fillStyle = g; x.fillRect(0, 0, W, H);
-    x.textAlign = "center"; x.fillStyle = "#3f5f96"; x.font = "34px 'Press Start 2P', monospace"; x.fillText("MON PORTRAIT", W / 2, 130);
-    x.fillStyle = "#e07a96"; x.font = "600 30px Inter, sans-serif"; x.fillText("k-drama", W / 2, 180);
-    const pos = visages.length === 1 ? [W / 2] : [W / 2 - 200, W / 2 + 200];
-    visages.forEach((v, i) => {
-      const cx = pos[i], cy = 380, r = 130;
-      x.save(); x.beginPath(); x.arc(cx, cy, r + 14, 0, Math.PI * 2); x.fillStyle = "#e07a96"; x.fill();
-      x.beginPath(); x.arc(cx, cy, r + 6, 0, Math.PI * 2); x.fillStyle = "#fff"; x.fill();
-      x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.clip();
-      if (images[i]) { const im = images[i], s = Math.max((2 * r) / im.width, (2 * r) / im.height); x.drawImage(im, cx - (im.width * s) / 2, cy - (im.height * s) / 2, im.width * s, im.height * s); }
-      else { x.fillStyle = "#f7cbd8"; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); x.fillStyle = "#9e3a45"; x.font = "700 90px Inter, sans-serif"; x.textBaseline = "middle"; x.fillText(v.nom.split(/\s+/).map((m) => m[0]).join("").slice(0, 2), cx, cy + 4); x.textBaseline = "alphabetic"; }
-      x.restore();
-      x.fillStyle = "#2b3a55"; x.font = "700 40px Inter, sans-serif"; x.fillText(v.nom, cx, cy + r + 70);
-      x.fillStyle = "#6a7a96"; x.font = "500 28px Inter, sans-serif"; x.fillText(v.sous, cx, cy + r + 110);
+    const ENCRE = "#1f2d4a", DOUX = "#6a7a96", BLEU = "#3f5f96", ROSE = "#e07a96", TRAIT = "#c4d8ef";
+    const M = 80;
+    const rr = (X, Y, w, h, r) => { x.beginPath(); if (x.roundRect) x.roundRect(X, Y, w, h, r); else x.rect(X, Y, w, h); };
+    const sceau = (cx, cy, r, texte) => {
+      x.beginPath(); x.arc(cx, cy, r + 7, 0, Math.PI * 2); x.fillStyle = "#fff"; x.fill();
+      x.lineWidth = 3; x.strokeStyle = ROSE; x.beginPath(); x.arc(cx, cy, r + 4, 0, Math.PI * 2); x.stroke();
+      x.beginPath(); x.arc(cx, cy, r - 3, 0, Math.PI * 2); x.stroke();
+      x.fillStyle = ROSE; x.font = `${texte.length > 3 ? 15 : 18}px 'Press Start 2P', monospace`; x.textAlign = "center"; x.textBaseline = "middle";
+      x.fillText(texte, cx, cy + 1); x.textBaseline = "alphabetic";
+    };
+    const coupe = (t, w) => { if (x.measureText(t).width <= w) return t; while (t.length > 1 && x.measureText(t + "…").width > w) t = t.slice(0, -1); return t + "…"; };
+    const etiquette = (t, X, Y) => { x.textAlign = "left"; x.fillStyle = BLEU; x.font = "700 24px Inter, sans-serif"; if ("letterSpacing" in x) x.letterSpacing = "4px"; x.fillText(t, X, Y); if ("letterSpacing" in x) x.letterSpacing = "0px"; };
+
+    // Fond : papier clair, bandeau bleu pâle en haut.
+    x.fillStyle = "#f7fafd"; x.fillRect(0, 0, W, H);
+    x.fillStyle = "#dceaf8"; x.fillRect(0, 0, W, 300);
+    x.fillStyle = TRAIT; x.fillRect(0, 300, W, 3);
+
+    // En-tête
+    x.textAlign = "left"; x.fillStyle = BLEU; x.font = "20px 'Press Start 2P', monospace"; x.fillText("KDRAMATIC", M, 90);
+    const d = new Date(); x.textAlign = "right"; x.font = "700 24px Inter, sans-serif"; if ("letterSpacing" in x) x.letterSpacing = "3px"; x.fillText(`${MOIS[d.getMonth()]} ${d.getFullYear()}`, W - M, 90); if ("letterSpacing" in x) x.letterSpacing = "0px";
+    x.textAlign = "left"; x.fillStyle = ENCRE; x.font = "800 88px Inter, sans-serif"; x.fillText(coupe(state.profil?.pseudo || "Mon carnet", W - 2 * M), M, 200);
+    x.fillStyle = DOUX; x.font = "500 32px Inter, sans-serif"; x.fillText("Mon carnet k-drama", M, 250);
+
+    // Chiffres
+    const stats = [[String(vus.length), "dramas vus"], [moyenne !== null ? fmtNote(Math.round(moyenne * 10) / 10) : "—", "de moyenne"], [String(heures), "heures"]];
+    const col = (W - 2 * M) / 3;
+    stats.forEach(([v, l], i) => {
+      const X = M + i * col;
+      if (i) { x.fillStyle = TRAIT; x.fillRect(X, 345, 2, 110); }
+      const pad = i ? 36 : 0;
+      x.textAlign = "left"; x.fillStyle = i === 0 ? ROSE : ENCRE; x.font = "46px 'Press Start 2P', monospace"; x.fillText(v, X + pad, 410);
+      x.fillStyle = DOUX; x.font = "500 26px Inter, sans-serif"; x.fillText(l, X + pad, 452);
     });
-    // Phrase, coupée en lignes
-    x.fillStyle = "#2b3a55"; x.font = "500 36px Inter, sans-serif";
-    const mots = phrase.split(" "), lignes = []; let l = "";
-    mots.forEach((m) => { const t = l ? l + " " + m : m; if (x.measureText(t).width > W - 200) { lignes.push(l); l = m; } else l = t; });
-    if (l) lignes.push(l);
-    lignes.slice(0, 5).forEach((t, i) => x.fillText(t, W / 2, 740 + i * 50));
+
+    // Top 3
+    let y = 540;
+    if (top.length) {
+      etiquette("MON TOP 3", M, y);
+      const gap = 30, pw = (W - 2 * M - 2 * gap) / 3, ph = 320;
+      top.forEach((e, i) => {
+        const X = M + i * (pw + gap), Y = y + 34;
+        x.save(); x.shadowColor = "rgba(30,50,90,.28)"; x.shadowBlur = 24; x.shadowOffsetY = 10; rr(X, Y, pw, ph, 18); x.fillStyle = "#dceaf8"; x.fill(); x.restore();
+        x.save(); rr(X, Y, pw, ph, 18); x.clip();
+        const im = images[i];
+        if (im) { const s = Math.max(pw / im.width, ph / im.height); x.drawImage(im, X + (pw - im.width * s) / 2, Y + (ph - im.height * s) / 2, im.width * s, im.height * s); }
+        else { const g = x.createLinearGradient(X, Y, X, Y + ph); g.addColorStop(0, "#dceaf8"); g.addColorStop(1, "#9fbde6"); x.fillStyle = g; x.fillRect(X, Y, pw, ph); }
+        x.restore();
+        x.fillStyle = "rgba(255,255,255,.94)"; rr(X + 14, Y + 14, 54, 44, 12); x.fill();
+        x.fillStyle = BLEU; x.font = "20px 'Press Start 2P', monospace"; x.textAlign = "center"; x.fillText(String(i + 1), X + 41, Y + 46);
+        sceau(X + pw - 42, Y + ph - 42, 30, e.chef_doeuvre ? "★" : fmtNote(Number(e.note)));
+        x.textAlign = "left"; x.fillStyle = ENCRE; x.font = "700 28px Inter, sans-serif"; x.fillText(coupe(e.titre, pw), X, Y + ph + 44);
+        x.fillStyle = DOUX; x.font = "500 22px Inter, sans-serif"; x.fillText(String(e.annee || ""), X, Y + ph + 76);
+      });
+      y += 34 + ph + 150;
+    }
+
+    // Valeurs sûres
     if (podium.length) {
-      const y0 = 740 + Math.min(lignes.length, 5) * 50 + 60;
-      x.fillStyle = "#3f5f96"; x.font = "24px 'Press Start 2P', monospace"; x.fillText("MES VALEURS SÛRES", W / 2, y0);
-      podium.slice(0, 3).forEach((p, i) => {
-        const y = y0 + 50 + i * 74;
-        x.fillStyle = "#ffffff"; x.beginPath(); x.roundRect ? x.roundRect(170, y, W - 340, 60, 16) : x.rect(170, y, W - 340, 60); x.fill();
-        x.textAlign = "left"; x.fillStyle = "#e07a96"; x.font = "700 30px Inter, sans-serif"; x.fillText(String(i + 1), 200, y + 41);
-        x.fillStyle = "#2b3a55"; x.fillText(p.nom, 250, y + 41);
-        x.textAlign = "right"; x.fillStyle = "#e07a96"; x.font = "26px 'Press Start 2P', monospace"; x.fillText(p.note, W - 200, y + 43);
-        x.textAlign = "center";
+      etiquette("MES VALEURS SÛRES", M, y);
+      podium.forEach((p, i) => {
+        const Y = y + 26 + i * 56;
+        if (i) { x.fillStyle = TRAIT; x.fillRect(M, Y, W - 2 * M, 2); }
+        x.textAlign = "left"; x.fillStyle = ENCRE; x.font = "700 30px Inter, sans-serif"; x.fillText(p.nom, M, Y + 42);
+        const wn = x.measureText(p.nom).width;
+        x.fillStyle = DOUX; x.font = "500 24px Inter, sans-serif"; x.fillText(coupe(p.sous, W - 2 * M - wn - 160), M + wn + 18, Y + 42);
+        x.textAlign = "right"; x.fillStyle = ROSE; x.font = "24px 'Press Start 2P', monospace"; x.fillText(p.note, W - M, Y + 44);
       });
     }
-    x.fillStyle = "rgba(43,58,85,.55)"; x.font = "600 28px Inter, sans-serif";
-    x.fillText(`${state.profil?.pseudo ? state.profil.pseudo + " · " : ""}KDRAMAtic`, W / 2, H - 60);
+
+    // Pied
+    x.fillStyle = TRAIT; x.fillRect(M, H - 96, W - 2 * M, 2);
+    x.textAlign = "left"; x.fillStyle = DOUX; x.font = "500 24px Inter, sans-serif"; x.fillText("KDRAMAtic · mon carnet de k-dramas", M, H - 50);
+
     let blob = null;
     try { blob = await new Promise((ok) => cv.toBlob(ok, "image/png")); } catch (e) { blob = null; }
     if (!blob) { showToast("Impossible de créer l'image."); return; }
     const f = new File([blob], "mon-portrait-kdrama.png", { type: "image/png" });
-    if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: "Mon portrait k-drama" });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: "Mon carnet k-drama" });
     else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); showToast("Image enregistrée 📥"); }
   } catch (e) { if (e && e.name !== "AbortError") showToast("Impossible de créer l'image."); }
 }
