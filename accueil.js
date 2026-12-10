@@ -8,7 +8,7 @@ import { suggestionsAVoir } from './tendances-plus.js';
 const normTitre = (t) => String(t || "").trim().toLowerCase();
 import { idsSuivis } from './communaute.js';
 import { diffusionHtml } from './diffusion.js';
-import { journalHtml } from './impressions.js';
+import { journalCarteHtml } from './impressions.js';
 import { ouvrirRechercheGlobale } from './recherche.js';
 import { serieDeJours } from './jeux.js';
 
@@ -83,7 +83,7 @@ function carteDuSoirHtml(liste) {
         </div>
       </div>
     </div>
-    <div class="ac-journal">${journalHtml(a)}</div>
+    ${journalCarteHtml(a)}
     ${autres.map((x) => `<div class="ac-soir-autre">
       <button type="button" class="ac-autre-ouvrir" data-drama-titre="${esc(x.titre)}">${affiche(x, "ac-autre-img")}<span>Et aussi <b>${esc(x.titre)}</b> · ép. ${esc(x.episode_en_cours)}${x.episodes_total ? ` / ${esc(x.episodes_total)}` : ""}</span></button>
       <button type="button" class="ghost-btn ac-autre-plus" data-ecrire-impression="${esc(x.id)}" aria-label="Un mot sur ${esc(x.titre)}">✍️</button>
