@@ -22,7 +22,8 @@ function terminer() {
 }
 
 const POINTS = `
-  <li><strong>Mon carnet</strong><span>Tes dramas vus, à voir, en cours</span></li>
+  <li><strong>Accueil</strong><span>Tes dramas en cours et ce qui sort cette semaine</span></li>
+  <li><strong>Carnet</strong><span>Tes dramas vus, à voir, tes tendances et tes avis</span></li>
   <li><strong>Communauté</strong><span>Suis tes amies et leurs avis</span></li>
   <li><strong>Jeux et classements</strong><span>Quiz, tierlists, OST</span></li>`;
 

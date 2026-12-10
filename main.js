@@ -25,9 +25,10 @@ import { renderPremierPas, renderAjoutRapide, ouvrirAjoutRapide, renderNotificat
 import { initAuth, renderAuthModal, attachAuthModalListeners, loadProfilCourant, renderPushPromptBanner } from './auth.js';
 import { renderTierlistViewerModal, attachTierlistViewerListeners, loadTierlists, getTierlistLikeCount, renderTierlistsView, renderTierlistBuilder, renderTierlistFormSheet, attachTierlistListeners } from './tierlist.js';
 import { loadQuizDuJour, loadLeaderboardQuiz, renderQuizView, renderHistoriqueQuizModal, attachQuizListeners } from './quiz.js';
-import { ouvrirCadeau, fermerCadeau, ouvrirCollection, ouvrirRechercheProfil, loadCommunaute, chargerMaCollectionActeurs, chargerNotificationsSuggestions, chargerNotificationsAbonnements, chargerNotificationsInteractions, renderCommunauteView, renderAbonnementsView, renderJeuxView, renderProfilPublicView, renderComposerSheet, renderRechercheProfilModal, attachCommunauteListeners, ajouterDepuisSuggestion, envoyerSuggestion, fermerCollection, fermerNotifSuggestions, fermerRechercheProfil, fermerSuggererA, getNotificationsNonLues, lancerRechercheProfilDebounced, marquerAbonnementsVus, marquerInteractionsVues, marquerSuggestionsVues, openComposer, openProfilPublic, ouvrirNotifSuggestions, ouvrirSuggererA, ouvrirCommentairesEntry } from './social.js';
+import { ouvrirCadeau, fermerCadeau, ouvrirCollection, ouvrirRechercheProfil, loadCommunaute, chargerMaCollectionActeurs, chargerNotificationsSuggestions, chargerNotificationsAbonnements, chargerNotificationsInteractions, renderCommunauteView, renderAbonnementsView, renderJeuxView, renderProfilPublicView, renderComposerSheet, renderRechercheProfilModal, attachCommunauteListeners, ajouterDepuisSuggestion, envoyerSuggestion, fermerCollection, fermerNotifSuggestions, fermerRechercheProfil, fermerSuggererA, getNotificationsNonLues, lancerRechercheProfilDebounced, marquerAbonnementsVus, marquerInteractionsVues, marquerSuggestionsVues, openComposer, openProfilPublic, ouvrirNotifSuggestions, ouvrirSuggererA, ouvrirCommentairesEntry, carnetEnteteHtml, carnetOngletsHtml, renderCarnetAvisView, reglagesHtml } from './social.js';
 import { openNew, openEdit, closeForm, updateDraft, attachCastingResultListeners, renderCastingSelector, handlePosterUpload, removePoster, saveDraft, searchPosterOnline, searchPersonPhotoOnline, getTmdbApiKey, setTmdbApiKey, demanderCleTmdbSiAbsente, rechercherSurTmdb, appliquerResultatTmdb, importerCatalogueTmdb, renderTmdbKeyModal, renderTmdbSearchResults, shareDrama, deleteEntry, openNewAVoir, openEditAVoir, closeAVoirForm, updateAVoirDraft, handleAVoirPosterUpload, removeAVoirPoster, saveAVoirDraft, deleteAVoirEntry, exportData, surpriseMe, markAsWatched, uploadAvatar, uploadPersonPhoto, enregistrerModificationPersonne, toggleEstIdole, getFilteredEntries, getAvailableDecades, getStats, renderListView, renderListResults, renderGridContent, renderYearDramaList, renderTrendsNavDrawer, attachTrendsNavDrawerListeners, attachCarnetListeners, renderTrendsView, renderTrendsSections, renderAVoirView, renderAVoirFormSheet, renderFormSheet, renderPersonModal, ajouterPersonneAuCasting, retirerPersonneDuCasting, renderDramaModal } from './catalogue.js';
-import { ICONE_CARNET, ICONE_COMMUNAUTE, ICONE_JEUX, ICONE_QUIZ, ICONE_OST, ICONE_TIERLIST, EVENTAIL_MINI, SCEAU_AJOUT, ICONE_LOUPE } from './icones.js';
+import { renderAccueilView, attachAccueilListeners } from './accueil.js';
+import { ICONE_ACCUEIL, ICONE_CARNET, ICONE_COMMUNAUTE, ICONE_JEUX, ICONE_QUIZ, ICONE_OST, ICONE_TIERLIST, EVENTAIL_MINI, SCEAU_AJOUT, ICONE_LOUPE } from './icones.js';
 
 // ============== CONFIG ==============
 const SUPABASE_URL = "https://osqyczwawbbwjwaubtvc.supabase.co";
@@ -51,7 +52,7 @@ export let state = {
   // chargerDramaPersonnes() ; voir enrichirDramasAvecPersonnes().
   dramaPersonnesMap: {},
   aVoir: [],
-  activeTab: "liste", // on ouvre sur ce qu'on regarde : « En cours » en haut de Ma liste
+  activeTab: "accueil", // on ouvre sur ce qui bouge aujourd'hui : en cours, diffusions, récaps
   trendsNavOpen: false,
   query: "",
   sortBy: "note-desc",
@@ -87,7 +88,7 @@ export let state = {
   selectedYear: null,
   selectedNoteFiltre: null,
   searchHadFocus: false,
-  viewMode: "liste", // "liste" | "grille"
+  viewMode: "grille", // "grille" (rouleaux) | "liste"
   filterDecade: "",
   filterMinNote: "",
   filterScenariste: "",
@@ -1126,10 +1127,10 @@ export function formatDateFr(isoDate) {
 // Barre de navigation en bas de l'écran, à portée du pouce.
 // Sous-onglets mémorisables par groupe de la barre du bas (les pages
 // passagères — profil d'une amie, création de tierlist — n'en font pas partie).
-const SOUS_ONGLETS = [["carnet", ["tendances", "liste", "avoir"]], ["communaute", ["communaute", "abonnements"]], ["jeux", ["jeux", "quiz", "ost", "tierlists"]]];
+const SOUS_ONGLETS = [["carnet", ["liste", "avoir", "tendances", "carnet-avis"]], ["communaute", ["communaute", "abonnements"]], ["jeux", ["jeux", "quiz", "ost", "tierlists"]]];
 function navGroupe() {
-  if (state.activeTab === "profil" && state.profilPublicId && state.profilPublicId === currentUserId()) return "moi";
-  return ["tendances", "liste", "avoir"].includes(state.activeTab) ? "carnet"
+  if (state.activeTab === "accueil") return "accueil";
+  return ["tendances", "liste", "avoir", "carnet-avis"].includes(state.activeTab) ? "carnet"
     : ["communaute", "profil", "abonnements"].includes(state.activeTab) ? "communaute"
     : ["jeux", "quiz", "ost", "tierlists", "tierlist-builder"].includes(state.activeTab) ? "jeux" : "";
 }
@@ -1149,16 +1150,16 @@ function renderBarreNav() {
   const avatar = isLoggedIn() && state.profil && state.profil.avatar_url
     ? `<img src="${esc(state.profil.avatar_url)}" alt="" class="barre-nav-avatar">` : `<span class="barre-nav-avatar vide">${isLoggedIn() ? esc(((state.profil && state.profil.pseudo) || "?").charAt(0).toUpperCase()) : "🔑"}</span>`;
   return `<nav class="barre-nav" aria-label="Navigation principale">
-    ${bouton("carnet", 'data-main-nav="profil"', ICONE_CARNET, "Carnet")}
+    ${bouton("accueil", 'data-main-nav="accueil"', ICONE_ACCUEIL, "Accueil")}
     ${bouton("communaute", 'data-main-nav="communaute"', ICONE_COMMUNAUTE, "Communauté", pastille(nFil), nFil ? `aria-label="Communauté, ${nFil} nouveauté${nFil > 1 ? "s" : ""}"` : "")}
     ${bouton("recherche", 'id="rechercheGlobaleBtn" aria-label="Chercher un drama, une actrice, une amie"', ICONE_LOUPE, "Chercher")}
     ${bouton("jeux", 'data-main-nav="jeux"', ICONE_JEUX, "Jeux", point(quizAFaire()), quizAFaire() ? 'aria-label="Jeux, quiz du jour à faire"' : "")}
-    ${bouton("moi", 'data-main-nav="moi"', avatar, isLoggedIn() ? "Moi" : "Connexion", point(nNotifs > 0), nNotifs ? `aria-label="Moi, ${nNotifs} notification${nNotifs > 1 ? "s" : ""}"` : "")}
+    ${bouton("carnet", 'data-main-nav="carnet"', avatar, isLoggedIn() ? "Carnet" : "Connexion", point(nNotifs > 0), nNotifs ? `aria-label="Carnet, ${nNotifs} notification${nNotifs > 1 ? "s" : ""}"` : 'aria-label="Mon carnet"')}
   </nav>`;
 }
 
 function renderFabAddBtn() {
-  if (state.activeTab === "liste" || state.activeTab === "avoir") {
+  if (state.activeTab === "liste" || state.activeTab === "avoir" || (state.activeTab === "accueil" && isLoggedIn())) {
     return `<button class="fab-add-btn ${state.fabCache ? "fab-cache" : ""}" id="openNewBtn" aria-label="Ajouter">${SCEAU_AJOUT}</button>`;
   }
   if (state.activeTab === "tierlists") {
@@ -1322,7 +1323,10 @@ function renderInterne() {
 
   try {
   const stats = getStats();
-  const estCarnet = ["tendances", "liste", "avoir"].includes(state.activeTab);
+  // Ton propre profil, c'est ton Carnet.
+  if (state.activeTab === "profil" && state.profilPublicId && state.profilPublicId === currentUserId()) { state.activeTab = "liste"; state.profilPublicId = null; }
+  const estCarnet = false;
+  const dansCarnet = ["tendances", "liste", "avoir", "carnet-avis"].includes(state.activeTab) && isLoggedIn();
   if (state.activeTab !== "profil") state.dernierOnglet = state.activeTab;
   // Chaque bouton de la barre du bas retrouve le sous-onglet qu'on y avait
   // laissé (À voir, Amies, Tierlists…) au lieu de toujours repartir du premier.
@@ -1345,11 +1349,10 @@ function renderInterne() {
         <div class="hero-stat"><span class="num">${stats.avg ? stats.avg.toFixed(1) : "–"}</span><span class="lbl">note moy.</span></div>
         <div class="hero-stat"><span class="num">${Math.round(stats.totalMin / 60)}</span><span class="lbl">heures</span></div>
       </div>` : ""}
-      ${["tendances","liste","avoir"].includes(state.activeTab) ? `
+      ${!isLoggedIn() && ["tendances","liste","avoir"].includes(state.activeTab) ? `
       <div class="tabbar">
-        <button class="tab-btn ${state.activeTab === "tendances" ? "active" : ""}" data-tab="tendances">Tendances</button>
-        <button class="tab-btn ${state.activeTab === "liste" ? "active" : ""}" data-tab="liste">Ma liste</button>
-        <button class="tab-btn ${state.activeTab === "avoir" ? "active" : ""}" data-tab="avoir">À voir</button>
+        <button class="tab-btn ${state.activeTab === "liste" ? "active" : ""}" data-tab="liste">Catalogue</button>
+        <button class="tab-btn ${state.activeTab === "avoir" ? "active" : ""}" data-tab="avoir">Suggestions</button>
       </div>` : ""}
       ${state.activeTab === "tendances" && isLoggedIn() ? `<nav class="tr-sommaire-collant" aria-label="Aller à une section">${SOMMAIRE_TENDANCES.map(([id, nom]) => `<button type="button" data-aller-section="${id}">${nom}</button>`).join("")}</nav>` : ""}
       ${["communaute","abonnements"].includes(state.activeTab) || (state.activeTab === "profil" && state.profilPublicId !== currentUserId()) ? `
@@ -1359,14 +1362,20 @@ function renderInterne() {
       </div>` : ""}
       ${["jeux","quiz","ost","tierlists","tierlist-builder"].includes(state.activeTab) ? `
       <div class="subnav subnav-grid subnav-4">
-        <button class="${state.activeTab === "jeux" ? "active" : ""}" data-tab="jeux">${ICONE_JEUX} Accueil</button>
+        <button class="${state.activeTab === "jeux" ? "active" : ""}" data-tab="jeux">${ICONE_JEUX} Tous</button>
         <button class="${state.activeTab === "quiz" ? "active" : ""}" data-tab="quiz">${ICONE_QUIZ} Quiz</button>
         <button class="${state.activeTab === "ost" ? "active" : ""}" data-tab="ost">${ICONE_OST} OST</button>
         <button class="${["tierlists","tierlist-builder"].includes(state.activeTab) ? "active" : ""}" data-tab="tierlists">${ICONE_TIERLIST} Tierlists</button>
       </div>` : ""}
     </header>
     ${renderPushPromptBanner()}
-    ${state.activeTab === "liste" ? renderListView()
+    ${state.activeTab === "accueil" ? renderAccueilView()
+      : dansCarnet ? `<div class="carnet-page">${carnetEnteteHtml()}<div class="carnet-onglets-zone">${carnetOngletsHtml()}</div>${
+          state.activeTab === "liste" ? renderListView()
+          : state.activeTab === "avoir" ? renderAVoirView()
+          : state.activeTab === "tendances" ? renderTrendsView()
+          : renderCarnetAvisView()}<div class="carnet-reglages-zone">${reglagesHtml()}</div></div>`
+      : state.activeTab === "liste" ? renderListView()
       : state.activeTab === "avoir" ? renderAVoirView()
       : state.activeTab === "tendances" ? renderTrendsView()
       : state.activeTab === "communaute" ? renderCommunauteView()
@@ -1438,7 +1447,9 @@ function renderInterne() {
   attachListeners();
   attachCommunauteListeners();
   attachCarnetListeners();
+  attachAccueilListeners();
   majSommaireTendances();
+  { const h = document.querySelector(".app-header"); if (h) document.documentElement.style.setProperty("--carnet-onglets-top", `${Math.round(h.getBoundingClientRect().height)}px`); }
   attachImpressionListeners(ouvrirCommentairesEntry);
   attachChoixCastingListeners();
   document.getElementById("ccOuvrirFiche")?.addEventListener("click", (e) => {
@@ -1527,15 +1538,10 @@ function attachListeners() {
   document.querySelectorAll("[data-main-nav]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const groupe = btn.dataset.mainNav;
-      const cle = groupe === "profil" ? "carnet" : groupe;
-      const premier = groupe === "profil" ? "liste" : groupe === "jeux" ? "jeux" : "communaute";
+      const cle = groupe;
+      const premier = groupe === "carnet" ? "liste" : groupe === "jeux" ? "jeux" : groupe === "accueil" ? "accueil" : "communaute";
       const retrouve = (state.sousOngletParGroupe || {})[cle] || premier;
-      if (groupe === "moi") {
-        if (!isLoggedIn()) { setState({ showAuthModal: true }); return; }
-        if (navGroupe() === "moi") { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
-        openProfilPublic(currentUserId());
-        return;
-      }
+      if (groupe === "carnet" && !isLoggedIn()) { setState({ showAuthModal: true }); return; }
       // Onglet déjà actif : un toucher remonte en haut, un deuxième revient au premier sous-onglet.
       if (navGroupe() === cle) {
         if (window.scrollY > 40) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
@@ -2047,7 +2053,7 @@ function attachListeners() {
 // peut se déclencher plus souvent qu'une frame d'affichage pendant un
 // scroll rapide — et entre en concurrence avec le rendu en cours.
 // Sommaire collant des tendances : une puce par section, la puce de la section lue s'allume.
-const SOMMAIRE_TENDANCES = [["tr-recaps", "Récaps"], ["tr-portrait", "Portrait"], ["tr-sec-valeurs-sures", "Valeurs sûres"], ["tp-suite", "À voir ensuite"], ["tr-sec-notation", "Notes"],
+const SOMMAIRE_TENDANCES = [["tr-portrait", "Portrait"], ["tr-sec-valeurs-sures", "Valeurs sûres"], ["tr-sec-notation", "Notes"],
   ["tr-sec-extremes", "Palmarès"], ["tr-sec-duos", "Duos"], ["tr-sec-reguliers", "Réguliers"], ["tp-face", "Face à une amie"], ["tr-sec-annees", "Années"], ["tr-plus-loin", "Plus loin"]];
 function majSommaireTendances() {
   const nav = document.querySelector(".tr-sommaire-collant");
@@ -2077,6 +2083,7 @@ window.addEventListener("scroll", () => {
     majSommaireTendances();
     const header = document.querySelector(".app-header");
     if (!header) return;
+    document.documentElement.style.setProperty("--carnet-onglets-top", `${Math.round(header.getBoundingClientRect().height)}px`);
     header.classList.toggle("scrolled", computeHeaderScrolled());
   });
 }, { passive: true });
