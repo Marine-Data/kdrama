@@ -3220,3 +3220,7 @@ html.mode-soir .pf-fusion { border-color: #9e3a45; box-shadow: 0 3px 0 #9e3a45; 
 .pf-autre-etat { display: inline-block; margin-top: 6px; font: 700 11.5px Inter, sans-serif; color: #4d8c74; }
 .pf-autres-cle { width: 100%; }
 html.mode-soir .pf-autre-btn { background: #1d2747; border-color: #9e3a45; color: #f3a6b8; }
+/* Synopsis sur la fiche : 3 lignes, la suite en touchant */
+.fiche-synopsis { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin: 0; padding: 0; border: 0; background: none; text-align: left; font: 13px/1.45 Inter, sans-serif; color: var(--ink); cursor: pointer; }
+.fiche-synopsis.ouvert { display: block; -webkit-line-clamp: unset; }
+html.mode-soir .fiche-synopsis { color: #e3eaf7; }

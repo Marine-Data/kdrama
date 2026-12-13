@@ -25,7 +25,7 @@ import { journalHtml, proposerImpression, rappelImpressionsHtml, estSpoiler } fr
 import { EVENTAIL_MINI } from './icones.js';
 import { ouvrirAjoutRapide } from './ux.js';
 import { lienDrama } from './navigation.js';
-import { tmdb, nomLatinTmdb, nomAffiche, castingFicheHtml, visagesCarteHtml, PRUNIER_SVG, LUMIERE_SOIR_SVG, visagesPreferesHtml, filmographie, chiffresPersonneHtml, filmographieHtml, collegues, colleguesHtml, avatarMedaillonHtml } from './casting.js';
+import { tmdb, trouverSerie, nomLatinTmdb, nomAffiche, castingFicheHtml, visagesCarteHtml, PRUNIER_SVG, LUMIERE_SOIR_SVG, visagesPreferesHtml, filmographie, chiffresPersonneHtml, filmographieHtml, collegues, colleguesHtml, avatarMedaillonHtml } from './casting.js';
 
 // ============== STAMP / AVATAR HELPERS ==============
 export function stampHtml(note, mini) {
@@ -1349,6 +1349,7 @@ export function attachCarnetListeners() {
   sur("[data-fiche-avoir]", (b) => ajouterAVoirDepuisCatalogue(b.dataset.ficheAvoir));
   sur("[data-fiche-commencer]", (b) => commencerDepuisCatalogue(b.dataset.ficheCommencer));
   sur("[data-affiche-pleine]", () => setState({ affichePleine: !state.affichePleine }));
+  sur("[data-synopsis-toggle]", (b) => setState({ synopsisOuvert: state.synopsisOuvert === b.dataset.synopsisToggle ? null : b.dataset.synopsisToggle }));
   sur("[data-aller-fiche-amies]", () => document.querySelector("#dramaModalSheet .fiche-amies")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   sur("[data-fiche-revoir]", (b) => { b.disabled = true; regarderAEpisode(b.dataset.ficheRevoir, 1); });
   // État vide de la liste à voir : ajout d'un drama suggéré d'un geste
@@ -2257,6 +2258,35 @@ const ICO_FICHE = (() => {
 function tuile(attrs, ico, libelle, cls = "") {
   return `<button type="button" class="fiche-tuile ${cls}" ${attrs}><span class="fiche-tuile-ico" aria-hidden="true">${ICO_FICHE[ico] || ico}</span><span>${libelle}</span></button>`;
 }
+// Synopsis : 3 lignes sur la fiche, la suite en touchant. Récupéré une fois sur TMDB puis gardé dans le catalogue.
+const synopsisDemandes = new Set();
+function synopsisHtml(d) {
+  if (d.synopsis) {
+    const ouvert = state.synopsisOuvert === d.id;
+    return `<button type="button" class="fiche-synopsis ${ouvert ? "ouvert" : ""}" data-synopsis-toggle="${esc(d.id)}" aria-expanded="${ouvert}">${esc(d.synopsis)}</button>`;
+  }
+  if (getTmdbApiKey() && !synopsisDemandes.has(d.id)) { synopsisDemandes.add(d.id); chargerSynopsis(d); }
+  return "";
+}
+async function chargerSynopsis(d) {
+  try {
+    const serie = await trouverSerie(d);
+    if (!serie) return;
+    let texte = (serie.overview || "").trim();
+    if (!texte) {
+      const en = await tmdb(`/tv/${serie.id}`, { language: "en-US" });
+      texte = (en.overview || "").trim();
+    }
+    if (!texte) return;
+    const e = (state.entries || []).find((x) => x.id === d.id);
+    if (e) e.synopsis = texte;
+    (state.mesEntries || []).forEach((x) => { if (x.id === d.id) x.synopsis = texte; });
+    d.synopsis = texte;
+    render();
+    if (isLoggedIn()) await sb.from("dramas").update({ synopsis: texte }).eq("id", d.id).is("synopsis", null);
+  } catch (err) { console.warn("Synopsis TMDB", err); }
+}
+
 function ficheHeroHtml(d) {
   const vu = isLoggedIn() ? (state.mesEntries || []).find((e) => e.id === d.id || memeTitre(e.titre, d.titre)) : null;
   const envie = isLoggedIn() ? (state.aVoir || []).find((a) => memeTitre(a.titre, d.titre)) : null;
@@ -2287,6 +2317,7 @@ function ficheHeroHtml(d) {
       <div class="fiche-hero-info">
         ${meta ? `<p class="fiche-hero-meta">${meta}</p>` : ""}
         ${statut}
+        ${synopsisHtml(d)}
         ${pastilleAmies(d)}
         ${(d.liens_plateformes || []).length ? `<div class="fiche-hero-plateformes">${d.liens_plateformes.map((l) => `<a class="fiche-plateforme" href="${esc(l)}" target="_blank" rel="noopener noreferrer">${ICO_FICHE.regarder}${esc(nomPlateforme(l))}</a>`).join("")}</div>` : ""}
       </div>
