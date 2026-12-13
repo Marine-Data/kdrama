@@ -3224,3 +3224,15 @@ html.mode-soir .pf-autre-btn { background: #1d2747; border-color: #9e3a45; color
 .fiche-synopsis { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin: 0; padding: 0; border: 0; background: none; text-align: left; font: 13px/1.45 Inter, sans-serif; color: var(--ink); cursor: pointer; }
 .fiche-synopsis.ouvert { display: block; -webkit-line-clamp: unset; }
 html.mode-soir .fiche-synopsis { color: #e3eaf7; }
+
+/* Fusionner un doublon de drama */
+.fd-q { width: 100%; box-sizing: border-box; margin: 6px 0 10px; }
+.fd-liste, .fd-choix { display: flex; flex-direction: column; gap: 8px; }
+.fd-ligne { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px 8px 8px; border-radius: 14px; border: 1.5px solid var(--rl-bord, #c4d8ef); background: var(--rl-laque, linear-gradient(#fff, #f4f8fd)); box-shadow: 0 2px 0 var(--rl-bord, #c4d8ef); text-align: left; cursor: pointer; font: inherit; color: var(--ink); }
+.fd-ligne.on { border-color: #e07a96; box-shadow: 0 2px 0 #e07a96; }
+.fd-aff { flex: 0 0 42px; width: 42px; height: 60px; border-radius: 6px; object-fit: cover; }
+.fd-aff.vide { background: linear-gradient(160deg, #dceaf8, #b9cff0); }
+.fd-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fd-txt small { color: var(--ink-soft, #6a7a96); font-size: 12px; }
+.fd-fleche, .fd-radio { font-size: 18px; color: #e07a96; }
+html.mode-soir .fd-ligne { color: #f3f6fd; border-color: #3a4f7d; box-shadow: 0 2px 0 #121a33; }
