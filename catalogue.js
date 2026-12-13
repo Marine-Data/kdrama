@@ -10,6 +10,7 @@ import { estErreurReseau, mettreEnAttente } from './hors-ligne.js';
 // ============================================================
 
 import { state, setState, esc, showToast, showToastAction, sb, isLoggedIn, currentUserId, render, BADGE_CHEF, findPersonPhoto, splitPeople, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesVisionnages, chargerMesAVoir, chargerDramaPersonnes, emptyAVoirDraft, emptyDraft, entriesPourFichesPersonnes, findCollabsFor, findPersonneId, findProfile, getNombreVus, getNoteReference, loadData, personLinkHtml, uploadImage, resizeImageFile, roleLabel, reliabilityBadge, FLOWER_MOTIF_SVG } from './main.js';
+import { autresDramasHtml } from './filmo-tmdb.js';
 import { getValeurSureCommentCount, getValeurSureLikeCount, hasLikedValeurSure, openProfilPublic, ouvrirCommentairesEntry, afficheMini } from './social.js';
 import { loadProfilCourant } from './auth.js';
 import { celebrerChefDoeuvre } from './eventail.js';
@@ -1027,7 +1028,7 @@ export async function enregistrerModificationPersonne() {
 
 // Recharge les données nécessaires pour que la correction soit
 // visible immédiatement, sans recharger toute la page.
-async function rechargerApresCorrectionPersonne() {
+export async function rechargerApresCorrectionPersonne() {
   const { data: people } = await sb.from("personnes").select("*");
   state.people = people || [];
   await chargerDramaPersonnes();
@@ -2163,6 +2164,7 @@ export function renderPersonModal() {
         ${chiffresPersonneHtml(films)}
         <p class="modal-section-h">Ses dramas</p>
         ${filmographieHtml(films, profile.role)}
+        ${autresDramasHtml(profile.name, profile.role, films)}
         <p class="modal-section-h">A travaillé avec</p>
         ${colleguesHtml(collegues(profile.name, profile.role, films))}
         ${!photo ? `<div class="pf-ajout-photo">
