@@ -57,11 +57,40 @@ export async function chargerAutresDramas(nom, role) {
       }))
       .sort((a, b) => (b.annee || 0) - (a.annee || 0) || b.popularite - a.popularite);
     state.autresDramas[k] = { etat: "ok", liste, tmdbId: id };
+    // Ses dramas déjà présents dans le catalogue mais pas encore reliés à sa fiche : on les relie,
+    // pour qu'ils comptent dans « Ses dramas » et dans tes chiffres.
+    await relierDramasDuCatalogue(nom, role, liste);
   } catch (e) {
     console.error("Autres dramas TMDB", e);
     state.autresDramas[k] = { etat: "erreur" };
   }
   render();
+}
+
+async function relierDramasDuCatalogue(nom, role, liste) {
+  const p = personne(nom, role);
+  if (!p || !isLoggedIn()) return;
+  const lies = new Set((state.entries || []).filter((d) => (d.personnes_liees || []).some((l) => l.nom === nom && l.role === role)).map((d) => d.id));
+  const aRelier = liste.map((x) => ({ x, d: duCatalogue(x.titre) })).filter(({ d }) => d && !lies.has(d.id));
+  if (!aRelier.length) return;
+  const jeu = role === "acteur" || role === "actrice";
+  const lignes = [];
+  for (const { x, d } of aRelier) {
+    // Rôle principal si TMDB le crédite parmi les 6 premiers de la série.
+    let principal = !jeu;
+    let ordre = 9;
+    if (jeu) {
+      try {
+        const c = await tmdb(`/tv/${x.tvId}/aggregate_credits`, { language: "en-US" });
+        const moi = (c.cast || []).find((y) => y.id === (state.autresDramas[cle(nom, role)]?.tmdbId));
+        if (moi && typeof moi.order === "number") { ordre = moi.order; principal = moi.order < 6; }
+      } catch (e) { /* on garde « second rôle » par défaut */ }
+    }
+    lignes.push({ drama_id: d.id, personne_id: p.id, role, ordre, principal });
+  }
+  const { error } = await sb.from("drama_personnes").insert(lignes);
+  if (error) { console.warn("Liens drama_personnes", error); return; }
+  await rechargerApresCorrectionPersonne();
 }
 
 // Le drama du catalogue qui correspond (même titre), s'il existe.
