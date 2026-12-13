@@ -51,7 +51,7 @@ export async function chargerAutresDramas(nom, role) {
       .filter((c) => (c.origin_country || []).includes("KR") && !(c.genre_ids || []).some((g) => GENRES_EXCLUS.has(g)))
       .filter((c) => (vus.has(c.id) ? false : vus.add(c.id)))
       .map((c) => ({
-        tvId: c.id, titre: c.name, annee: c.first_air_date ? Number(c.first_air_date.slice(0, 4)) : null,
+        tvId: c.id, titre: c.name, titreOriginal: c.original_name || "", annee: c.first_air_date ? Number(c.first_air_date.slice(0, 4)) : null,
         affiche: c.poster_path ? `${IMG}${c.poster_path}` : null, personnage: jeu ? c.character || "" : c.job,
         episodes: c.episode_count || null, popularite: c.popularity || 0,
       }))
@@ -71,7 +71,7 @@ async function relierDramasDuCatalogue(nom, role, liste) {
   const p = personne(nom, role);
   if (!p || !isLoggedIn()) return;
   const lies = new Set((state.entries || []).filter((d) => (d.personnes_liees || []).some((l) => l.nom === nom && l.role === role)).map((d) => d.id));
-  const aRelier = liste.map((x) => ({ x, d: duCatalogue(x.titre) })).filter(({ d }) => d && !lies.has(d.id));
+  const aRelier = liste.map((x) => ({ x, d: duCatalogue(x.titre, x) })).filter(({ d }) => d && !lies.has(d.id));
   if (!aRelier.length) return;
   const jeu = role === "acteur" || role === "actrice";
   const lignes = [];
@@ -94,8 +94,16 @@ async function relierDramasDuCatalogue(nom, role, liste) {
 }
 
 // Le drama du catalogue qui correspond (même titre), s'il existe.
-function duCatalogue(titre) {
-  return (state.entries || []).find((d) => norm(d.titre) === norm(titre)) || null;
+// On reconnaît aussi un drama par son titre coréen, ou par un titre proche la même année
+// (« Life Gives You Tangerines » / « When Life Gives You Tangerines »), pour ne pas créer de doublon.
+function duCatalogue(titre, x = null) {
+  const liste = state.entries || [];
+  const exact = liste.find((d) => norm(d.titre) === norm(titre));
+  if (exact || !x) return exact || null;
+  const parCoreen = x.titreOriginal ? liste.find((d) => d.titre_kr && norm(d.titre_kr) === norm(x.titreOriginal)) : null;
+  if (parCoreen) return parCoreen;
+  const t = norm(titre);
+  return liste.find((d) => x.annee && Number(d.annee) === Number(x.annee) && t.length > 6 && norm(d.titre).length > 6 && (t.includes(norm(d.titre)) || norm(d.titre).includes(t))) || null;
 }
 
 export function autresDramasHtml(nom, role, films) {
@@ -106,11 +114,11 @@ export function autresDramasHtml(nom, role, films) {
   if (etat.etat === "cle") return `${titre}<button type="button" class="ghost-btn pf-autres-cle" data-autres-cle="${esc(k)}">🔎 Retrouver ses autres dramas</button>`;
   if (etat.etat === "chargement") return `${titre}<p class="tr-note">Recherche de ses autres dramas…</p>`;
   if (etat.etat === "erreur") return `${titre}<p class="tr-note">TMDB ne répond pas. <button type="button" class="text-btn" data-autres-reessayer="${esc(k)}">Réessayer</button></p>`;
-  const dejaIci = new Set((films || []).map((f) => norm(f.d.titre)));
-  const autres = etat.liste.filter((x) => !dejaIci.has(norm(x.titre)));
+  const dejaIci = new Set((films || []).map((f) => f.d.id));
+  const autres = etat.liste.filter((x) => { const d = duCatalogue(x.titre, x); return !(d && dejaIci.has(d.id)); });
   if (!autres.length) return `${titre}<p class="tr-note">Tous ses dramas coréens connus sont déjà là.</p>`;
   return `${titre}<div class="pf-grille pf-autres">${autres.map((x) => {
-    const d = duCatalogue(x.titre);
+    const d = duCatalogue(x.titre, x);
     const statut = d ? monStatutDrama(d) : { cle: "" };
     const ouvrir = d ? `data-drama-titre="${esc(d.titre)}"` : "";
     const actions = statut.cle === "vu" ? `<span class="pf-autre-etat">✓ Vu${statut.note ? ` · ${esc(statut.note)}` : ""}</span>`
@@ -134,7 +142,7 @@ export function autresDramasHtml(nom, role, films) {
 async function dramaDuCatalogue(tvId, nom, role, ordre) {
   const k = cle(nom, role);
   const x = ((state.autresDramas || {})[k]?.liste || []).find((y) => y.tvId === tvId);
-  let d = x ? duCatalogue(x.titre) : null;
+  let d = x ? duCatalogue(x.titre, x) : null;
   if (!d) {
     const details = await chargerDetailsTmdb(tvId);
     if (!details || !details.titre) throw new Error("Détails TMDB introuvables");

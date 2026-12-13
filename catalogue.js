@@ -11,6 +11,7 @@ import { estErreurReseau, mettreEnAttente } from './hors-ligne.js';
 
 import { state, setState, esc, showToast, showToastAction, sb, isLoggedIn, currentUserId, render, BADGE_CHEF, findPersonPhoto, splitPeople, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesVisionnages, chargerMesAVoir, chargerDramaPersonnes, emptyAVoirDraft, emptyDraft, entriesPourFichesPersonnes, findCollabsFor, findPersonneId, findProfile, getNombreVus, getNoteReference, loadData, personLinkHtml, uploadImage, resizeImageFile, roleLabel, reliabilityBadge, FLOWER_MOTIF_SVG } from './main.js';
 import { autresDramasHtml } from './filmo-tmdb.js';
+import { ouvrirFusionDrama } from './fusion-drama.js';
 import { getValeurSureCommentCount, getValeurSureLikeCount, hasLikedValeurSure, openProfilPublic, ouvrirCommentairesEntry, afficheMini } from './social.js';
 import { loadProfilCourant } from './auth.js';
 import { celebrerChefDoeuvre } from './eventail.js';
@@ -1348,6 +1349,7 @@ export function attachCarnetListeners() {
   // Fiche drama : agir sans quitter la fiche
   sur("[data-fiche-avoir]", (b) => ajouterAVoirDepuisCatalogue(b.dataset.ficheAvoir));
   sur("[data-fiche-commencer]", (b) => commencerDepuisCatalogue(b.dataset.ficheCommencer));
+  sur("[data-fusion-drama]", (b) => ouvrirFusionDrama(b.dataset.fusionDrama));
   sur("[data-affiche-pleine]", () => setState({ affichePleine: !state.affichePleine }));
   sur("[data-synopsis-toggle]", (b) => setState({ synopsisOuvert: state.synopsisOuvert === b.dataset.synopsisToggle ? null : b.dataset.synopsisToggle }));
   sur("[data-aller-fiche-amies]", () => document.querySelector("#dramaModalSheet .fiche-amies")?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -2224,6 +2226,7 @@ export function renderDramaModal() {
         </div>` : ""}
         <div class="fiche-pied">
           ${peutModifier ? `<button class="text-btn" id="dramaModalEditBtn">✎ Modifier ce drama</button>` : ""}
+          ${peutModifier ? `<button class="text-btn" data-fusion-drama="${esc(d.id)}">⧉ Fusionner un doublon</button>` : ""}
           ${ficheRetirerHtml(d)}
         </div>
       </div>
