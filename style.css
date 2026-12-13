@@ -3205,3 +3205,6 @@ html.mode-soir .fiche-plateforme { background: #f3f6fd; color: #1f2d4a; }
 html.mode-soir .avis-entete h3 { color: #f3f6fd; }
 html.mode-soir .avis-note { border-color: #3a4f7d; box-shadow: 0 3px 0 #121a33; }
 html.mode-soir .avis-note-txt { color: #f3f6fd; }
+.pf-fusion { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: var(--rl-laque, linear-gradient(#fff, #f4f8fd)); border: 1.5px solid #f0b3c3; box-shadow: 0 3px 0 #f0b3c3; }
+.pf-fusion p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.45; }
+html.mode-soir .pf-fusion { border-color: #9e3a45; box-shadow: 0 3px 0 #9e3a45; }

@@ -985,7 +985,14 @@ export async function enregistrerModificationPersonne() {
     setState({ editingPersonneError: "Le nom ne peut pas être vide." });
     return;
   }
-  setState({ imageProcessing: true, editingPersonneError: null });
+  // La bonne fiche existe déjà (même nom, même rôle) : on propose de fusionner les deux.
+  const norm = (t) => String(t || "").trim().toLowerCase();
+  const doublon = (state.people || []).find((p) => p.id !== draft.id && norm(p.nom) === norm(nom) && p.role === draft.role);
+  if (doublon) {
+    setState({ editingPersonneError: null, editingPersonneFusion: { cibleId: doublon.id, nom: doublon.nom, role: doublon.role } });
+    return;
+  }
+  setState({ imageProcessing: true, editingPersonneError: null, editingPersonneFusion: null });
   try {
     const { error: e1 } = await sb.from("personnes").update({ nom, role: draft.role }).eq("id", draft.id);
     if (e1) {
@@ -1003,14 +1010,7 @@ export async function enregistrerModificationPersonne() {
     const { error: e2 } = await sb.from("drama_personnes").update({ role: draft.role }).eq("personne_id", draft.id);
     if (e2) throw e2;
 
-    // Recharge les données nécessaires pour que la correction soit
-    // visible immédiatement, sans recharger toute la page.
-    const { data: people } = await sb.from("personnes").select("*");
-    state.people = people || [];
-    await chargerDramaPersonnes();
-    const { data: dramasFraisData } = await sb.from("dramas").select("*").order("created_at", { ascending: true });
-    state.entries = enrichirDramasAvecPersonnes(dramasFraisData || []);
-    if (isLoggedIn()) await chargerMesVisionnages();
+    await rechargerApresCorrectionPersonne();
 
     setState({
       editingPersonneDraft: null,
@@ -1022,6 +1022,36 @@ export async function enregistrerModificationPersonne() {
   } catch (e) {
     console.error("Erreur modification personne", e);
     setState({ editingPersonneError: e.message || "Échec de la modification.", imageProcessing: false });
+  }
+}
+
+// Recharge les données nécessaires pour que la correction soit
+// visible immédiatement, sans recharger toute la page.
+async function rechargerApresCorrectionPersonne() {
+  const { data: people } = await sb.from("personnes").select("*");
+  state.people = people || [];
+  await chargerDramaPersonnes();
+  const { data: dramasFraisData } = await sb.from("dramas").select("*").order("created_at", { ascending: true });
+  state.entries = enrichirDramasAvecPersonnes(dramasFraisData || []);
+  if (isLoggedIn()) await chargerMesVisionnages();
+}
+
+// Fusionne la fiche en cours de correction dans la bonne fiche déjà existante :
+// ses dramas (et ses likes, collections…) passent sur la bonne fiche, puis le doublon disparaît.
+export async function fusionnerPersonneEnDouble() {
+  const draft = state.editingPersonneDraft;
+  const f = state.editingPersonneFusion;
+  if (!draft || !draft.id || !f) return;
+  setState({ imageProcessing: true, editingPersonneError: null });
+  try {
+    const { error } = await sb.rpc("kdrama_fusionner_personnes", { source: draft.id, cible: f.cibleId });
+    if (error) throw error;
+    await rechargerApresCorrectionPersonne();
+    setState({ editingPersonneDraft: null, editingPersonneFusion: null, imageProcessing: false, personModal: { nom: f.nom, role: f.role } });
+    showToast("Fiches fusionnées : tout est rattaché à la bonne fiche.");
+  } catch (e) {
+    console.error("Erreur fusion personne", e);
+    setState({ editingPersonneError: "La fusion n'a pas pu se faire. Réessaie dans un instant.", imageProcessing: false });
   }
 }
 
@@ -2119,6 +2149,11 @@ export function renderPersonModal() {
           </div>
         </div>
         ${state.editingPersonneError ? `<p style="color:var(--seal); font-size:12.5px; margin-top:8px;">${esc(state.editingPersonneError)}</p>` : ""}
+        ${state.editingPersonneFusion ? `<div class="pf-fusion">
+          <p><b>${esc(state.editingPersonneFusion.nom)}</b> a déjà une fiche en tant que <b>${esc(roleLabel(state.editingPersonneFusion.role).toLowerCase())}</b> : celle-ci est un doublon.</p>
+          <p class="tr-note">En fusionnant, ses dramas passent sur la bonne fiche, puis le doublon disparaît. Rien d'autre ne change.</p>
+          <button class="primary-btn" id="personModalFusion" style="width:100%;">${state.imageProcessing ? "Fusion…" : "Fusionner les deux fiches"}</button>
+        </div>` : ""}
         <p class="tr-note" style="margin-top:6px;">La correction du nom et/ou du rôle s'appliquera automatiquement à tous les dramas liés à cette personne.</p>
         <div class="sheet-footer" style="padding:14px 0 0; border-top:none;">
           <button class="ghost-btn" id="personModalEditCancel">Annuler</button>
