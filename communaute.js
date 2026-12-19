@@ -1,7 +1,7 @@
 import { avatarMedaillonHtml, miniRouleauHtml } from './casting.js';
 // Communauté : fil d'activité (abonnements ou tout le monde, dramas vus, regroupements,
 // classement de la semaine) et onglet « Amies » (en ce moment, suggestions par accord des goûts).
-import { state, setState, esc, sb, isLoggedIn, currentUserId, fmtNote, FLOWER_MOTIF_SVG, BADGE_CHEF } from './main.js';
+import { state, setState, esc, sb, isLoggedIn, currentUserId, fmtNote, FLOWER_MOTIF_SVG, BADGE_CHEF, mesSeries } from './main.js';
 import {
   avisCardHtml, aVoirActiviteCardHtml, tierlistActiviteCardHtml, cadeauActiviteCardHtml,
   hasLikedVisionnage, getVisionnageLikeCount, getVisionnageCommentCount, isFollowing,
@@ -279,7 +279,7 @@ export function renderFilView() {
 
 // ---------- amies ----------
 export function accordAvec(userId) {
-  const miennes = new Map((state.mesEntries || []).map((e) => [e.id, e.note === null || e.note === undefined || e.note === "" ? null : Number(e.note)]));
+  const miennes = new Map(mesSeries().map((e) => [e.id, e.note === null || e.note === undefined || e.note === "" ? null : Number(e.note)]));
   const siennes = (state.notesMembres || []).filter((n) => n.user_id === userId);
   const communs = siennes.filter((n) => miennes.has(n.drama_id));
   const paires = communs.filter((n) => n.note !== null && miennes.get(n.drama_id) !== null)

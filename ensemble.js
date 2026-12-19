@@ -1,5 +1,5 @@
 // Entre amies : zéro spoiler, réactions rapides, regarder ensemble, invitations, récap du mois.
-import { state, setState, esc, sb, isLoggedIn, currentUserId, showToast, render, fmtNote } from './main.js';
+import { state, setState, esc, sb, isLoggedIn, currentUserId, showToast, render, fmtNote, mesSeries } from './main.js';
 import { idsSuivis } from './communaute.js';
 import { cachetHtml } from './ambiances.js';
 
@@ -146,7 +146,7 @@ export function moisDuRecap(maintenant = new Date()) {
 }
 export function calculerRecap({ annee, mois }) {
   const dansLeMois = (v) => { if (!v) return false; const d = new Date(v); return d.getFullYear() === annee && d.getMonth() === mois; };
-  const finis = (state.mesEntries || []).filter((e) => dansLeMois(e.date_visionnage));
+  const finis = mesSeries().filter((e) => dansLeMois(e.date_visionnage));
   const minutes = finis.reduce((s, e) => s + (Number(e.episodes) || 0) * (Number(e.duree) || 0), 0);
   const compte = new Map();
   finis.forEach((e) => [e.acteur, e.actrice].join(",").split(",").map((n) => n.trim()).filter(Boolean)

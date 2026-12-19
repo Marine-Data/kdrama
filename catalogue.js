@@ -10,7 +10,7 @@ import { estErreurReseau, mettreEnAttente } from './hors-ligne.js';
 // ============================================================
 
 import { state, setState, esc, showToast, showToastAction, sb, isLoggedIn, currentUserId, render, BADGE_CHEF, findPersonPhoto, splitPeople, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesVisionnages, chargerMesAVoir, chargerDramaPersonnes, emptyAVoirDraft, emptyDraft, entriesPourFichesPersonnes, findCollabsFor, findPersonneId, findProfile, getNombreVus, getNoteReference, loadData, personLinkHtml, uploadImage, resizeImageFile, roleLabel, reliabilityBadge, FLOWER_MOTIF_SVG } from './main.js';
-import { autresDramasHtml } from './filmo-tmdb.js';
+import { autresDramasHtml, rangeesPersonneHtml } from './filmo-tmdb.js';
 import { ouvrirFusionDrama } from './fusion-drama.js';
 import { getValeurSureCommentCount, getValeurSureLikeCount, hasLikedValeurSure, openProfilPublic, ouvrirCommentairesEntry, afficheMini } from './social.js';
 import { loadProfilCourant } from './auth.js';
@@ -62,7 +62,7 @@ function liensPlateformesEditHtml(liens) {
 }
 
 export function openNew() {
-  setState({ draft: emptyDraft(), editingId: null, showForm: true, confirmDuplicateAdd: false, castingSearchQuery: { acteur: "", actrice: "", scenariste: "", realisateur: "" } });
+  setState({ draft: { ...emptyDraft(), type: state.carnetType === "film" ? "film" : "serie" }, editingId: null, showForm: true, confirmDuplicateAdd: false, castingSearchQuery: { acteur: "", actrice: "", scenariste: "", realisateur: "" } });
 }
 // Construit castingSelection à partir de personnes_liees (ajouté par
 // enrichirDramasAvecPersonnes en étape 1), trié par ordre de saisie.
@@ -104,7 +104,7 @@ export function openEdit(d, { avis = false } = {}) {
       modeAvis: avis, avisTexte: monAvis?.commentaire || "", avisExiste: !!monAvis,
       id: d.id, visionnage_id: d.visionnage_id || null, titre: d.titre || "", titre_kr: d.titre_kr || "", annee: d.annee ?? "",
       scenariste: d.scenariste || "", realisateur: d.realisateur || "", acteur: d.acteur || "", actrice: d.actrice || "",
-      note: d.note ?? "", episodes: d.episodes ?? "", duree: d.duree ?? "", poster_url: d.poster_url || "",
+      note: d.note ?? "", episodes: d.episodes ?? "", duree: d.duree ?? "", poster_url: d.poster_url || "", type: d.type === "film" ? "film" : "serie",
       date_visionnage: d.date_visionnage || "", chef_doeuvre: !!d.chef_doeuvre, humeurs: d.humeurs || [],
       liens_plateformes: Array.isArray(d.liens_plateformes) ? d.liens_plateformes : [],
       castingSelection: castingSelectionDepuisDrama(d),
@@ -306,7 +306,9 @@ export async function saveDraft() {
     duree: d.duree === "" ? null : Number(d.duree),
     poster_url: d.poster_url || null,
     liens_plateformes: Array.isArray(d.liens_plateformes) ? d.liens_plateformes : [],
+    type: d.type === "film" ? "film" : "serie",
   };
+  if (metadonnees.type === "film") metadonnees.episodes = null;
   // Données personnelles : vivent dans `mes_visionnages`.
   const noteValue = d.note === "" ? null : Number(d.note);
   const dateValue = d.date_visionnage || null;
@@ -453,7 +455,8 @@ export async function rechercherSurTmdb(titre) {
 
   setState({ tmdbSearchLoading: true });
   try {
-    const url = `https://api.themoviedb.org/3/search/tv?api_key=${apiKey}&query=${encodeURIComponent(titre.trim())}&language=en-US`;
+    const film = (state.showForm && state.draft?.type === "film") || (state.showAVoirForm && state.aVoirDraft?.type === "film");
+    const url = `https://api.themoviedb.org/3/search/${film ? "movie" : "tv"}?api_key=${apiKey}&query=${encodeURIComponent(titre.trim())}&language=en-US`;
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
@@ -471,6 +474,35 @@ export async function rechercherSurTmdb(titre) {
 }
 
 // ---- récupère casting + réalisateur pour une série TMDB précise ----
+// Un film TMDB : titre, année, durée, affiche, réalisateur, scénariste, acteur et actrice principaux.
+export async function chargerDetailsFilmTmdb(movieId) {
+  try {
+    const data = await tmdb(`/movie/${movieId}`, { language: "en-US", append_to_response: "credits" });
+    const cast = ((data.credits || {}).cast || []).slice().sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+    const crew = (data.credits || {}).crew || [];
+    let acteurPick = cast.find((c) => c.gender === 2);
+    let actricePick = cast.find((c) => c.gender === 1 && c !== acteurPick);
+    const latin = (p) => (p ? nomLatinTmdb(p.id, p.name) : "");
+    const latins = async (liste) => (await Promise.all(liste.slice(0, 3).map(latin))).join(", ");
+    return {
+      tmdbId: movieId, type: "film",
+      titre: data.title,
+      titre_kr: data.original_title !== data.title ? data.original_title : "",
+      annee: data.release_date ? Number(data.release_date.slice(0, 4)) : "",
+      acteur: await latin(acteurPick), actrice: await latin(actricePick),
+      realisateur: await latins(crew.filter((c) => c.job === "Director")),
+      scenariste: await latins(crew.filter((c) => ["Screenplay", "Writer", "Story"].includes(c.job))),
+      episodes: "", duree: data.runtime || "",
+      poster_url: data.poster_path ? `https://image.tmdb.org/t/p/w500${data.poster_path}` : "",
+      synopsis: (data.overview || "").trim(),
+    };
+  } catch (e) {
+    console.error(e);
+    showToast("Détails TMDB impossibles à charger.");
+    return null;
+  }
+}
+
 export async function chargerDetailsTmdb(tvId) {
   const apiKey = getTmdbApiKey();
   try {
@@ -519,7 +551,8 @@ export async function chargerDetailsTmdb(tvId) {
 
 export async function appliquerResultatTmdb(tvId, cible) {
   showToast("Récupération du casting…");
-  const details = await chargerDetailsTmdb(tvId);
+  const film = (cible === "drama" && state.draft?.type === "film") || (cible === "avoir" && state.aVoirDraft?.type === "film");
+  const details = film ? await chargerDetailsFilmTmdb(tvId) : await chargerDetailsTmdb(tvId);
   if (!details) return;
 
   if (cible === "drama") {
@@ -528,11 +561,11 @@ export async function appliquerResultatTmdb(tvId, cible) {
     // castingSelection, voir l'étape 3 de la refonte personnes) — on
     // alimente donc castingSelection, en plus des autres champs
     // (titre, année, poster...) qui restent du texte simple.
-    const { acteur, actrice, scenariste, realisateur, tmdbId, ...autresChamps } = details;
+    const { acteur, actrice, scenariste, realisateur, tmdbId, synopsis, ...autresChamps } = details;
     state.tmdbIdBrouillon = tmdbId;
     updateDraft({ ...autresChamps, castingSelection: castingSelectionDepuisTexteTmdb(details) });
   } else if (cible === "avoir") {
-    const { tmdbId, ...champs } = details;
+    const { tmdbId, synopsis, ...champs } = details;
     updateAVoirDraft({ ...champs, resume: state.aVoirDraft.resume });
   }
   setState({ tmdbSearchResults: [] });
@@ -664,7 +697,7 @@ export function renderTmdbSearchResults(cible) {
     ${state.tmdbSearchResults.map((r) => `
       <div class="tr-person-row" data-tmdb-pick="${r.id}" data-tmdb-cible="${cible}">
         ${r.poster_path ? `<img src="https://image.tmdb.org/t/p/w92${r.poster_path}" class="tr-person-avatar" style="width:38px;height:54px;border-radius:2px;object-fit:cover;">` : `<span class="tr-rank">🎬</span>`}
-        <div class="tr-person-info"><p class="tr-person-name">${esc(r.name)}</p><p class="tr-person-sub">${esc(r.first_air_date ? r.first_air_date.slice(0, 4) : "")}</p></div>
+        <div class="tr-person-info"><p class="tr-person-name">${esc(r.name || r.title)}</p><p class="tr-person-sub">${esc((r.first_air_date || r.release_date || "").slice(0, 4))}${r.title ? " · film" : ""}</p></div>
       </div>`).join("")}
   </div>`;
 }
@@ -1350,6 +1383,7 @@ export function attachCarnetListeners() {
   sur("[data-fiche-avoir]", (b) => ajouterAVoirDepuisCatalogue(b.dataset.ficheAvoir));
   sur("[data-fiche-commencer]", (b) => commencerDepuisCatalogue(b.dataset.ficheCommencer));
   sur("[data-fusion-drama]", (b) => ouvrirFusionDrama(b.dataset.fusionDrama));
+  sur("[data-form-type]", (b) => { state.tmdbSearchResults = []; updateDraft({ type: b.dataset.formType, ...(b.dataset.formType === "film" && state.draft.mode === "regarde" ? { mode: "vu" } : {}) }); });
   sur("[data-affiche-pleine]", () => setState({ affichePleine: !state.affichePleine }));
   sur("[data-synopsis-toggle]", (b) => setState({ synopsisOuvert: state.synopsisOuvert === b.dataset.synopsisToggle ? null : b.dataset.synopsisToggle }));
   sur("[data-aller-fiche-amies]", () => document.querySelector("#dramaModalSheet .fiche-amies")?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -1363,7 +1397,7 @@ export function attachCarnetListeners() {
     if (b.dataset.lie) return; b.dataset.lie = "1";
     b.addEventListener("click", (e) => { e.stopPropagation(); ouvrirCommentairesEntry("drama", b.dataset.conversationDrama, b.dataset.titre, null); });
   });
-  sur("[data-fiche-vu]", (b) => setState({ dramaModal: null, modalStack: [], ajoutRapide: { q: "", choisi: b.dataset.ficheVu, note: 8, chef: false } }));
+  sur("[data-fiche-vu]", (b) => setState({ dramaModal: null, modalStack: [], rechercheGlobale: null, personModal: null, ajoutRapide: { q: "", choisi: b.dataset.ficheVu, note: 8, chef: false } }));
   sur("[data-fiche-noter]", (b) => {
     const e = (state.mesEntries || []).find((x) => x.id === b.dataset.ficheNoter);
     if (!e) return;
@@ -1402,7 +1436,14 @@ export function attachTrendsNavDrawerListeners() {
   });
 }
 
-export function renderTrendsView() {
+// Dans le carnet des films, les textes parlent de films (seulement le texte visible, pas les attributs).
+export function enFilms(html) {
+  if (state.carnetType !== "film") return html;
+  return html.replace(/>([^<]+)</g, (m, t) => ">" + t.replace(/\bdramas\b/g, "films").replace(/\bDramas\b/g, "Films").replace(/\bdrama\b/g, "film").replace(/\bDrama\b/g, "Film").replace(/\bk-films\b/g, "films coréens") + "<");
+}
+
+export function renderTrendsView() { return enFilms(renderTrendsViewBrut()); }
+function renderTrendsViewBrut() {
   if (!isLoggedIn()) {
     return `<div class="trends-wrap"><div class="empty-state scene-lanterne">
       <p>Connecte-toi pour voir tes tendances personnelles : tes records, tes valeurs sûres, tes habitudes de visionnage.</p>
@@ -1725,7 +1766,7 @@ if (tasteProfile.topScenariste) {
   tasteParts.push(`${v("tu aimes", "aime")} la plume de ${tasteProfile.topScenariste.name} (${fmtNote(tasteProfile.topScenariste.avg_note)}/10 en moyenne)`);
 }
 if (tasteProfile.formatLean) {
-  tasteParts.push(`${v("tu préfères", "préfère")} les formats ${tasteProfile.formatLean}`);
+  if (state.carnetType !== "film") tasteParts.push(`${v("tu préfères", "préfère")} les formats ${tasteProfile.formatLean}`);
 }
 
 const tasteSentence = tasteParts.length ? `En quelques mots : ${tasteParts.join(", ")}.` : null;
@@ -1943,7 +1984,7 @@ export function renderAVoirView() {
         </dl>
         <div class="card-actions">
           ${connecte ? `
-            ${d.episode_en_cours === null || d.episode_en_cours === undefined ? `<button class="text-btn" data-commencer-id="${esc(d.id)}" style="color:var(--blue-deep); font-weight:600;">▶ Je commence</button>` : ""}
+            ${d.type !== "film" && (d.episode_en_cours === null || d.episode_en_cours === undefined) ? `<button class="text-btn" data-commencer-id="${esc(d.id)}" style="color:var(--blue-deep); font-weight:600;">▶ Je commence</button>` : ""}
             <button class="text-btn" data-watched-id="${esc(d.id)}" style="color:var(--celadon); font-weight:600;">✓ Marquer comme vu</button>
             <button class="text-btn" data-edit-avoir-id="${esc(d.id)}">✎ Modifier</button>
             ${state.confirmDeleteAVoirId === d.id
@@ -2009,16 +2050,19 @@ export function renderFormSheet() {
     <div class="sheet" id="formSheet">
       <div class="sheet-handle"></div>
       <div class="sheet-header">
-        <h3>${state.editingId ? "Modifier le drama" : "Nouveau drama"}</h3>
+        <h3>${state.editingId ? (d.type === "film" ? "Modifier le film" : "Modifier le drama") : (d.type === "film" ? "Nouveau film" : "Nouveau drama")}</h3>
         <button class="icon-btn" id="formClose">✕</button>
       </div>
       <div class="sheet-body">
-        <label>Titre *<input id="f-titre" value="${esc(d.titre)}" placeholder="ex. Hospital Playlist" autofocus></label>
+        <div class="carnet-type form-type" role="radiogroup" aria-label="Série ou film ?">
+          <button type="button" class="${d.type === "film" ? "" : "on"}" data-form-type="serie">Série</button><button type="button" class="${d.type === "film" ? "on" : ""}" data-form-type="film">Film</button>
+        </div>
+        <label>Titre *<input id="f-titre" value="${esc(d.titre)}" placeholder="${d.type === "film" ? "ex. Decision to Leave" : "ex. Hospital Playlist"}" autofocus></label>
         <button type="button" class="text-btn" id="tmdbSearchBtn" style="color:var(--seal); font-weight:600;">🔎 Chercher le casting sur TMDB</button>
         ${renderTmdbSearchResults("drama")}
         ${!state.editingId ? `
         <div class="ar-modes" role="radiogroup" aria-label="Où en es-tu ?">
-          ${[["regarde", "▶ Je le regarde"], ["vu", "✓ Je l'ai vu"], ["avoir", "📌 À voir"]].map(([m, l]) =>
+          ${(d.type === "film" ? [["vu", "✓ Je l'ai vu"], ["avoir", "📌 À voir"]] : [["regarde", "▶ Je le regarde"], ["vu", "✓ Je l'ai vu"], ["avoir", "📌 À voir"]]).map(([m, l]) =>
             `<button type="button" class="ar-mode ${(d.mode || "vu") === m ? "actif" : ""}" role="radio" aria-checked="${(d.mode || "vu") === m}" data-f-mode="${m}">${l}</button>`).join("")}
         </div>` : ""}
         <label>Titre coréen<input id="f-titre_kr" value="${esc(d.titre_kr)}" placeholder="슬기로운 의사생활"></label>
@@ -2060,10 +2104,10 @@ export function renderFormSheet() {
           ${renderCastingSelector("actrice", "Actrices")}
           ${renderCastingSelector("scenariste", "Scénariste")}
           ${renderCastingSelector("realisateur", "Réalisateur")}
-          <div class="field-pair">
+          ${d.type === "film" ? `<label>Durée (min)<input id="f-duree" type="number" inputmode="numeric" value="${esc(d.duree)}" placeholder="125"></label>` : `<div class="field-pair">
             <label>Épisodes<input id="f-episodes" type="number" inputmode="numeric" value="${esc(d.episodes)}" placeholder="16"></label>
             <label>Durée moy. (min)<input id="f-duree" type="number" inputmode="numeric" value="${esc(d.duree)}" placeholder="70"></label>
-          </div>
+          </div>`}
         </details>
       </div>
       <div class="sheet-footer">
@@ -2165,9 +2209,7 @@ export function renderPersonModal() {
         </div>
         ` : `
         ${chiffresPersonneHtml(films)}
-        <p class="modal-section-h">Ses dramas</p>
-        ${filmographieHtml(films, profile.role)}
-        ${autresDramasHtml(profile.name, profile.role, films)}
+        ${rangeesPersonneHtml(profile.name, profile.role, films)}
         <p class="modal-section-h">A travaillé avec</p>
         ${colleguesHtml(collegues(profile.name, profile.role, films))}
         ${!photo ? `<div class="pf-ajout-photo">
@@ -2273,11 +2315,17 @@ function synopsisHtml(d) {
 }
 async function chargerSynopsis(d) {
   try {
-    const serie = await trouverSerie(d);
+    const film = d.type === "film";
+    let serie;
+    if (film) {
+      const r = await tmdb("/search/movie", { query: d.titre, language: "fr-FR" });
+      const liste = (r.results || []).filter((x) => x.original_language === "ko");
+      serie = (d.annee && liste.find((x) => String(x.release_date || "").startsWith(String(d.annee)))) || liste[0] || (r.results || [])[0];
+    } else serie = await trouverSerie(d);
     if (!serie) return;
     let texte = (serie.overview || "").trim();
     if (!texte) {
-      const en = await tmdb(`/tv/${serie.id}`, { language: "en-US" });
+      const en = await tmdb(`/${film ? "movie" : "tv"}/${serie.id}`, { language: "en-US" });
       texte = (en.overview || "").trim();
     }
     if (!texte) return;
@@ -2294,7 +2342,11 @@ function ficheHeroHtml(d) {
   const vu = isLoggedIn() ? (state.mesEntries || []).find((e) => e.id === d.id || memeTitre(e.titre, d.titre)) : null;
   const envie = isLoggedIn() ? (state.aVoir || []).find((a) => memeTitre(a.titre, d.titre)) : null;
   const enCours = envie && envie.episode_en_cours !== null && envie.episode_en_cours !== undefined;
-  const meta = [d.annee, d.episodes ? `${d.episodes} épisodes` : null, d.duree ? `${d.duree} min` : null].filter(Boolean).map(esc).join(" · ");
+  const film = d.type === "film";
+  const real = film ? (d.personnes_liees || []).find((l) => l.role === "realisateur")?.nom || d.realisateur : null;
+  const meta = film
+    ? [d.annee, "Film", d.duree ? `${Math.floor(d.duree / 60)} h ${String(d.duree % 60).padStart(2, "0")}` : null].filter(Boolean).map(esc).join(" · ") + (real ? `<br><span class="fiche-real">Réalisé par <b>${esc(real)}</b></span>` : "")
+    : [d.annee, d.episodes ? `${d.episodes} épisodes` : null, d.duree ? `${d.duree} min` : null].filter(Boolean).map(esc).join(" · ");
   const aNote = vu && vu.note !== null && vu.note !== undefined && vu.note !== "";
   let statut = "", tuiles = "";
   const nConv = nbMessagesConversation(d.id);
@@ -2306,10 +2358,16 @@ function ficheHeroHtml(d) {
   } else if (vu) {
     statut = `<div class="fiche-hero-sceau ${vu.chef_doeuvre ? "chef" : ""}"><span class="fiche-sceau">${aNote ? esc(fmtNote(vu.note)) : "✓"}</span><span class="fiche-sceau-txt">${vu.chef_doeuvre ? `Chef-d'œuvre ${EVENTAIL_MINI}` : aNote ? "Ta note" : "Vu"}</span></div>
       ${(vu.humeurs || []).length ? `<p class="fiche-humeurs">${vu.humeurs.map((h) => `<span class="humeur actif">${esc(h)}</span>`).join("")}</p>` : ""}`;
-    tuiles = tuile(`data-fiche-noter="${esc(vu.id)}"`, "avis", "Mon avis") + conv + tuile(`data-fiche-revoir="${esc(d.id)}"`, "revoir", "Revoir") + tuile(`data-share-id="${esc(vu.id)}"`, "lien", "Lien") + tuile(`data-carte-image="${esc(vu.id)}"`, "image", "Image");
+    tuiles = tuile(`data-fiche-noter="${esc(vu.id)}"`, "avis", "Mon avis") + conv + (film ? "" : tuile(`data-fiche-revoir="${esc(d.id)}"`, "revoir", "Revoir")) + tuile(`data-share-id="${esc(vu.id)}"`, "lien", "Lien") + tuile(`data-carte-image="${esc(vu.id)}"`, "image", "Image");
+  } else if (envie && film) {
+    statut = `<p class="fiche-hero-statut">📌 Dans tes films à voir</p>`;
+    tuiles = tuile(`data-fiche-vu="${esc(d.id)}"`, "fini", "Je l'ai vu", "principale") + conv;
   } else if (envie) {
     statut = `<p class="fiche-hero-statut">📌 Dans ta liste à voir</p>`;
     tuiles = tuile(`data-commencer-id="${esc(envie.id)}"`, "regarder", "Je commence", "principale") + tuile(`data-fiche-vu="${esc(d.id)}"`, "fini", "Je l'ai vu") + conv;
+  } else if (isLoggedIn() && film) {
+    statut = `<p class="fiche-hero-statut doux">Pas encore dans ton carnet des films</p>`;
+    tuiles = tuile(`data-fiche-vu="${esc(d.id)}"`, "fini", "Je l'ai vu", "principale") + tuile(`data-fiche-avoir="${esc(d.id)}"`, "avoir", "À voir");
   } else if (isLoggedIn()) {
     statut = `<p class="fiche-hero-statut doux">Pas encore dans ton carnet</p>`;
     tuiles = tuile(`data-fiche-commencer="${esc(d.id)}"`, "regarder", "Je regarde", "principale") + tuile(`data-fiche-avoir="${esc(d.id)}"`, "avoir", "À voir") + tuile(`data-fiche-vu="${esc(d.id)}"`, "fini", "Je l'ai vu");
@@ -2499,6 +2557,7 @@ export async function ajouterAVoirDepuisCatalogue(dramaId, { silencieux = false 
       const { data, error } = await sb.from("a_voir").insert([{
         titre: d.titre, titre_kr: d.titre_kr || null, annee: d.annee || null, scenariste: d.scenariste || null,
         realisateur: d.realisateur || null, acteur: d.acteur || null, actrice: d.actrice || null, poster_url: d.poster_url || null,
+        type: d.type === "film" ? "film" : "serie",
       }]).select().single();
       if (error) throw error;
       aVoir = data;

@@ -26,7 +26,7 @@ import { initAuth, renderAuthModal, attachAuthModalListeners, loadProfilCourant,
 import { renderTierlistViewerModal, attachTierlistViewerListeners, loadTierlists, getTierlistLikeCount, renderTierlistsView, renderTierlistBuilder, renderTierlistFormSheet, attachTierlistListeners } from './tierlist.js';
 import { loadQuizDuJour, loadLeaderboardQuiz, renderQuizView, renderHistoriqueQuizModal, attachQuizListeners } from './quiz.js';
 import { ouvrirCadeau, fermerCadeau, ouvrirCollection, ouvrirRechercheProfil, loadCommunaute, chargerMaCollectionActeurs, chargerNotificationsSuggestions, chargerNotificationsAbonnements, chargerNotificationsInteractions, renderCommunauteView, renderAbonnementsView, renderJeuxView, renderProfilPublicView, renderComposerSheet, renderRechercheProfilModal, attachCommunauteListeners, ajouterDepuisSuggestion, envoyerSuggestion, fermerCollection, fermerNotifSuggestions, fermerRechercheProfil, fermerSuggererA, getNotificationsNonLues, lancerRechercheProfilDebounced, marquerAbonnementsVus, marquerInteractionsVues, marquerSuggestionsVues, openComposer, openProfilPublic, ouvrirNotifSuggestions, ouvrirSuggererA, ouvrirCommentairesEntry, carnetEnteteHtml, carnetOngletsHtml, renderCarnetAvisView, reglagesHtml } from './social.js';
-import { openNew, openEdit, closeForm, updateDraft, attachCastingResultListeners, renderCastingSelector, handlePosterUpload, removePoster, saveDraft, searchPosterOnline, searchPersonPhotoOnline, getTmdbApiKey, setTmdbApiKey, demanderCleTmdbSiAbsente, rechercherSurTmdb, appliquerResultatTmdb, importerCatalogueTmdb, renderTmdbKeyModal, renderTmdbSearchResults, shareDrama, deleteEntry, openNewAVoir, openEditAVoir, closeAVoirForm, updateAVoirDraft, handleAVoirPosterUpload, removeAVoirPoster, saveAVoirDraft, deleteAVoirEntry, exportData, surpriseMe, markAsWatched, uploadAvatar, uploadPersonPhoto, enregistrerModificationPersonne, fusionnerPersonneEnDouble, toggleEstIdole, getFilteredEntries, getAvailableDecades, getStats, renderListView, renderListResults, renderGridContent, renderYearDramaList, renderTrendsNavDrawer, attachTrendsNavDrawerListeners, attachCarnetListeners, renderTrendsView, renderTrendsSections, renderAVoirView, renderAVoirFormSheet, renderFormSheet, renderPersonModal, ajouterPersonneAuCasting, retirerPersonneDuCasting, renderDramaModal } from './catalogue.js';
+import { openNew, openEdit, closeForm, updateDraft, attachCastingResultListeners, renderCastingSelector, handlePosterUpload, removePoster, saveDraft, searchPosterOnline, searchPersonPhotoOnline, getTmdbApiKey, setTmdbApiKey, demanderCleTmdbSiAbsente, rechercherSurTmdb, appliquerResultatTmdb, importerCatalogueTmdb, renderTmdbKeyModal, renderTmdbSearchResults, shareDrama, deleteEntry, openNewAVoir, openEditAVoir, closeAVoirForm, updateAVoirDraft, handleAVoirPosterUpload, removeAVoirPoster, saveAVoirDraft, deleteAVoirEntry, exportData, surpriseMe, markAsWatched, uploadAvatar, uploadPersonPhoto, enregistrerModificationPersonne, fusionnerPersonneEnDouble, toggleEstIdole, getFilteredEntries, getAvailableDecades, getStats, renderListView, renderListResults, renderGridContent, renderYearDramaList, renderTrendsNavDrawer, attachTrendsNavDrawerListeners, attachCarnetListeners, renderTrendsView, enFilms, renderTrendsSections, renderAVoirView, renderAVoirFormSheet, renderFormSheet, renderPersonModal, ajouterPersonneAuCasting, retirerPersonneDuCasting, renderDramaModal } from './catalogue.js';
 import { attachAutresDramasListeners } from './filmo-tmdb.js';
 import { renderFusionDrama, attachFusionDramaListeners } from './fusion-drama.js';
 import { renderAccueilView, attachAccueilListeners } from './accueil.js';
@@ -1228,7 +1228,7 @@ function updateSearchResults(value) {
     state.query = value;
     const container = document.getElementById("listResults");
     if (!container) { setState({ query: value }); return; }
-    container.innerHTML = renderListResults(getFilteredEntries());
+    container.innerHTML = dansCarnetCourant() ? dansUnCarnet(() => enFilms(renderListResults(getFilteredEntries()))) : renderListResults(getFilteredEntries());
     const searchBox = document.querySelector(".search-box");
     if (searchBox) {
       let clear = document.getElementById("clearSearch");
@@ -1303,6 +1303,26 @@ function restaurerFeuilles(avant) {
   });
 }
 
+// Deux carnets distincts : séries et films. Chaque carnet ne voit que ses titres,
+// donc ses chiffres, classements et tendances ne mélangent jamais les deux.
+export const estFilm = (d) => d && d.type === "film";
+// Les séries seules : c'est sur elles que portent les chiffres et classements « séries » (Accueil, récaps, amies…).
+export const mesSeries = () => (state.mesEntries || []).filter((d) => !estFilm(d));
+function dansCarnetCourant() { return ["tendances", "liste", "avoir", "carnet-avis"].includes(state.activeTab) && isLoggedIn(); }
+function dansUnCarnet(fn) {
+  const films = state.carnetType === "film";
+  const garde = (d) => (films ? estFilm(d) : !estFilm(d));
+  const tout = { mes: state.mesEntries, avoir: state.aVoir };
+  state.mesEntries = (tout.mes || []).filter(garde);
+  state.aVoir = (tout.avoir || []).filter((a) => garde((state.entries || []).find((d) => String(d.titre).toLowerCase() === String(a.titre).toLowerCase()) || { type: a.type }));
+  try { return fn(); } finally { state.mesEntries = tout.mes; state.aVoir = tout.avoir; }
+}
+export function carnetTypeHtml() {
+  const f = state.carnetType === "film";
+  return `<div class="carnet-type" role="tablist" aria-label="Quel carnet ?">
+    <button class="${f ? "" : "on"}" data-carnet-type="serie">Séries</button><button class="${f ? "on" : ""}" data-carnet-type="film">Films</button></div>`;
+}
+
 export function render() {
   const feuillesAvant = capturerFeuilles();
   try { renderInterne(); } finally { restaurerFeuilles(feuillesAvant); }
@@ -1373,11 +1393,11 @@ function renderInterne() {
     </header>
     ${renderPushPromptBanner()}
     ${state.activeTab === "accueil" ? renderAccueilView()
-      : dansCarnet ? `<div class="carnet-page">${carnetEnteteHtml()}<div class="carnet-onglets-zone">${carnetOngletsHtml()}</div>${
-          state.activeTab === "liste" ? renderListView()
-          : state.activeTab === "avoir" ? renderAVoirView()
+      : dansCarnet ? dansUnCarnet(() => `<div class="carnet-page">${carnetEnteteHtml()}<div class="carnet-onglets-zone">${carnetTypeHtml()}${carnetOngletsHtml()}</div>${
+          state.activeTab === "liste" ? enFilms(renderListView())
+          : state.activeTab === "avoir" ? enFilms(renderAVoirView())
           : state.activeTab === "tendances" ? renderTrendsView()
-          : renderCarnetAvisView()}<div class="carnet-reglages-zone">${reglagesHtml()}</div></div>`
+          : renderCarnetAvisView()}<div class="carnet-reglages-zone">${reglagesHtml()}</div></div>`)
       : state.activeTab === "liste" ? renderListView()
       : state.activeTab === "avoir" ? renderAVoirView()
       : state.activeTab === "tendances" ? renderTrendsView()
@@ -1768,6 +1788,7 @@ function attachListeners() {
   if (personModalEditCancel) personModalEditCancel.addEventListener("click", () => setState({ editingPersonneDraft: null, editingPersonneError: null, editingPersonneFusion: null }));
   document.getElementById("personModalFusion")?.addEventListener("click", () => fusionnerPersonneEnDouble());
   attachAutresDramasListeners();
+  document.querySelectorAll("[data-carnet-type]").forEach((b) => b.addEventListener("click", () => setState({ carnetType: b.dataset.carnetType })));
   attachFusionDramaListeners();
   const editingPersonneNomInput = document.getElementById("editingPersonneNom");
   if (editingPersonneNomInput) {

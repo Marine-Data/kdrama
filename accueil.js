@@ -1,6 +1,6 @@
 // Accueil : une raison d'ouvrir l'appli chaque jour — le drama du soir, tes amies, des idées, le quiz et un souvenir.
 // Tes dramas eux-mêmes vivent dans ton Carnet ; ici, rien n'est répété.
-import { state, setState, esc, isLoggedIn, computeTrends, fmtNote } from './main.js';
+import { state, setState, esc, isLoggedIn, computeTrends, fmtNote, mesSeries } from './main.js';
 import { surpriseMe, ajouterAVoirDepuisCatalogue } from './catalogue.js';
 import { cetteSemaineHtml } from './carnet-plus.js';
 import { progressionsAmiesHtml } from './ensemble.js';
@@ -41,7 +41,7 @@ const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "s
 // Ce mois-ci : combien de dramas vus et leur moyenne.
 function ceMoisCi() {
   const d = new Date(); const cle = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-  const vus = (state.mesEntries || []).filter((e) => (e.date_visionnage || "").startsWith(cle));
+  const vus = mesSeries().filter((e) => (e.date_visionnage || "").startsWith(cle));
   if (!vus.length) return "";
   const notes = vus.map((e) => Number(e.note)).filter((n) => !Number.isNaN(n) && n > 0);
   const moy = notes.length ? fmtNote(Math.round((notes.reduce((x, y) => x + y, 0) / notes.length) * 10) / 10) : "";
@@ -170,7 +170,7 @@ function chezTesAmiesHtml() {
 
 // Pour toi : 3 affiches choisies d'après les personnes que tu notes le mieux.
 function pourToiHtml() {
-  const trends = computeTrends(state.mesEntries || []);
+  const trends = computeTrends(mesSeries());
   if (!trends || !trends.records) return "";
   const s = suggestionsAVoir(trends);
   if (!s.length) return "";
@@ -213,7 +213,7 @@ function tuilesHtml() {
       <p class="ac-tuile-et">IL Y A UN AN</p><b>Tu finissais ${esc(souvenir.titre)}</b>
       <span>${souvenir.note ? `Ta note : ${esc(fmtNote(Number(souvenir.note)))} · ` : ""}le revoir ?</span></button>`
     : `<button type="button" class="ac-tuile ac-tuile-or" data-tab="tendances">
-      <p class="ac-tuile-et">TON CARNET</p><b>${(state.mesEntries || []).length} dramas vus</b><span>Voir tes tendances ›</span></button>`;
+      <p class="ac-tuile-et">TON CARNET</p><b>${mesSeries().length} dramas vus</b><span>Voir tes tendances ›</span></button>`;
   return `<div class="ac-tuiles">${quiz}${tuile2}</div>`;
 }
 
