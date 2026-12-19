@@ -162,8 +162,11 @@ function entreesAmie(amieId) {
   return (state.notesMembres || []).filter((n) => n.user_id === amieId && parId.has(n.drama_id))
     .map((n) => ({ ...parId.get(n.drama_id), note: n.note, chef_doeuvre: n.chef_doeuvre }));
 }
-export function comparerAvecAmie(mesEntrees, amieId) {
-  const siennes = entreesAmie(amieId);
+export function comparerAvecAmie(mesEntreesToutes, amieId) {
+  // On compare séries avec séries, films avec films, selon le carnet ouvert.
+  const memeCarnet = (e) => (e.type === "film") === (state.carnetType === "film");
+  const mesEntrees = (mesEntreesToutes || []).filter(memeCarnet);
+  const siennes = entreesAmie(amieId).filter(memeCarnet);
   if (!siennes.length) return null;
   const moy = (l) => { const v = l.map((e) => num(e.note)).filter((x) => x !== null); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
   const ep = (l) => { const v = l.map((e) => num(e.episodes)).filter((x) => x); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };

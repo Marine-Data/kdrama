@@ -91,8 +91,9 @@ export function castingSelectionDepuisTexteTmdb(details) {
     return existante ? { id: existante.id, nom: existante.nom } : { id: null, nom };
   };
   return {
-    acteur: details.acteur ? [resoudre(details.acteur, "acteur")] : [],
-    actrice: details.actrice ? [resoudre(details.actrice, "actrice")] : [],
+    // Films : jusqu'à 3 acteurs et 3 actrices en tête d'affiche, pour que leurs fiches comptent bien le film.
+    acteur: details.acteurs_film?.length ? details.acteurs_film.map((n) => resoudre(n, "acteur")) : details.acteur ? [resoudre(details.acteur, "acteur")] : [],
+    actrice: details.actrices_film?.length ? details.actrices_film.map((n) => resoudre(n, "actrice")) : details.actrice ? [resoudre(details.actrice, "actrice")] : [],
     scenariste: splitPeople(details.scenariste).map((n) => resoudre(n, "scenariste")),
     realisateur: splitPeople(details.realisateur).map((n) => resoudre(n, "realisateur")),
   };
@@ -490,6 +491,8 @@ export async function chargerDetailsFilmTmdb(movieId) {
       titre_kr: data.original_title !== data.title ? data.original_title : "",
       annee: data.release_date ? Number(data.release_date.slice(0, 4)) : "",
       acteur: await latin(acteurPick), actrice: await latin(actricePick),
+      acteurs_film: (await Promise.all(cast.filter((c) => c.gender === 2 && (c.order ?? 99) < 8).slice(0, 3).map(latin))).filter(Boolean),
+      actrices_film: (await Promise.all(cast.filter((c) => c.gender === 1 && (c.order ?? 99) < 8).slice(0, 3).map(latin))).filter(Boolean),
       realisateur: await latins(crew.filter((c) => c.job === "Director")),
       scenariste: await latins(crew.filter((c) => ["Screenplay", "Writer", "Story"].includes(c.job))),
       episodes: "", duree: data.runtime || "",
@@ -1145,7 +1148,7 @@ export function getStats() {
   const source = isLoggedIn() ? state.mesEntries : state.entries;
   const rated = source.filter((d) => d.note !== null && d.note !== undefined && d.note !== "");
   const avg = rated.length ? rated.reduce((s, d) => s + Number(d.note), 0) / rated.length : 0;
-  const totalMin = source.reduce((s, d) => s + (Number(d.episodes) || 0) * (Number(d.duree) || 0), 0);
+  const totalMin = source.reduce((s, d) => s + (Number(d.episodes) || (d.type === "film" ? 1 : 0)) * (Number(d.duree) || 0), 0);
   return { count: source.length, avg, totalMin };
 }
 
@@ -1524,7 +1527,7 @@ function renderTrendsViewBrut() {
   const grandTitre = (html) => html.replace(/<p class="profil-mini-titre">([^<]*)<\/p>/, '<h2 class="tr-title">$1</h2>');
   const faceAmie = isLoggedIn() ? grandTitre(faceAmieHtml(state.mesEntries)) : "";
   const plusLoin = isLoggedIn() ? grandTitre(evolutionHtml(state.mesEntries)) + grandTitre(humeursTendancesHtml(state.mesEntries)) : "";
-  const recaps = isLoggedIn() ? `${banniereBilanHtml()}${boutonRecapHtml()}` : "";
+  const recaps = isLoggedIn() && state.carnetType !== "film" ? `${banniereBilanHtml()}${boutonRecapHtml()}` : "";
   return `<div class="trends-wrap trends-refonte">
     ${recaps.trim() ? `<div class="tr-recaps" id="tr-recaps">${recaps}</div>` : ""}
     ${portrait}
