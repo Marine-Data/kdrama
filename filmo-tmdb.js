@@ -17,7 +17,7 @@ function personne(nom, role) {
 const cle = (nom, role) => `${role}|${nom}`;
 
 // Identifiant TMDB : celui de la fiche, sinon une recherche par nom (gardée pour la suite).
-async function idTmdb(nom, role) {
+export async function idTmdb(nom, role) {
   const p = personne(nom, role);
   if (p && p.tmdb_id) return p.tmdb_id;
   const res = await tmdb("/search/person", { query: nom, language: "en-US" });
@@ -105,7 +105,7 @@ async function relierDramasDuCatalogue(nom, role, liste) {
 // Le drama du catalogue qui correspond (même titre), s'il existe.
 // On reconnaît aussi un drama par son titre coréen, ou par un titre proche la même année
 // (« Life Gives You Tangerines » / « When Life Gives You Tangerines »), pour ne pas créer de doublon.
-function duCatalogue(titre, x = null) {
+export function duCatalogue(titre, x = null) {
   const liste = state.entries || [];
   const exact = liste.find((d) => norm(d.titre) === norm(titre));
   if (exact || !x) return exact || null;
@@ -177,6 +177,32 @@ async function dramaDuCatalogue(tvId, nom, role, ordre, typeTmdb = null) {
   }
   await rechargerApresCorrectionPersonne();
   return (state.entries || []).find((e) => e.id === d.id) || d;
+}
+
+// Crée (si besoin) un film du catalogue à partir de TMDB et le relie aux personnes données.
+export async function importerFilmTmdb(movieId, titre, titreOriginal, annee, liens = []) {
+  let d = duCatalogue(titre, { titreOriginal, annee });
+  if (!d) {
+    const details = await chargerDetailsFilmTmdb(movieId);
+    if (!details || !details.titre) throw new Error("Détails TMDB introuvables");
+    d = duCatalogue(details.titre, { titreOriginal: details.titre_kr, annee: details.annee });
+    if (!d) {
+      const { data, error } = await sb.from("dramas").insert([{
+        titre: details.titre, titre_kr: details.titre_kr || null, annee: details.annee || null, poster_url: details.poster_url || null,
+        type: "film", duree: details.duree || null, synopsis: details.synopsis || null,
+      }]).select().single();
+      if (error) throw error;
+      try { await synchroniserCastingDrama(data.id, castingSelectionDepuisTexteTmdb(details)); } catch (e) { console.warn("Casting", e); }
+      d = data;
+    }
+  }
+  for (const { nom, role } of liens) {
+    const p = personne(nom, role);
+    if (!p) continue;
+    const { data: l } = await sb.from("drama_personnes").select("id").eq("drama_id", d.id).eq("personne_id", p.id);
+    if (!l || !l.length) await sb.from("drama_personnes").insert([{ drama_id: d.id, personne_id: p.id, role, ordre: 9, principal: true }]);
+  }
+  return d;
 }
 
 export function attachAutresDramasListeners() {

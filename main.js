@@ -29,6 +29,7 @@ import { ouvrirCadeau, fermerCadeau, ouvrirCollection, ouvrirRechercheProfil, lo
 import { openNew, openEdit, closeForm, updateDraft, attachCastingResultListeners, renderCastingSelector, handlePosterUpload, removePoster, saveDraft, searchPosterOnline, searchPersonPhotoOnline, getTmdbApiKey, setTmdbApiKey, demanderCleTmdbSiAbsente, rechercherSurTmdb, appliquerResultatTmdb, importerCatalogueTmdb, renderTmdbKeyModal, renderTmdbSearchResults, shareDrama, deleteEntry, openNewAVoir, openEditAVoir, closeAVoirForm, updateAVoirDraft, handleAVoirPosterUpload, removeAVoirPoster, saveAVoirDraft, deleteAVoirEntry, exportData, surpriseMe, markAsWatched, uploadAvatar, uploadPersonPhoto, enregistrerModificationPersonne, fusionnerPersonneEnDouble, toggleEstIdole, getFilteredEntries, getAvailableDecades, getStats, renderListView, renderListResults, renderGridContent, renderYearDramaList, renderTrendsNavDrawer, attachTrendsNavDrawerListeners, attachCarnetListeners, renderTrendsView, enFilms, renderTrendsSections, renderAVoirView, renderAVoirFormSheet, renderFormSheet, renderPersonModal, ajouterPersonneAuCasting, retirerPersonneDuCasting, renderDramaModal } from './catalogue.js';
 import { attachAutresDramasListeners } from './filmo-tmdb.js';
 import { renderFusionDrama, attachFusionDramaListeners } from './fusion-drama.js';
+import { renderFilmsPreferes, attachFilmsPreferesListeners } from './films-preferes.js';
 import { renderAccueilView, attachAccueilListeners } from './accueil.js';
 import { ICONE_ACCUEIL, ICONE_CARNET, ICONE_COMMUNAUTE, ICONE_JEUX, ICONE_QUIZ, ICONE_OST, ICONE_TIERLIST, EVENTAIL_MINI, SCEAU_AJOUT, ICONE_LOUPE } from './icones.js';
 
@@ -1320,7 +1321,7 @@ function dansUnCarnet(fn) {
 export function carnetTypeHtml() {
   const f = state.carnetType === "film";
   return `<div class="carnet-type" role="tablist" aria-label="Quel carnet ?">
-    <button class="${f ? "" : "on"}" data-carnet-type="serie">Séries</button><button class="${f ? "on" : ""}" data-carnet-type="film">Films</button></div>`;
+    <button class="${f ? "" : "on"}" data-carnet-type="serie">Séries</button><button class="${f ? "on" : ""}" data-carnet-type="film">Films</button></div>${f && isLoggedIn() ? `<button class="fp-lanceur" data-films-preferes>🎬 Les films de tes acteurs préférés <span>›</span></button>` : ""}`;
 }
 
 export function render() {
@@ -1443,6 +1444,7 @@ function renderInterne() {
     ${(state.showAuthModal && (!isLoggedIn() || state.authScreen === "nouveau")) ? renderAuthModal() : ""}
     ${renderTmdbKeyModal()}
     ${renderFusionDrama()}
+    ${renderFilmsPreferes()}
     ${renderFabAddBtn()}
     ${renderRechercheGlobale()}
     ${renderNouveautes()}
@@ -1790,6 +1792,7 @@ function attachListeners() {
   attachAutresDramasListeners();
   document.querySelectorAll("[data-carnet-type]").forEach((b) => b.addEventListener("click", () => setState({ carnetType: b.dataset.carnetType })));
   attachFusionDramaListeners();
+  attachFilmsPreferesListeners();
   const editingPersonneNomInput = document.getElementById("editingPersonneNom");
   if (editingPersonneNomInput) {
     editingPersonneNomInput.addEventListener("input", (e) => {
