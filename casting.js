@@ -348,7 +348,7 @@ export function chiffresPersonneHtml(films) {
   const aVoir = films.filter((f) => f.statut.cle === "avoir" || f.statut.cle === "encours").length;
   const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(".", ","));
   return `<div class="pf-chiffres">
-    <div><b>${films.length}</b><span>drama${films.length > 1 ? "s" : ""} ici</span></div>
+    <div><b>${films.length}</b><span>titre${films.length > 1 ? "s" : ""} ici</span></div>
     <div><b>${vus.length}</b><span>vu${vus.length > 1 ? "s" : ""} par toi</span></div>
     <div><b>${moyenne === null ? "—" : fmt(moyenne)}</b><span>ta note moyenne</span></div>
     <div><b>${aVoir}</b><span>dans ta liste</span></div>
@@ -364,8 +364,8 @@ function sceauStatutHtml(statut) {
   return "";
 }
 
-export function filmographieHtml(films, role) {
-  if (!films.length) return `<p class="tr-note">Aucun drama du catalogue pour l'instant.</p>`;
+export function filmographieHtml(films, role, quoi = "drama") {
+  if (!films.length) return `<p class="tr-note">Aucun ${quoi} du catalogue pour l'instant.</p>`;
   const jeu = role === "acteur" || role === "actrice";
   return `<div class="pf-grille">${films.map(({ d, principal, statut }) => `
     <button type="button" class="pf-drama ${statut.cle ? `st-${statut.cle}` : ""}" data-drama-titre="${esc(d.titre)}">
@@ -374,7 +374,7 @@ export function filmographieHtml(films, role) {
         ${sceauStatutHtml(statut)}
       </span>
       <b>${esc(d.titre)}</b>
-      <small>${[d.annee, jeu ? (principal ? "Rôle principal" : "Second rôle") : null].filter(Boolean).map(esc).join(" · ")}</small>
+      <small>${[d.annee, d.type === "film" && d.duree ? `${Math.floor(d.duree / 60)} h ${String(d.duree % 60).padStart(2, "0")}` : null, jeu ? (principal ? "Rôle principal" : "Second rôle") : null].filter(Boolean).map(esc).join(" · ")}</small>
     </button>`).join("")}</div>`;
 }
 

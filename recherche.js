@@ -147,7 +147,9 @@ function ligneDrama(d) {
     </button>`;
   // Actions directes, sans ouvrir la fiche : je le regarde (ou le revois), et l'ajout à À voir.
   if (!isLoggedIn() || st.cle === "encours") return ligne;
-  const regarder = `<button type="button" class="rg-ajout-avoir rg-regarder" data-rg-regarder="${esc(d.id)}" aria-label="${st.cle === "vu" ? "Je revois" : "Je regarde"} ${esc(d.titre)}">▶ ${st.cle === "vu" ? "Je revois" : "Je regarde"}</button>`;
+  const regarder = d.type === "film"
+    ? (st.cle === "vu" ? "" : `<button type="button" class="rg-ajout-avoir rg-regarder" data-fiche-vu="${esc(d.id)}" aria-label="J'ai vu ${esc(d.titre)}">✓ Vu</button>`)
+    : `<button type="button" class="rg-ajout-avoir rg-regarder" data-rg-regarder="${esc(d.id)}" aria-label="${st.cle === "vu" ? "Je revois" : "Je regarde"} ${esc(d.titre)}">▶ ${st.cle === "vu" ? "Je revois" : "Je regarde"}</button>`;
   const avoir = st.cle === "pasvu" ? `<button type="button" class="rg-ajout-avoir" data-rg-avoir="${esc(d.id)}" aria-label="Ajouter ${esc(d.titre)} à ma liste à voir">+ À voir</button>` : "";
   return `<div class="rg-ligne-groupe">${ligne}<span class="rg-actions">${regarder}${avoir}</span></div>`;
 }
@@ -449,6 +451,8 @@ function installer() {
       });
       return;
     }
+    const vuFilm = e.target.closest("[data-fiche-vu]");
+    if (vuFilm) { e.stopPropagation(); setState({ rechercheGlobale: null, ajoutRapide: { q: "", choisi: vuFilm.dataset.ficheVu, note: 8, chef: false } }); return; }
     const regarder = e.target.closest("[data-rg-regarder]");
     if (regarder) {
       if (regarder.disabled) return;

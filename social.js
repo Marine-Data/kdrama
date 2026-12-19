@@ -10,7 +10,7 @@ import { avatarMedaillonHtml, miniRouleauHtml, PRUNIER_SVG, LUMIERE_SOIR_SVG } f
 // quelques actions croisées (marquer vu, tendances).
 // ============================================================
 
-import { state, setState, esc, showToast, sb, isLoggedIn, currentUserId, render, avecBoutonDesactive, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesAVoir, FLOWER_MOTIF_SVG, BADGE_CHEF } from './main.js';
+import { state, setState, esc, showToast, sb, isLoggedIn, currentUserId, render, avecBoutonDesactive, formatDateFr, castingLinksHtml, computeTrends, enrichirDramasAvecPersonnes, fmtNote, chargerMesAVoir, FLOWER_MOTIF_SVG, BADGE_CHEF, carnetTypeHtml, mesSeries } from './main.js';
 import { telechargerMesDonnees, supprimerMesDonnees } from './compte.js';
 import { stampHtml } from './catalogue.js';
 import { chargerFilEnrichi, renderFilView, enCeMomentHtml, suggestionsHtml, attachFilListeners, idsSuivis, relancesNonLues, marquerConversationVue } from './communaute.js';
@@ -1520,14 +1520,20 @@ export function renderJeuxView() {
 export function renderProfilPublicView(opts = {}) {
   const d = opts.data || state.profilPublicData;
   if (!d) return `<div class="trends-wrap"><div class="empty-state"><p>Chargement du profil…</p></div></div>`;
-  const { profil, avisDuProfil, tierlistsDuProfil, entriesDuProfil, aVoirDuProfil, trendsDuProfil, collectionDuProfil, quizDuProfil, ostDuProfil, profilSubTab } = d;
+  const { profil, avisDuProfil, tierlistsDuProfil, collectionDuProfil, quizDuProfil, ostDuProfil, profilSubTab } = d;
+  // Son carnet est lui aussi en deux : séries ou films, jamais mélangés dans les chiffres.
+  const carnetFilms = state.carnetType === "film";
+  const duBonType = (e) => (carnetFilms ? e.type === "film" : e.type !== "film");
+  const entriesDuProfil = (d.entriesDuProfil || []).filter(duBonType);
+  const aVoirDuProfil = (d.aVoirDuProfil || []).filter(duBonType);
+  const trendsDuProfil = computeTrends(entriesDuProfil);
   const isMe = profil.id === currentUserId();
   const ratedEntries = entriesDuProfil.filter((e) => e.note !== null && e.note !== undefined);
   const note_avg = ratedEntries.length ? ratedEntries.reduce((s, e) => s + Number(e.note), 0) / ratedEntries.length : null;
   const subTab = ["vus", "a-voir", "tendances", "avis"].includes(profilSubTab) ? profilSubTab : "vus";
 
   // Mêmes onglets que ton Carnet : Vus · À voir · Tendances · Avis.
-  const subnavHtml = `<div class="creux carnet-onglets">
+  const subnavHtml = `${opts.seulementAvis ? "" : carnetTypeHtml()}<div class="creux carnet-onglets">
     <button class="${subTab === "vus" ? "active" : ""}" data-profil-subtab="vus">Vus</button>
     <button class="${subTab === "a-voir" ? "active" : ""}" data-profil-subtab="a-voir">À voir</button>
     <button class="${subTab === "tendances" ? "active" : ""}" data-profil-subtab="tendances">Tendances</button>
@@ -1705,7 +1711,7 @@ export function carnetEnteteHtml() {
   const vus = state.mesEntries || [];
   const notes = vus.map((e) => noteNum(e.note)).filter((n) => n !== null);
   const moy = notes.length ? notes.reduce((s, n) => s + n, 0) / notes.length : null;
-  const minutes = vus.reduce((s, d) => s + (Number(d.episodes) || 0) * (Number(d.duree) || 0), 0);
+  const minutes = vus.reduce((s, d) => s + (Number(d.episodes) || (d.type === "film" ? 1 : 0)) * (Number(d.duree) || 0), 0);
   return `<section class="tr-section carnet-entete">
     <div class="profil-header-card avec-lumiere">
       <div class="profil-lumiere">${LUMIERE_SOIR_SVG}</div>
@@ -1866,7 +1872,7 @@ export function calculerVousDeux(sesVus, sesAVoir, mesVus, mesAVoir) {
 
 function vousDeuxHtml(profil, sesVus, sesAVoir) {
   if (!isLoggedIn()) return "";
-  const v = calculerVousDeux(sesVus, sesAVoir, state.mesEntries || [], state.aVoir || []);
+  const v = calculerVousDeux((sesVus || []).filter((e) => e.type !== "film"), sesAVoir, mesSeries(), state.aVoir || []);
   const accordHtml = v.accord !== null
     ? `<div class="profil-stat" style="background:var(--seal-soft);"><span class="v">${v.accord} %</span><span class="l">Goûts en accord</span></div>`
     : `<div class="profil-stat" style="background:var(--seal-soft);"><span class="v">–</span><span class="l">Accord : 3 notes en commun minimum</span></div>`;

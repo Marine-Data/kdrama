@@ -1,7 +1,7 @@
 // « Ton année en k-dramas » : un récit plein écran en quelques écrans, à partager en image.
 // Proposé en décembre et en janvier (pour l'année qui se termine ou vient de se terminer).
 import { ouvrirAllumer } from './allumer.js';
-import { state, setState, esc, isLoggedIn, currentUserId, fmtNote, showToast } from './main.js';
+import { state, setState, esc, isLoggedIn, currentUserId, fmtNote, showToast, mesSeries } from './main.js';
 import { transitionEncre } from './encre.js';
 import { effet, demarrerAmbiance, arreterAmbiance, sonActif, basculerSon } from './son.js';
 import { idsSuivis } from './communaute.js';
@@ -19,7 +19,7 @@ export function anneeDuBilan(maintenant = new Date()) {
 }
 // « Depuis ton tout premier drama » : les liens sur tout ce qu'elle a regardé, pas seulement l'année.
 // Les scénaristes et réalisateurs qui reviennent (au moins 3 dramas), et les visages les mieux notés et les plus fidèles.
-export function calculerToujours(entrees = state.mesEntries || []) {
+export function calculerToujours(entrees = mesSeries()) {
   const parNom = new Map();
   entrees.forEach((d) => {
     const vus = new Set();
@@ -55,7 +55,7 @@ const cleChoix = (a) => `kdrama_recap_drama_${a}`;
 function choixDramaAnnee(a) { try { return localStorage.getItem(cleChoix(a)); } catch (e) { return null; } }
 function choisirDramaAnnee(a, id) { try { localStorage.setItem(cleChoix(a), String(id)); } catch (e) { /* rien */ } }
 export function calculerBilan(annee) {
-  const vus = (state.mesEntries || []).filter((e) => e.date_visionnage && new Date(e.date_visionnage).getFullYear() === annee);
+  const vus = mesSeries().filter((e) => e.date_visionnage && new Date(e.date_visionnage).getFullYear() === annee);
   if (!vus.length) return null;
   const heures = Math.round(vus.reduce((s, e) => s + (Number(e.episodes) || 0) * (Number(e.duree) || 0), 0) / 60);
   const episodes = vus.reduce((s, e) => s + (Number(e.episodes) || 0), 0);
@@ -96,7 +96,7 @@ export function calculerBilan(annee) {
   if (isLoggedIn()) {
     const suivis = idsSuivis();
     (state.membres || []).filter((m) => suivis.has(m.id)).forEach((m) => {
-      const c = comparerAvecAmie(state.mesEntries || [], m.id);
+      const c = comparerAvecAmie(mesSeries(), m.id);
       if (c && c.accord !== null && c.nbAccord >= 2 && (!ame || c.accord > ame.accord)) ame = { pseudo: m.pseudo, accord: c.accord, n: c.nbAccord };
     });
   }
