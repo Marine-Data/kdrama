@@ -331,8 +331,16 @@ export async function saveDraft() {
         ficheReutilisee = memeFiche;
       } else {
         const { data: inserted, error } = await sb.from("dramas").insert([metadonnees]).select().single();
-        if (error) throw error;
-        dramaId = inserted.id;
+        if (error && (error.code === "23505" || String(error.message || "").includes("duplicate"))) {
+          // La fiche existe déjà (ex. un premier essai a créé la fiche puis échoué plus loin) :
+          // on la retrouve et on continue avec elle au lieu d'afficher une erreur.
+          const { data: dejaLa } = await sb.from("dramas").select("*").ilike("titre", metadonnees.titre).limit(1).maybeSingle();
+          if (!dejaLa) throw error;
+          dramaId = dejaLa.id;
+        } else {
+          if (error) throw error;
+          dramaId = inserted.id;
+        }
       }
     }
 
@@ -357,11 +365,19 @@ export async function saveDraft() {
         aVoirId = insertedAVoir.id;
       }
       const enCours = d.mode === "regarde";
-      const { error: errLien } = await sb.from("mes_a_voir").upsert({
-        user_id: currentUserId(), a_voir_id: aVoirId,
+      // Pas d'upsert « qui met à jour » ici : la base n'autorise à modifier que l'épisode
+      // (pas user_id ni a_voir_id), donc un upsert complet était refusé (erreur 403).
+      // On crée le lien s'il manque, puis on met à jour seulement l'épisode.
+      const episodes = {
         episode_en_cours: enCours ? Math.max(1, Number(d.episode) || 1) : null, episodes_total: metadonnees.episodes || null,
-      }, { onConflict: "user_id,a_voir_id" });
+      };
+      const { error: errLien } = await sb.from("mes_a_voir").upsert({
+        user_id: currentUserId(), a_voir_id: aVoirId, ...episodes,
+      }, { onConflict: "user_id,a_voir_id", ignoreDuplicates: true });
       if (errLien) throw errLien;
+      const { error: errEpisode } = await sb.from("mes_a_voir").update(episodes)
+        .eq("user_id", currentUserId()).eq("a_voir_id", aVoirId);
+      if (errEpisode) throw errEpisode;
       showToast(enCours ? `▶ ${metadonnees.titre} : épisode ${Math.max(1, Number(d.episode) || 1)}, dans « En cours ».` : `📌 ${metadonnees.titre} ajouté à ta liste à voir.`, 3500);
       await loadData();
       closeForm();
