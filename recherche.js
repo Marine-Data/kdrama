@@ -5,7 +5,7 @@
 //  - résultats parlants (ton statut, la moyenne de tes amies, deux dramas connus pour une personne) ;
 //  - filtres en un toucher ; deux noms ensemble ; jamais de cul-de-sac.
 import { state, setState, esc, sb, currentUserId, isLoggedIn, FLOWER_MOTIF_SVG, fmtNote, showToast } from './main.js';
-import { ajouterAVoirDepuisCatalogue, nomPlateforme, regarderAEpisode } from './catalogue.js';
+import { ajouterAVoirDepuisCatalogue, nomPlateforme, regarderAEpisode, getTmdbApiKey, openNew, appliquerResultatTmdb } from './catalogue.js';
 import { nomAffiche, PRUNIER_SVG } from './casting.js';
 import { openProfilPublic } from './social.js';
 import { idsSuivis } from './communaute.js';
@@ -347,11 +347,61 @@ function resultatsHtml(q) {
   const proche = filtresActifs() ? null : leven(q);
   return `<div class="rg-rien">
     ${proche ? `<p class="rg-suggestion">Tu voulais dire <button type="button" class="rg-suggestion-btn" data-rg-recente="${esc(proche)}">${esc(proche)}</button> ?</p>` : ""}
-    <p class="tr-note">Rien trouvé pour « ${esc(q)} »${filtresActifs() ? " avec ces filtres" : ""}.</p>
+    <p class="tr-note">Pas dans le catalogue pour « ${esc(q)} »${filtresActifs() ? " avec ces filtres" : ""}.</p>
     ${filtresActifs() ? `<button type="button" class="ghost-btn" data-rg-sans-filtre="1">Chercher sans les filtres</button>` : ""}
-    ${isLoggedIn() ? `<button type="button" class="primary-btn" data-rg-ajouter="${esc(q)}">➕ Ajouter « ${esc(q)} » au catalogue</button>` : ""}
+    ${isLoggedIn() && !filtresActifs() ? tmdbHtml(q) : ""}
+    ${isLoggedIn() ? `<button type="button" class="${tmdbTrouves(q).length ? "ghost-btn" : "primary-btn"}" data-rg-ajouter="${esc(q)}">➕ Ajouter « ${esc(q)} » à la main</button>` : ""}
     <a class="ghost-btn rg-en-ligne" href="https://fr.wikipedia.org/w/index.php?search=${encodeURIComponent(q)}" target="_blank" rel="noopener">🌐 Chercher « ${esc(q)} » en ligne</a>
   </div>`;
+}
+
+// ---- Pas dans le catalogue : on cherche tout de suite sur TMDB ----
+// Un toucher sur l'affiche ouvre le formulaire déjà rempli (titre, affiche, épisodes,
+// casting) : il ne reste qu'à choisir Vu / Je regarde / À voir et enregistrer.
+const cacheTmdb = new Map();
+let tmdbEnCours = null;
+function tmdbTrouves(q) { return cacheTmdb.get(norm(q)) || []; }
+function tmdbHtml(q) {
+  if (!getTmdbApiKey() || norm(q).length < 2) return "";
+  const cle = norm(q);
+  if (!cacheTmdb.has(cle)) { chercherTmdb(q); return `<p class="tr-note rg-tmdb-attente">Recherche en ligne…</p>`; }
+  const res = cacheTmdb.get(cle);
+  if (!res.length) return "";
+  return `<p class="rg-titre">Pas encore dans le catalogue · touche pour l'ajouter</p>
+    <div class="rg-tmdb">${res.map((r) => `
+      <button type="button" class="rg-tmdb-carte" data-rg-tmdb="${r.id}" data-rg-tmdb-type="${r.type}">
+        ${r.poster ? `<img src="https://image.tmdb.org/t/p/w154${esc(r.poster)}" alt="" loading="lazy">` : `<span class="rg-tmdb-vide">🎬</span>`}
+        <b>${esc(r.titre)}</b><small>${esc([r.annee, r.type === "film" ? "film" : ""].filter(Boolean).join(" · "))}</small>
+      </button>`).join("")}</div>`;
+}
+async function chercherTmdb(q) {
+  const cle = norm(q);
+  if (tmdbEnCours === cle) return;
+  tmdbEnCours = cle;
+  await new Promise((r) => setTimeout(r, 350)); // on attend la fin de la frappe
+  if (!state.rechercheGlobale || norm(state.rechercheGlobale.q) !== cle) { if (tmdbEnCours === cle) tmdbEnCours = null; return; }
+  try {
+    const k = getTmdbApiKey();
+    const base = `https://api.themoviedb.org/3/search`;
+    const [tv, mv] = await Promise.all([
+      fetch(`${base}/tv?api_key=${k}&query=${encodeURIComponent(q.trim())}&language=en-US`).then((r) => r.json()),
+      fetch(`${base}/movie?api_key=${k}&query=${encodeURIComponent(q.trim())}&language=en-US`).then((r) => r.json()),
+    ]);
+    const deja = new Set((state.entries || []).map((e) => norm(e.titre)));
+    const res = [
+      ...(tv.results || []).map((r) => ({ id: r.id, type: "serie", titre: r.name, original: r.original_name, lang: r.original_language, annee: (r.first_air_date || "").slice(0, 4), poster: r.poster_path, pop: r.popularity || 0 })),
+      ...(mv.results || []).map((r) => ({ id: r.id, type: "film", titre: r.title, original: r.original_title, lang: r.original_language, annee: (r.release_date || "").slice(0, 4), poster: r.poster_path, pop: r.popularity || 0 })),
+    ].filter((r) => r.titre && !deja.has(norm(r.titre)))
+      // Les titres coréens d'abord, puis les plus connus.
+      .sort((a, b) => (b.lang === "ko") - (a.lang === "ko") || b.pop - a.pop)
+      .slice(0, 6);
+    cacheTmdb.set(cle, res);
+  } catch (e) {
+    console.warn("TMDB", e);
+    cacheTmdb.set(cle, []);
+  }
+  if (tmdbEnCours === cle) tmdbEnCours = null;
+  if (state.rechercheGlobale && norm(state.rechercheGlobale.q) === cle) majResultats();
 }
 
 // « Tu voulais dire… ? » : quand rien ne correspond, le titre ou le nom le
@@ -492,6 +542,16 @@ function installer() {
     }
     if (e.target.closest("[data-rg-effacer]")) { try { localStorage.removeItem(CLE_CONSULTES); } catch (err) { /* rien */ } majResultats(); return; }
     if (e.target.closest("[data-rg-sans-filtre]")) { state.rechercheGlobale.filtres = {}; state.rechercheGlobale.tout = null; majResultats(); remonterEnHaut(); return; }
+    const carteTmdb = e.target.closest("[data-rg-tmdb]");
+    if (carteTmdb) {
+      const type = carteTmdb.dataset.rgTmdbType === "film" ? "film" : "serie";
+      const id = Number(carteTmdb.dataset.rgTmdb);
+      setState({ rechercheGlobale: null });
+      openNew();
+      state.draft.type = type;
+      appliquerResultatTmdb(id, "drama");
+      return;
+    }
     const ajouter = e.target.closest("[data-rg-ajouter]");
     if (ajouter) {
       const titre = ajouter.dataset.rgAjouter;
